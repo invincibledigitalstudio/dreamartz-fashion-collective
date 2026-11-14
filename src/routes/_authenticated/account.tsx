@@ -1,0 +1,130 @@
+import { useState, type FormEvent } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AuthField } from "@/components/site/AuthField";
+import { supabase } from "@/integrations/supabase/client";
+import { useSignOut } from "@/hooks/use-auth";
+import { ACCOUNT_TYPES, accountTypeLabel, firstError, profileSchema, type AccountType, type Profile } from "@/lib/auth";
+
+const profileQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["profile", userId],
+    queryFn: async (): Promise<Profile | null> => {
+      const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+export const Route = createFileRoute("/_authenticated/account")({
+  head: () => ({
+    meta: [
+      { title: "Your Account — DREAMARTZ" },
+      { name: "description", content: "Manage your DREAMARTZ profile details." },
+      { property: "og:title", content: "Your Account — DREAMARTZ" },
+      { property: "og:description", content: "Manage your DREAMARTZ profile details." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(profileQuery(context.user.id)),
+  component: AccountPage,
+});
+
+function AccountPage() {
+  const { user } = Route.useRouteContext();
+  const { data: profile } = useSuspenseQuery(profileQuery(user.id));
+  const queryClient = useQueryClient();
+  const signOut = useSignOut();
+  const [accountType, setAccountType] = useState<AccountType | undefined>(profile?.account_type ?? undefined);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const incomplete = !profile?.account_type || !profile?.city || !profile?.full_name;
+
+  const save = useMutation({
+    mutationFn: async (values: ReturnType<typeof profileSchema.parse>) => {
+      const { error } = await supabase.from("profiles").upsert({ id: user.id, ...values });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Profile saved");
+      void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
+    },
+    onError: () => toast.error("We couldn't save your profile. Please try again."),
+  });
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const parsed = profileSchema.safeParse({
+      full_name: form.get("full_name"),
+      account_type: accountType,
+      city: form.get("city"),
+      country: form.get("country"),
+    });
+    if (!parsed.success) return setErrors(firstError(parsed.error));
+    setErrors({});
+    save.mutate(parsed.data);
+  }
+
+  return (
+    <section className="container-luxe pb-24 pt-32 md:pt-44">
+      <p className="eyebrow text-primary">Your account</p>
+      <h1 className="mt-6 text-5xl md:text-7xl">
+        {profile?.full_name ? (
+          <>
+            Welcome, <em className="text-gold-gradient">{profile.full_name.split(" ")[0]}.</em>
+          </>
+        ) : (
+          "Welcome."
+        )}
+      </h1>
+      <p className="mt-6 text-sm text-muted-foreground">
+        {user.email} · {accountTypeLabel(profile?.account_type)}
+      </p>
+
+      {incomplete && (
+        <p role="status" className="mt-10 max-w-2xl border border-primary/40 p-4 text-sm text-foreground/80">
+          Complete your profile so brands and talent can find you on DREAMARTZ.
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} noValidate className="mt-14 max-w-2xl">
+        <div className="space-y-8">
+          <AuthField id="full_name" name="full_name" label="Full name" defaultValue={profile?.full_name ?? ""} error={errors.full_name} />
+          <div>
+            <span className="eyebrow text-[0.6rem] text-muted-foreground">Account type</span>
+            <Select value={accountType} onValueChange={(v) => setAccountType(v as AccountType)}>
+              <SelectTrigger aria-label="Account type" className="mt-2 h-12 rounded-none border-0 border-b border-input bg-transparent px-0 text-base shadow-none focus:ring-0">
+                <SelectValue placeholder="Choose one" />
+              </SelectTrigger>
+              <SelectContent>
+                {ACCOUNT_TYPES.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.account_type && <span className="mt-2 block text-xs text-destructive">{errors.account_type}</span>}
+          </div>
+          <div className="grid gap-8 sm:grid-cols-2">
+            <AuthField id="city" name="city" label="City" defaultValue={profile?.city ?? ""} error={errors.city} />
+            <AuthField id="country" name="country" label="Country" defaultValue={profile?.country ?? "India"} error={errors.country} />
+          </div>
+        </div>
+        <div className="mt-12 flex flex-wrap gap-4">
+          <Button type="submit" variant="luxe" size="xl" disabled={save.isPending}>
+            {save.isPending ? "Saving…" : "Save profile"}
+          </Button>
+          <Button type="button" variant="couture" size="xl" onClick={() => void signOut()}>
+            Sign out
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
+}
