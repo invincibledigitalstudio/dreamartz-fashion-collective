@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Site-wide header/footer live in `src/components/site/` and are mounted once in `src/routes/__root.tsx` — keeps every page consistent.
+- All colors come from tokens in `src/styles.css` (ink/ivory/gold + shadcn vars); use Button variants `luxe`, `couture`, `ink`, `quiet` instead of ad-hoc classes — keeps theming in one place.
+- Sample talent/castings data lives in `src/lib/sample-data.ts` until a real backend replaces it — makes it easy to swap out.
