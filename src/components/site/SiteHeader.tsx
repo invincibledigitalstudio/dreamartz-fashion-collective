@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Wordmark } from "./Wordmark";
 import { cn } from "@/lib/utils";
+import { useAuth, useSignOut } from "@/hooks/use-auth";
 
 const NAV = [
   { to: "/discover", label: "Discover" },
@@ -14,6 +15,8 @@ const NAV = [
 
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
+  const { session, ready } = useAuth();
+  const signOut = useSignOut();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -45,13 +48,26 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-4 md:flex">
-          <Button asChild variant="quiet" size="sm">
-            <Link to="/login">Sign in</Link>
-          </Button>
-          <Button asChild variant="luxe" size="lg">
-            <Link to="/join">Join</Link>
-          </Button>
+        <div className={cn("hidden items-center gap-4 transition-opacity md:flex", !ready && "opacity-0")}>
+          {session ? (
+            <>
+              <Button variant="quiet" size="sm" onClick={() => void signOut()}>
+                Sign out
+              </Button>
+              <Button asChild variant="luxe" size="lg">
+                <Link to="/account">My account</Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button asChild variant="quiet" size="sm">
+                <Link to="/login">Sign in</Link>
+              </Button>
+              <Button asChild variant="luxe" size="lg">
+                <Link to="/join">Join</Link>
+              </Button>
+            </>
+          )}
         </div>
 
         <Sheet>
@@ -74,16 +90,33 @@ export function SiteHeader() {
               </nav>
               <div className="gold-rule my-10" />
               <div className="mt-auto flex flex-col gap-3">
-                <SheetClose asChild>
-                  <Button asChild variant="luxe" size="xl">
-                    <Link to="/join">Join DREAMARTZ</Link>
-                  </Button>
-                </SheetClose>
-                <SheetClose asChild>
-                  <Button asChild variant="couture" size="xl">
-                    <Link to="/login">Sign in</Link>
-                  </Button>
-                </SheetClose>
+                {session ? (
+                  <>
+                    <SheetClose asChild>
+                      <Button asChild variant="luxe" size="xl">
+                        <Link to="/account">My account</Link>
+                      </Button>
+                    </SheetClose>
+                    <SheetClose asChild>
+                      <Button variant="couture" size="xl" onClick={() => void signOut()}>
+                        Sign out
+                      </Button>
+                    </SheetClose>
+                  </>
+                ) : (
+                  <>
+                    <SheetClose asChild>
+                      <Button asChild variant="luxe" size="xl">
+                        <Link to="/join">Join DREAMARTZ</Link>
+                      </Button>
+                    </SheetClose>
+                    <SheetClose asChild>
+                      <Button asChild variant="couture" size="xl">
+                        <Link to="/login">Sign in</Link>
+                      </Button>
+                    </SheetClose>
+                  </>
+                )}
               </div>
             </div>
           </SheetContent>

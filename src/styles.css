@@ -53,6 +53,9 @@
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-hairline: var(--hairline);
+  --color-google: var(--google);
+  --color-google-foreground: var(--google-foreground);
+  --color-google-border: var(--google-border);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -99,6 +102,11 @@
   --border: var(--hairline);
   --input: oklch(1 0 0 / 18%);
   --ring: var(--gold);
+
+  /* Google sign-in button — Google's dark theme, required by its branding rules */
+  --google: #131314;
+  --google-foreground: #e3e3e3;
+  --google-border: #8e918f;
 
   --gradient-gold: linear-gradient(120deg, oklch(0.7 0.1 75), var(--gold) 45%, var(--gold-soft) 70%, oklch(0.72 0.09 78));
   --gradient-veil: linear-gradient(90deg, oklch(0.12 0 0 / 92%) 0%, oklch(0.12 0 0 / 55%) 45%, oklch(0.12 0 0 / 0%) 75%);

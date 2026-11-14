@@ -1,9 +1,16 @@
-import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { AuthField } from "@/components/site/AuthField";
+import { GoogleButton, OrDivider, POST_AUTH_KEY } from "@/components/site/GoogleButton";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
+import { emailSchema, firstError, type FieldErrors, safeRedirect, signInSchema } from "@/lib/auth";
 import heroFemale from "@/assets/talent-female.jpg";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: z.object({ redirect: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "Sign In — DREAMARTZ" },
@@ -18,7 +25,55 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  const [notice, setNotice] = useState(false);
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const { session, ready } = useAuth();
+  const [mode, setMode] = useState<"signin" | "forgot">("signin");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const target = safeRedirect(search.redirect);
+
+  // Signed in (password, Google return, or email confirmation link) → go to the intended page.
+  useEffect(() => {
+    if (!ready || !session) return;
+    const stored = sessionStorage.getItem(POST_AUTH_KEY);
+    sessionStorage.removeItem(POST_AUTH_KEY);
+    void navigate({ href: search.redirect ? target : safeRedirect(stored), replace: true });
+  }, [ready, session, navigate, search.redirect, target]);
+
+  async function handleSignIn(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setMessage(null);
+    const form = new FormData(e.currentTarget);
+    const parsed = signInSchema.safeParse({ email: form.get("email"), password: form.get("password") });
+    if (!parsed.success) return setErrors(firstError(parsed.error));
+    setErrors({});
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithPassword(parsed.data);
+    setBusy(false);
+    if (error) {
+      setMessage(
+        error.message.toLowerCase().includes("not confirmed")
+          ? "Please confirm your email first — check your inbox for the link we sent."
+          : "That email and password don't match. Please try again.",
+      );
+    }
+  }
+
+  async function handleForgot(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const parsed = emailSchema.safeParse(new FormData(e.currentTarget).get("email"));
+    if (!parsed.success) return setErrors({ email: parsed.error.issues[0]?.message ?? "Enter a valid email address" });
+    setErrors({});
+    setBusy(true);
+    await supabase.auth.resetPasswordForEmail(parsed.data, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setBusy(false);
+    setMessage("If an account exists for that email, a reset link is on its way.");
+  }
 
   return (
     <section className="grid min-h-[100svh] lg:grid-cols-2">
@@ -30,25 +85,71 @@ function LoginPage() {
         </p>
       </div>
       <div className="flex items-center px-6 pb-16 pt-28 md:px-16">
-        <form
-          className="mx-auto w-full max-w-sm"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setNotice(true);
-          }}
-        >
-          <p className="eyebrow text-primary">Welcome back</p>
-          <h1 className="mt-4 text-5xl">Sign in</h1>
-          <div className="mt-12 space-y-8">
-            <Field label="Email" type="email" />
-            <Field label="Password" type="password" />
-          </div>
-          <Button type="submit" variant="luxe" size="xl" className="mt-12 w-full">
-            Sign in
-          </Button>
-          {notice && (
+        <div className="mx-auto w-full max-w-sm">
+          {mode === "signin" ? (
+            <>
+              <p className="eyebrow text-primary">Welcome back</p>
+              <h1 className="mt-4 text-5xl">Sign in</h1>
+              <div className="mt-10">
+                <GoogleButton label="Sign in with Google" redirectTo={target} />
+              </div>
+              <OrDivider />
+              <form onSubmit={handleSignIn} noValidate>
+                <div className="space-y-8">
+                  <AuthField id="email" name="email" label="Email" type="email" autoComplete="email" error={errors.email} />
+                  <AuthField
+                    id="password"
+                    name="password"
+                    label="Password"
+                    type="password"
+                    autoComplete="current-password"
+                    error={errors.password}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("forgot");
+                    setMessage(null);
+                    setErrors({});
+                  }}
+                  className="mt-4 text-xs text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+                >
+                  Forgot password?
+                </button>
+                <Button type="submit" variant="luxe" size="xl" className="mt-10 w-full" disabled={busy}>
+                  {busy ? "Signing in…" : "Sign in"}
+                </Button>
+              </form>
+            </>
+          ) : (
+            <form onSubmit={handleForgot} noValidate>
+              <p className="eyebrow text-primary">Reset password</p>
+              <h1 className="mt-4 text-5xl">Forgot it?</h1>
+              <p className="mt-4 text-sm text-muted-foreground">
+                Enter your email and we'll send you a link to choose a new password.
+              </p>
+              <div className="mt-10">
+                <AuthField id="email" name="email" label="Email" type="email" autoComplete="email" error={errors.email} />
+              </div>
+              <Button type="submit" variant="luxe" size="xl" className="mt-10 w-full" disabled={busy}>
+                {busy ? "Sending…" : "Send reset link"}
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("signin");
+                  setMessage(null);
+                }}
+                className="mt-6 text-xs text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+              >
+                Back to sign in
+              </button>
+            </form>
+          )}
+          {message && (
             <p role="status" className="mt-6 border border-primary/40 p-4 text-sm text-foreground/80">
-              Accounts are launching soon. We'll let you know when sign-in opens.
+              {message}
             </p>
           )}
           <p className="mt-8 text-sm text-muted-foreground">
@@ -57,21 +158,8 @@ function LoginPage() {
               Create a profile
             </Link>
           </p>
-        </form>
+        </div>
       </div>
     </section>
-  );
-}
-
-function Field({ label, type }: { label: string; type: string }) {
-  return (
-    <label className="block">
-      <span className="eyebrow text-[0.6rem] text-muted-foreground">{label}</span>
-      <input
-        type={type}
-        required
-        className="mt-2 w-full border-b border-input bg-transparent pb-3 text-base focus:border-primary focus:outline-none"
-      />
-    </label>
   );
 }
