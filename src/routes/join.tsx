@@ -1,6 +1,14 @@
+import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Briefcase, Building2, Camera, Sparkles } from "lucide-react";
+import { Briefcase, Brush, Building2, Camera, MailCheck, Scissors, Sparkles } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
+import { AuthField } from "@/components/site/AuthField";
+import { GoogleButton, OrDivider } from "@/components/site/GoogleButton";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
+import { ACCOUNT_TYPES, firstError, signUpSchema, type AccountType } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/join")({
   head: () => ({
@@ -16,14 +24,56 @@ export const Route = createFileRoute("/join")({
   component: JoinPage,
 });
 
-const ACCOUNTS = [
-  { icon: Sparkles, title: "Model", body: "Build your portfolio, get verified and apply to castings." },
-  { icon: Briefcase, title: "Brand", body: "Post castings and discover faces for your campaigns." },
-  { icon: Building2, title: "Agency", body: "Manage your roster and scout new talent nationwide." },
-  { icon: Camera, title: "Creative", body: "Photographers, makeup artists, stylists and more." },
-];
+const ICONS: Record<AccountType, typeof Sparkles> = {
+  model: Sparkles,
+  brand: Briefcase,
+  agency: Building2,
+  photographer: Camera,
+  makeup_artist: Brush,
+  stylist: Scissors,
+};
 
 function JoinPage() {
+  const { session } = useAuth();
+  const [accountType, setAccountType] = useState<AccountType | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setFailure(null);
+    const form = new FormData(e.currentTarget);
+    const parsed = signUpSchema.safeParse({
+      full_name: form.get("full_name"),
+      account_type: accountType ?? undefined,
+      city: form.get("city"),
+      country: form.get("country"),
+      email: form.get("email"),
+      password: form.get("password"),
+    });
+    if (!parsed.success) return setErrors(firstError(parsed.error));
+    setErrors({});
+    setBusy(true);
+    const { email, password, ...profile } = parsed.data;
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/login`, data: profile },
+    });
+    setBusy(false);
+    if (error) {
+      setFailure(
+        error.message.toLowerCase().includes("password")
+          ? "That password is too common or has appeared in a data leak. Please choose another."
+          : "We couldn't create your account just now. Please try again.",
+      );
+      return;
+    }
+    setSentTo(email);
+  }
+
   return (
     <>
       <PageHero
@@ -33,27 +83,97 @@ function JoinPage() {
             Choose your <em className="text-gold-gradient">stage.</em>
           </>
         }
-        intro="Select the account that fits you. Registration is opening soon — always free to join."
+        intro="Select the account that fits you and create your profile. Always free to join."
       />
       <section className="container-luxe py-16 md:py-24">
-        <div className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
-          {ACCOUNTS.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="group flex min-h-80 flex-col bg-background p-8 transition-colors duration-500 hover:bg-card md:p-10">
-              <Icon className="size-8 text-primary" strokeWidth={1} />
-              <h2 className="mt-10 text-4xl">{title}</h2>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{body}</p>
-              <span className="eyebrow mt-auto flex items-center gap-2 pt-10 text-foreground/60 group-hover:text-primary">
-                Opening soon <ArrowRight className="size-3.5" />
-              </span>
+        {session ? (
+          <div className="max-w-xl border border-primary/40 p-8">
+            <p className="text-lg">You're already a member.</p>
+            <Button asChild variant="luxe" size="lg" className="mt-6">
+              <Link to="/account">Go to your account</Link>
+            </Button>
+          </div>
+        ) : sentTo ? (
+          <div className="max-w-xl border border-primary/40 p-8 md:p-12" role="status">
+            <MailCheck className="size-8 text-primary" strokeWidth={1} />
+            <h2 className="mt-6 text-4xl">Check your email</h2>
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              We sent a confirmation link to <span className="text-foreground">{sentTo}</span>. Open it to activate your
+              DREAMARTZ account, then sign in.
+            </p>
+            <Button asChild variant="couture" size="lg" className="mt-8">
+              <Link to="/login">Go to sign in</Link>
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate>
+            <fieldset>
+              <legend className="eyebrow text-primary">1 · I am a</legend>
+              <div className="mt-6 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3" role="radiogroup">
+                {ACCOUNT_TYPES.map(({ value, label, blurb }) => {
+                  const Icon = ICONS[value];
+                  const selected = accountType === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setAccountType(value)}
+                      className={cn(
+                        "group flex min-h-48 flex-col bg-background p-8 text-left transition-colors duration-500 hover:bg-card",
+                        selected && "bg-card outline outline-1 -outline-offset-1 outline-primary",
+                      )}
+                    >
+                      <Icon className="size-7 text-primary" strokeWidth={1} />
+                      <span className="mt-8 font-display text-3xl">{label}</span>
+                      <span className="mt-3 text-sm leading-relaxed text-muted-foreground">{blurb}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {errors.account_type && <p className="mt-3 text-xs text-destructive">{errors.account_type}</p>}
+            </fieldset>
+
+            <div className="mt-16 grid gap-16 lg:grid-cols-2">
+              <div>
+                <p className="eyebrow text-primary">2 · Your details</p>
+                <div className="mt-8 space-y-8">
+                  <AuthField id="full_name" name="full_name" label={accountType === "brand" || accountType === "agency" ? "Your name" : "Full name"} autoComplete="name" error={errors.full_name} />
+                  <div className="grid gap-8 sm:grid-cols-2">
+                    <AuthField id="city" name="city" label="City" autoComplete="address-level2" error={errors.city} />
+                    <AuthField id="country" name="country" label="Country" defaultValue="India" autoComplete="country-name" error={errors.country} />
+                  </div>
+                  <AuthField id="email" name="email" label="Email" type="email" autoComplete="email" error={errors.email} />
+                  <AuthField id="password" name="password" label="Password" type="password" autoComplete="new-password" error={errors.password} />
+                  <p className="-mt-4 text-xs text-muted-foreground">At least 8 characters, with a letter and a number.</p>
+                </div>
+                <Button type="submit" variant="luxe" size="xl" className="mt-12 w-full sm:w-auto" disabled={busy}>
+                  {busy ? "Creating account…" : "Create my account"}
+                </Button>
+                {failure && (
+                  <p role="alert" className="mt-6 border border-destructive/50 p-4 text-sm text-foreground/80">
+                    {failure}
+                  </p>
+                )}
+              </div>
+              <div className="lg:border-l lg:border-border lg:pl-16">
+                <p className="eyebrow text-primary">Or</p>
+                <p className="mt-8 text-sm leading-relaxed text-muted-foreground">
+                  Prefer to skip the password? Join with your Google account and add your details after.
+                </p>
+                <OrDivider />
+                <GoogleButton label="Sign up with Google" redirectTo="/account" />
+                <p className="mt-10 text-sm text-muted-foreground">
+                  Already have an account?{" "}
+                  <Link to="/login" className="text-primary underline-offset-4 hover:underline">
+                    Sign in
+                  </Link>
+                </p>
+              </div>
             </div>
-          ))}
-        </div>
-        <p className="mt-10 text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <Link to="/login" className="text-primary underline-offset-4 hover:underline">
-            Sign in
-          </Link>
-        </p>
+          </form>
+        )}
       </section>
     </>
   );
