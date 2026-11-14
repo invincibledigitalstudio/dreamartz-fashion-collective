@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, BadgeCheck, Flag, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/site/SectionHeading";
-import { ROLES, SAMPLE_CASTINGS, SAMPLE_TALENT } from "@/lib/sample-data";
+import { CREATIVES, ROLES, SAMPLE_BRANDS, SAMPLE_CASTINGS, SAMPLE_MODELS } from "@/lib/sample-data";
+import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
 import runway from "@/assets/runway.jpg";
 import backstage from "@/assets/backstage-makeup.jpg";
@@ -12,13 +13,13 @@ import stylist from "@/assets/stylist-atelier.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DREAMARTZ — Where Fashion Discovers Its Next Face" },
+      { title: "DREAMARTZ — Where Talent Meets Opportunity" },
       {
         name: "description",
         content:
           "A premium fashion and talent discovery platform connecting models, brands, agencies, photographers, makeup artists and stylists — starting in India.",
       },
-      { property: "og:title", content: "DREAMARTZ — Where Fashion Discovers Its Next Face" },
+      { property: "og:title", content: "DREAMARTZ — Where Talent Meets Opportunity" },
       {
         property: "og:description",
         content: "Connecting models, brands, agencies and fashion creatives. Starting in India, built for the world.",
@@ -38,8 +39,10 @@ function Index() {
       <Hero />
       <Marquee />
       <Roles />
-      <FeaturedTalent />
+      <DiscoverModels />
       <Castings />
+      <FeaturedBrands />
+      <CreativeProfessionals />
       <HowItWorks />
       <Trust />
       <Cities />
@@ -62,24 +65,36 @@ function Hero() {
       <div className="absolute inset-0 bg-fade-up" />
 
       <div className="container-luxe relative pb-16 pt-32 md:pb-24">
-        <p className="eyebrow animate-rise text-primary">The Fashion Talent Platform · India</p>
-        <h1 className="mt-6 max-w-4xl animate-rise text-[3.25rem] leading-[0.95] sm:text-7xl md:text-8xl lg:text-[8.5rem]">
-          Where fashion
+        <p className="eyebrow animate-rise text-primary">The International Fashion Talent Platform</p>
+        <h1 className="mt-6 max-w-5xl animate-rise text-[2.9rem] leading-[0.95] sm:text-7xl md:text-8xl lg:text-[8.5rem]">
+          Where talent
           <br />
-          discovers its <em className="text-gold-gradient">next face.</em>
+          meets <em className="text-gold-gradient">opportunity.</em>
         </h1>
-        <p className="mt-8 max-w-lg animate-rise text-base leading-relaxed text-foreground/75 md:text-lg">
-          DREAMARTZ brings models, brands, agencies and creative professionals onto one elegant stage — to be
-          seen, get cast and create together.
+        <p className="mt-8 max-w-xl animate-rise text-base leading-relaxed text-foreground/75 md:text-lg">
+          DREAMARTZ connects models, brands, agencies and creative professionals — photographers, makeup artists
+          and stylists — on one elegant platform built to get you seen, cast and booked.
         </p>
         <div className="mt-10 flex animate-rise flex-col gap-3 sm:flex-row">
           <Button asChild variant="luxe" size="xl">
-            <Link to="/join">Create your profile</Link>
+            <Link to="/castings">Explore Opportunities</Link>
           </Button>
           <Button asChild variant="couture" size="xl">
-            <Link to="/discover">Discover talent</Link>
+            <Link to="/join">Join DREAMARTZ</Link>
           </Button>
         </div>
+        <dl className="mt-14 hidden animate-rise grid-cols-3 gap-10 border-t border-border pt-8 sm:grid sm:max-w-xl">
+          {[
+            ["Models", "Discover faces"],
+            ["Castings", "Apply in a tap"],
+            ["Free", "Always free to join"],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <dt className="font-display text-2xl md:text-3xl">{k}</dt>
+              <dd className="eyebrow mt-2 text-[0.6rem] text-muted-foreground">{v}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
       <div className="absolute bottom-8 right-8 hidden items-center gap-3 lg:flex">
@@ -152,53 +167,55 @@ function Roles() {
   );
 }
 
-function FeaturedTalent() {
+function DiscoverModels() {
   return (
     <section className="section-ivory py-24 md:py-36">
       <div className="container-luxe">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
           <SectionHeading
-            eyebrow="Featured faces"
+            eyebrow="Discover models"
             title={
               <>
-                Talent, <em>curated.</em>
+                Faces the world <em>will know.</em>
               </>
             }
-            intro="Browse verified portfolios by role, city and look."
+            intro="Browse verified model portfolios by look, city and experience — from first-timers to runway regulars."
           />
           <Button asChild variant="ink" size="xl">
-            <Link to="/discover">View all talent</Link>
+            <Link to="/discover">Discover all models</Link>
           </Button>
         </div>
 
-        <div className="mt-16 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
-          {SAMPLE_TALENT.slice(0, 4).map((t, i) => (
-            <article key={t.name} className={i % 2 === 1 ? "md:translate-y-12" : ""}>
-              <div className="group relative aspect-[3/4] overflow-hidden bg-ink">
+        <div className="mt-16 grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
+          {SAMPLE_MODELS.map((m, i) => (
+            <Link to="/discover" key={m.name} className={`group block ${i % 2 === 1 ? "lg:translate-y-12" : ""}`}>
+              <div className="relative aspect-[3/4] overflow-hidden bg-ink">
                 <img
-                  src={t.image}
-                  alt={`${t.name}, ${t.role}`}
+                  src={m.image}
+                  alt={`${m.name}, model`}
                   loading="lazy"
                   width={768}
                   height={1024}
                   className="size-full object-cover transition-transform duration-1000 group-hover:scale-105"
                 />
-                {t.verified && (
+                {m.verified && (
                   <span className="absolute left-3 top-3 flex items-center gap-1.5 bg-ink/80 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-gold backdrop-blur">
                     <BadgeCheck className="size-3" /> Verified
                   </span>
                 )}
+                <div className="absolute inset-x-0 bottom-0 translate-y-full bg-ink/85 p-4 text-ivory backdrop-blur transition-transform duration-500 group-hover:translate-y-0">
+                  <p className="eyebrow text-[0.6rem] text-gold">Height {m.height}</p>
+                  <p className="mt-1 text-xs text-ivory/80">{m.look}</p>
+                </div>
               </div>
               <div className="mt-4 flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-xl md:text-2xl">{t.name}</h3>
-                  <p className="eyebrow mt-1 text-[0.6rem] text-muted-foreground">
-                    {t.role} · {t.city}
-                  </p>
+                  <h3 className="text-xl md:text-2xl">{m.name}</h3>
+                  <p className="eyebrow mt-1 text-[0.6rem] text-muted-foreground">Model · {m.city}</p>
                 </div>
-                <ArrowUpRight className="size-5 shrink-0" strokeWidth={1} />
+                <ArrowUpRight className="size-5 shrink-0 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" strokeWidth={1} />
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       </div>
@@ -214,7 +231,7 @@ function Castings() {
       <div className="container-luxe relative grid gap-16 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <SectionHeading
-            eyebrow="Casting calls"
+            eyebrow="Latest casting calls"
             title={
               <>
                 Your next
@@ -257,10 +274,104 @@ function Castings() {
   );
 }
 
+function FeaturedBrands() {
+  return (
+    <section className="py-24 md:py-36">
+      <div className="container-luxe grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="relative overflow-hidden lg:col-span-6">
+          <img
+            src={brandCampaign}
+            alt="Luxury handbag, gold jewellery and silk scarf on black marble"
+            loading="lazy"
+            width={1600}
+            height={1008}
+            className="aspect-[4/3] w-full object-cover lg:aspect-[4/5]"
+          />
+          <div className="absolute inset-0 bg-fade-up" />
+          <p className="absolute bottom-6 left-6 max-w-xs font-display text-2xl leading-tight md:text-3xl">
+            Cast your next campaign with <em className="text-gold-gradient">confidence.</em>
+          </p>
+        </div>
+
+        <div className="lg:col-span-6">
+          <SectionHeading
+            eyebrow="Featured brands"
+            title={
+              <>
+                Houses that <em className="text-primary">cast</em> here.
+              </>
+            }
+            intro="Fashion, beauty and jewellery brands use DREAMARTZ to post castings, review portfolios and book talent directly."
+          />
+          <ul className="mt-12 grid grid-cols-2 gap-px bg-border sm:grid-cols-3">
+            {SAMPLE_BRANDS.map((b) => (
+              <li
+                key={b.name}
+                className="group flex aspect-[4/3] flex-col items-center justify-center gap-2 bg-background p-4 text-center transition-colors duration-500 hover:bg-card"
+              >
+                <span className={`text-lg text-foreground/85 transition-colors group-hover:text-primary md:text-xl ${b.style}`}>
+                  {b.name}
+                </span>
+                <span className="eyebrow text-[0.55rem] text-muted-foreground">{b.category}</span>
+              </li>
+            ))}
+          </ul>
+          <Button asChild variant="couture" size="xl" className="mt-10">
+            <Link to="/join">Join as a brand</Link>
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CreativeProfessionals() {
+  return (
+    <section className="section-ivory py-24 md:py-36">
+      <div className="container-luxe">
+        <SectionHeading
+          align="center"
+          eyebrow="Creative professionals"
+          title={
+            <>
+              The artists <em>behind every frame.</em>
+            </>
+          }
+          intro="Photographers, makeup artists and stylists showcase their work, get hired for shoots and collaborate with talent and brands."
+        />
+        <div className="mt-16 grid gap-6 md:grid-cols-3">
+          {CREATIVES.map((c) => (
+            <Link to="/discover" key={c.role} className="group relative block aspect-[3/4] overflow-hidden bg-ink text-ivory">
+              <img
+                src={c.image}
+                alt={c.role}
+                loading="lazy"
+                width={768}
+                height={1024}
+                className="absolute inset-0 size-full object-cover transition-transform duration-1000 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-linear-to-t from-ink via-ink/20 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-6 md:p-8">
+                <p className="eyebrow text-[0.6rem] text-gold">{c.count}</p>
+                <h3 className="mt-3 flex items-center justify-between text-3xl md:text-4xl">
+                  {c.role}
+                  <ArrowUpRight className="size-6 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" strokeWidth={1} />
+                </h3>
+                <p className="mt-2 text-xs text-ivory/60">Featured: {c.sample}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 const STEPS = [
-  { title: "Create your profile", body: "Choose your account type — model, brand, agency or creative — and build a portfolio with photos and video." },
-  { title: "Get verified", body: "Our team reviews profiles so brands and talent can connect with confidence." },
-  { title: "Get discovered", body: "Appear in search, apply to castings, receive messages and grow your career." },
+  { title: "Create your profile", body: "Choose your account — model, brand, agency or creative — and build a portfolio with photos and video." },
+  { title: "Get verified", body: "Our team reviews profiles so everyone can connect with confidence." },
+  { title: "Discover & connect", body: "Brands post castings and search talent. Talent and creatives apply and message directly." },
+  { title: "Get booked", body: "Land campaigns, runways and shoots — and grow a career that travels the world." },
 ];
 
 function HowItWorks() {
@@ -271,11 +382,14 @@ function HowItWorks() {
         eyebrow="How it works"
         title={
           <>
-            Three steps to the <em className="text-primary">spotlight.</em>
+            From profile to <em className="text-primary">booking.</em>
           </>
         }
       />
-      <div className="mt-20 grid gap-12 md:grid-cols-3 md:gap-8">
+      <p className="mx-auto mt-6 max-w-xl text-center text-muted-foreground">
+        One simple journey for talent, brands, agencies and creative professionals.
+      </p>
+      <div className="mt-20 grid gap-12 sm:grid-cols-2 md:gap-8 lg:grid-cols-4">
         {STEPS.map((s, i) => (
           <div key={s.title} className="relative text-center">
             <span className="font-display text-7xl text-gold-gradient md:text-8xl">{i + 1}</span>
