@@ -350,7 +350,7 @@ function CreativeProfessionals() {
                 height={1024}
                 className="absolute inset-0 size-full object-cover transition-transform duration-1000 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent" />
+              <div className="absolute inset-0 bg-linear-to-t from-ink via-ink/20 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-6 md:p-8">
                 <p className="eyebrow text-[0.6rem] text-gold">{c.count}</p>
                 <h3 className="mt-3 flex items-center justify-between text-3xl md:text-4xl">
@@ -368,9 +368,10 @@ function CreativeProfessionals() {
 }
 
 const STEPS = [
-  { title: "Create your profile", body: "Choose your account type — model, brand, agency or creative — and build a portfolio with photos and video." },
-  { title: "Get verified", body: "Our team reviews profiles so brands and talent can connect with confidence." },
-  { title: "Get discovered", body: "Appear in search, apply to castings, receive messages and grow your career." },
+  { title: "Create your profile", body: "Choose your account — model, brand, agency or creative — and build a portfolio with photos and video." },
+  { title: "Get verified", body: "Our team reviews profiles so everyone can connect with confidence." },
+  { title: "Discover & connect", body: "Brands post castings and search talent. Talent and creatives apply and message directly." },
+  { title: "Get booked", body: "Land campaigns, runways and shoots — and grow a career that travels the world." },
 ];
 
 function HowItWorks() {
@@ -381,11 +382,14 @@ function HowItWorks() {
         eyebrow="How it works"
         title={
           <>
-            Three steps to the <em className="text-primary">spotlight.</em>
+            From profile to <em className="text-primary">booking.</em>
           </>
         }
       />
-      <div className="mt-20 grid gap-12 md:grid-cols-3 md:gap-8">
+      <p className="mx-auto mt-6 max-w-xl text-center text-muted-foreground">
+        One simple journey for talent, brands, agencies and creative professionals.
+      </p>
+      <div className="mt-20 grid gap-12 sm:grid-cols-2 md:gap-8 lg:grid-cols-4">
         {STEPS.map((s, i) => (
           <div key={s.title} className="relative text-center">
             <span className="font-display text-7xl text-gold-gradient md:text-8xl">{i + 1}</span>
