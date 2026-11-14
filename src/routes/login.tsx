@@ -6,7 +6,7 @@ import { AuthField } from "@/components/site/AuthField";
 import { GoogleButton, OrDivider, POST_AUTH_KEY } from "@/components/site/GoogleButton";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { emailSchema, firstError, safeRedirect, signInSchema } from "@/lib/auth";
+import { emailSchema, firstError, type FieldErrors, safeRedirect, signInSchema } from "@/lib/auth";
 import heroFemale from "@/assets/talent-female.jpg";
 
 export const Route = createFileRoute("/login")({
@@ -29,7 +29,7 @@ function LoginPage() {
   const navigate = useNavigate();
   const { session, ready } = useAuth();
   const [mode, setMode] = useState<"signin" | "forgot">("signin");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -65,7 +65,7 @@ function LoginPage() {
   async function handleForgot(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const parsed = emailSchema.safeParse(new FormData(e.currentTarget).get("email"));
-    if (!parsed.success) return setErrors({ email: parsed.error.issues[0].message });
+    if (!parsed.success) return setErrors({ email: parsed.error.issues[0]?.message ?? "Enter a valid email address" });
     setErrors({});
     setBusy(true);
     await supabase.auth.resetPasswordForEmail(parsed.data, {

@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AuthField } from "@/components/site/AuthField";
 import { supabase } from "@/integrations/supabase/client";
 import { useSignOut } from "@/hooks/use-auth";
-import { ACCOUNT_TYPES, accountTypeLabel, firstError, profileSchema, type AccountType, type Profile } from "@/lib/auth";
+import { ACCOUNT_TYPES, accountTypeLabel, firstError, type FieldErrors, profileSchema, type AccountType, type Profile } from "@/lib/auth";
 
 const profileQuery = (userId: string) =>
   queryOptions({
@@ -40,7 +40,7 @@ function AccountPage() {
   const queryClient = useQueryClient();
   const signOut = useSignOut();
   const [accountType, setAccountType] = useState<AccountType | undefined>(profile?.account_type ?? undefined);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   const incomplete = !profile?.account_type || !profile?.city || !profile?.full_name;
 
@@ -97,7 +97,7 @@ function AccountPage() {
           <AuthField id="full_name" name="full_name" label="Full name" defaultValue={profile?.full_name ?? ""} error={errors.full_name} />
           <div>
             <span className="eyebrow text-[0.6rem] text-muted-foreground">Account type</span>
-            <Select value={accountType} onValueChange={(v) => setAccountType(v as AccountType)}>
+            <Select value={accountType ?? ""} onValueChange={(v) => setAccountType(v as AccountType)}>
               <SelectTrigger aria-label="Account type" className="mt-2 h-12 rounded-none border-0 border-b border-input bg-transparent px-0 text-base shadow-none focus:ring-0">
                 <SelectValue placeholder="Choose one" />
               </SelectTrigger>

@@ -51,11 +51,21 @@ export function safeRedirect(value: unknown, fallback = "/account"): string {
   return value;
 }
 
-export function firstError(error: z.ZodError): Record<string, string> {
+export type FieldErrors = {
+  full_name?: string;
+  account_type?: string;
+  city?: string;
+  country?: string;
+  email?: string;
+  password?: string;
+  form?: string;
+};
+
+export function firstError(error: z.ZodError): FieldErrors {
   const out: Record<string, string> = {};
   for (const issue of error.issues) {
     const key = String(issue.path[0] ?? "form");
     if (!out[key]) out[key] = issue.message;
   }
-  return out;
+  return out as FieldErrors;
 }

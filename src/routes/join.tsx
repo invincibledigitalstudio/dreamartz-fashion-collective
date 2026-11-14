@@ -7,7 +7,7 @@ import { GoogleButton, OrDivider } from "@/components/site/GoogleButton";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { ACCOUNT_TYPES, firstError, signUpSchema, type AccountType } from "@/lib/auth";
+import { ACCOUNT_TYPES, firstError, type FieldErrors, signUpSchema, type AccountType } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/join")({
@@ -36,7 +36,7 @@ const ICONS: Record<AccountType, typeof Sparkles> = {
 function JoinPage() {
   const { session } = useAuth();
   const [accountType, setAccountType] = useState<AccountType | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);

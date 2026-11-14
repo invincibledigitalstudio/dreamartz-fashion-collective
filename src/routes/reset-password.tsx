@@ -39,7 +39,7 @@ function ResetPasswordPage() {
     const form = new FormData(e.currentTarget);
     const password = String(form.get("password") ?? "");
     const parsed = passwordSchema.safeParse(password);
-    if (!parsed.success) return setError(parsed.error.issues[0].message);
+    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Choose a stronger password");
     if (password !== form.get("confirm")) return setError("The two passwords don't match");
     setError(null);
     setBusy(true);

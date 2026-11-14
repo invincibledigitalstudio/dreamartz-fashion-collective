@@ -5,7 +5,7 @@ export function AuthField({
   error,
   id,
   ...props
-}: { label: string; error?: string; id: string } & InputHTMLAttributes<HTMLInputElement>) {
+}: { label: string; error?: string | undefined; id: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label htmlFor={id} className="block">
       <span className="eyebrow text-[0.6rem] text-muted-foreground">{label}</span>
