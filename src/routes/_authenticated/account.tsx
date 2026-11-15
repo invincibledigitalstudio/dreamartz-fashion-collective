@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -85,6 +85,18 @@ function AccountPage() {
       <p className="mt-6 text-sm text-muted-foreground">
         {user.email} · {accountTypeLabel(profile?.account_type)}
       </p>
+
+      {profile?.account_type === "brand" && (
+        <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
+          <div>
+            <p className="font-display text-2xl">Casting brief writer</p>
+            <p className="mt-1 text-sm text-muted-foreground">Turn rough notes into a polished casting brief with AI.</p>
+          </div>
+          <Button asChild variant="luxe" size="lg">
+            <Link to="/casting-brief">Write a brief</Link>
+          </Button>
+        </div>
+      )}
 
       {incomplete && (
         <p role="status" className="mt-10 max-w-2xl border border-primary/40 p-4 text-sm text-foreground/80">

@@ -20,12 +20,18 @@ export default defineConfig({
     // React copies in an open tab ("resolveDispatcher() is null").
     optimizeDeps: {
       include: [
+        "@lovable.dev/cloud-auth-js",
         "@radix-ui/react-dialog",
+        "@radix-ui/react-select",
         "@radix-ui/react-slot",
+        "@supabase/supabase-js",
+        "@tanstack/react-query",
         "class-variance-authority",
         "clsx",
         "lucide-react",
+        "sonner",
         "tailwind-merge",
+        "zod",
       ],
     },
   },
