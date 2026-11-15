@@ -14,6 +14,106 @@ export type Database = {
   }
   public: {
     Tables: {
+      model_photos: {
+        Row: {
+          caption: string
+          created_at: string
+          id: string
+          model_id: string
+          sort_order: number
+          storage_path: string
+        }
+        Insert: {
+          caption?: string
+          created_at?: string
+          id?: string
+          model_id: string
+          sort_order?: number
+          storage_path: string
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          id?: string
+          model_id?: string
+          sort_order?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "model_photos_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "model_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      model_profiles: {
+        Row: {
+          avatar_path: string | null
+          bio: string
+          birth_date: string | null
+          categories: string[]
+          created_at: string
+          experience_years: number
+          gender: string | null
+          height_cm: number | null
+          id: string
+          instagram_url: string | null
+          is_public: boolean
+          show_age: boolean
+          show_height: boolean
+          skills: string[]
+          updated_at: string
+          website_url: string | null
+        }
+        Insert: {
+          avatar_path?: string | null
+          bio?: string
+          birth_date?: string | null
+          categories?: string[]
+          created_at?: string
+          experience_years?: number
+          gender?: string | null
+          height_cm?: number | null
+          id: string
+          instagram_url?: string | null
+          is_public?: boolean
+          show_age?: boolean
+          show_height?: boolean
+          skills?: string[]
+          updated_at?: string
+          website_url?: string | null
+        }
+        Update: {
+          avatar_path?: string | null
+          bio?: string
+          birth_date?: string | null
+          categories?: string[]
+          created_at?: string
+          experience_years?: number
+          gender?: string | null
+          height_cm?: number | null
+          id?: string
+          instagram_url?: string | null
+          is_public?: boolean
+          show_age?: boolean
+          show_height?: boolean
+          skills?: string[]
+          updated_at?: string
+          website_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "model_profiles_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"] | null
