@@ -25,6 +25,7 @@ export function SiteFooter() {
 
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-4 md:col-span-8">
           <FooterCol title="Platform">
+            <Link to="/">Home</Link>
             <Link to="/discover">Discover</Link>
             <Link to="/castings">Castings</Link>
             <Link to="/join">Join</Link>
@@ -51,6 +52,7 @@ export function SiteFooter() {
         <div className="container-luxe flex flex-col gap-4 py-6 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} DREAMARTZ. All rights reserved.</p>
           <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
+            <Link to="/" className="hover:text-primary">Home</Link>
             <Link to="/about" className="hover:text-primary">About</Link>
             <Link to="/contact" className="hover:text-primary">Contact</Link>
             <Link to="/privacy" className="hover:text-primary">Privacy Policy</Link>

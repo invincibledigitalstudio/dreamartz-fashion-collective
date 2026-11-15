@@ -8,6 +8,13 @@
       "when": 1794645955789,
       "tag": "0000_create_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794730301703,
+      "tag": "0001_model_profiles_and_photos",
+      "breakpoints": true
     }
   ]
 }
