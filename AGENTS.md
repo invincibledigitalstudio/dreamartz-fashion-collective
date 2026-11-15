@@ -33,3 +33,6 @@ use the editor.
 - Site-wide header/footer live in `src/components/site/` and are mounted once in `src/routes/__root.tsx` — keeps every page consistent.
 - All colors come from tokens in `src/styles.css` (ink/ivory/gold + shadcn vars); use Button variants `luxe`, `couture`, `ink`, `quiet` instead of ad-hoc classes — keeps theming in one place.
 - Sample talent/castings data lives in `src/lib/sample-data.ts` until a real backend replaces it — makes it easy to swap out.
+- Auth state comes from the single `AuthProvider` listener in `src/hooks/use-auth.tsx`; members-only pages live under `src/routes/_authenticated/` (client-side gate that redirects to `/login?redirect=`) — one listener avoids refresh storms and one gate keeps protection consistent.
+- Member profiles are created by a database trigger from sign-up metadata; form validation rules live in `src/lib/auth.ts` and are shared by every form — keeps sign-up and profile edits consistent.
+- AI features call Lovable AI Gateway only from `*.server.ts` modules, loaded inside `requireSupabaseAuth` server functions in `*.functions.ts` that also check the caller's account type — keeps keys and prompts off the browser and limits tools to the right accounts.
