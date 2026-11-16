@@ -6,7 +6,7 @@ import {
   normalizeWebsite,
   parseTags,
   photoFileError,
-  swapOrder,
+  movePhoto,
 } from "./model-profile";
 
 const valid = {
@@ -62,17 +62,17 @@ describe("helpers", () => {
     expect(photoFileError({ type: "image/jpeg", size: 10 * 1024 * 1024 + 1 })).not.toBeNull();
     expect(photoFileError({ type: "image/gif", size: 100 })).not.toBeNull();
   });
-  it("swaps a photo with its neighbour", () => {
+  it("moves a photo one place and renumbers only what changed", () => {
     const photos = [
       { id: "a", sort_order: 0 },
       { id: "b", sort_order: 1 },
       { id: "c", sort_order: 2 },
     ];
-    expect(swapOrder(photos, "b", -1)).toEqual([
+    expect(movePhoto(photos, "b", -1)).toEqual([
       { id: "b", sort_order: 0 },
       { id: "a", sort_order: 1 },
     ]);
-    expect(swapOrder(photos, "a", -1)).toBeNull();
-    expect(swapOrder(photos, "c", 1)).toBeNull();
+    expect(movePhoto(photos, "a", -1)).toEqual([]);
+    expect(movePhoto(photos, "c", 1)).toEqual([]);
   });
 });

@@ -120,21 +120,16 @@ export function photoExtension(type: string): string {
   return type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
 }
 
-/** Swap a photo with its neighbour; returns the two rows whose order changes, or null at the ends. */
-export function swapOrder<T extends { id: string; sort_order: number }>(
+/** Move a photo one place earlier/later; returns only the rows whose order changes (empty at the ends). */
+export function movePhoto<T extends { id: string; sort_order: number }>(
   photos: T[],
   id: string,
   direction: -1 | 1,
-): [{ id: string; sort_order: number }, { id: string; sort_order: number }] | null {
+): { id: string; sort_order: number }[] {
   const sorted = [...photos].sort((a, b) => a.sort_order - b.sort_order);
   const i = sorted.findIndex((p) => p.id === id);
   const j = i + direction;
-  if (i < 0 || j < 0 || j >= sorted.length) return null;
-  const a = sorted[i]!;
-  const b = sorted[j]!;
-  // Use positions so duplicated sort_order values still produce a real swap.
-  return [
-    { id: a.id, sort_order: j },
-    { id: b.id, sort_order: i },
-  ];
+  if (i < 0 || j < 0 || j >= sorted.length) return [];
+  [sorted[i], sorted[j]] = [sorted[j]!, sorted[i]!];
+  return sorted.map((p, index) => ({ id: p.id, sort_order: index })).filter((p, index) => sorted[index]!.sort_order !== index);
 }
