@@ -63,6 +63,7 @@ export type Database = {
           instagram_url: string | null
           is_public: boolean
           show_age: boolean
+          show_gender: boolean
           show_height: boolean
           skills: string[]
           updated_at: string
@@ -81,6 +82,7 @@ export type Database = {
           instagram_url?: string | null
           is_public?: boolean
           show_age?: boolean
+          show_gender?: boolean
           show_height?: boolean
           skills?: string[]
           updated_at?: string
@@ -99,6 +101,7 @@ export type Database = {
           instagram_url?: string | null
           is_public?: boolean
           show_age?: boolean
+          show_gender?: boolean
           show_height?: boolean
           skills?: string[]
           updated_at?: string
@@ -149,7 +152,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_public_model_profile: {
+        Args: { _model_id: string }
+        Returns: {
+          age_years: number
+          avatar_path: string
+          bio: string
+          categories: string[]
+          city: string
+          country: string
+          experience_years: number
+          full_name: string
+          gender: string
+          height_cm: number
+          id: string
+          instagram_url: string
+          skills: string[]
+          website_url: string
+        }[]
+      }
+      is_model_account: { Args: { _user_id: string }; Returns: boolean }
+      is_public_model: { Args: { _model_id: string }; Returns: boolean }
     }
     Enums: {
       account_type:
