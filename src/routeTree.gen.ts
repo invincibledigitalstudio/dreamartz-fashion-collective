@@ -22,6 +22,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedCastingBriefRouteImport } from './routes/_authenticated/casting-brief'
+import { Route as AuthenticatedModelProfileRouteImport } from './routes/_authenticated/model-profile'
 import { Route as ModelsModelIdRouteImport } from './routes/models.$modelId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -89,6 +90,12 @@ const AuthenticatedCastingBriefRoute =
     path: '/casting-brief',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedModelProfileRoute =
+  AuthenticatedModelProfileRouteImport.update({
+    id: '/model-profile',
+    path: '/model-profile',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ModelsModelIdRoute = ModelsModelIdRouteImport.update({
   id: '/models/$modelId',
   path: '/models/$modelId',
@@ -108,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
+  '/model-profile': typeof AuthenticatedModelProfileRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRoutesByTo {
@@ -123,6 +131,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
+  '/model-profile': typeof AuthenticatedModelProfileRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRoutesById {
@@ -140,6 +149,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/casting-brief': typeof AuthenticatedCastingBriefRoute
+  '/_authenticated/model-profile': typeof AuthenticatedModelProfileRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRouteTypes {
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account'
     | '/casting-brief'
+    | '/model-profile'
     | '/models/$modelId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -172,6 +183,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account'
     | '/casting-brief'
+    | '/model-profile'
     | '/models/$modelId'
   id:
     | '__root__'
@@ -188,6 +200,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/casting-brief'
+    | '/_authenticated/model-profile'
     | '/models/$modelId'
   fileRoutesById: FileRoutesById
 }
@@ -299,6 +312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCastingBriefRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/model-profile': {
+      id: '/_authenticated/model-profile'
+      path: '/model-profile'
+      fullPath: '/model-profile'
+      preLoaderRoute: typeof AuthenticatedModelProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/models/$modelId': {
       id: '/models/$modelId'
       path: '/models/$modelId'
@@ -312,11 +332,13 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedCastingBriefRoute: typeof AuthenticatedCastingBriefRoute
+  AuthenticatedModelProfileRoute: typeof AuthenticatedModelProfileRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedCastingBriefRoute: AuthenticatedCastingBriefRoute,
+  AuthenticatedModelProfileRoute: AuthenticatedModelProfileRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

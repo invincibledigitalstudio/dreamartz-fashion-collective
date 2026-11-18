@@ -86,6 +86,18 @@ function AccountPage() {
         {user.email} · {accountTypeLabel(profile?.account_type)}
       </p>
 
+      {profile?.account_type === "model" && (
+        <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
+          <div>
+            <p className="font-display text-2xl">Model profile</p>
+            <p className="mt-1 text-sm text-muted-foreground">Edit your biography, portfolio photos and what's shown publicly.</p>
+          </div>
+          <Button asChild variant="luxe" size="lg">
+            <Link to="/model-profile">Edit profile</Link>
+          </Button>
+        </div>
+      )}
+
       {profile?.account_type === "brand" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
           <div>

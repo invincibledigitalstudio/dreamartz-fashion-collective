@@ -33,7 +33,7 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
     const serverUrl = process.env["SUPABASE_URL"]!;
     // Visitors' browsers must load images from the public address, not the server-side one.
-    const browserUrl = process.env["VITE_SUPABASE_URL"] ?? import.meta.env.VITE_SUPABASE_URL ?? serverUrl;
+    const browserUrl = process.env["VITE_SUPABASE_URL"] ?? import.meta.env["VITE_SUPABASE_URL"] ?? serverUrl;
     const db = createClient<Database>(serverUrl, key, {
       auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
       global: {

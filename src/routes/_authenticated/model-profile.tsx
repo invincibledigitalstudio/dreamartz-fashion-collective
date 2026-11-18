@@ -1,0 +1,715 @@
+import { useRef, useState, type FormEvent } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Trash2, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { AuthField } from "@/components/site/AuthField";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  ALLOWED_PHOTO_TYPES,
+  GENDERS,
+  MAX_PORTFOLIO_PHOTOS,
+  MODEL_CATEGORIES,
+  MODEL_PHOTOS_BUCKET,
+  captionSchema,
+  modelProfileSchema,
+  movePhoto,
+  normalizeInstagram,
+  normalizeWebsite,
+  parseTags,
+  photoExtension,
+  photoFileError,
+  type ModelPhotoRow,
+  type ModelProfileInput,
+  type ModelProfileRow,
+} from "@/lib/model-profile";
+
+type EditorPhoto = ModelPhotoRow & { url: string | null };
+type EditorData = {
+  accountType: string | null;
+  fullName: string;
+  model: ModelProfileRow | null;
+  photos: EditorPhoto[];
+  avatarUrl: string | null;
+};
+
+const SIGNED_URL_SECONDS = 60 * 60;
+
+const editorQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["model-editor", userId],
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<EditorData> => {
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("full_name, account_type")
+        .eq("id", userId)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      const base = { accountType: profile?.account_type ?? null, fullName: profile?.full_name ?? "" };
+      if (profile?.account_type !== "model") return { ...base, model: null, photos: [], avatarUrl: null };
+
+      // Every model gets a (hidden) profile row the first time they open the editor.
+      let { data: model, error } = await supabase.from("model_profiles").select("*").eq("id", userId).maybeSingle();
+      if (error) throw error;
+      if (!model) {
+        const created = await supabase
+          .from("model_profiles")
+          .upsert({ id: userId }, { onConflict: "id", ignoreDuplicates: true })
+          .select("*")
+          .maybeSingle();
+        if (created.error) throw created.error;
+        model = created.data ?? (await supabase.from("model_profiles").select("*").eq("id", userId).single()).data;
+      }
+
+      const { data: photos, error: photosError } = await supabase
+        .from("model_photos")
+        .select("*")
+        .eq("model_id", userId)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+      if (photosError) throw photosError;
+
+      const paths = [...(photos ?? []).map((p) => p.storage_path), ...(model?.avatar_path ? [model.avatar_path] : [])];
+      const urls = new Map<string, string>();
+      if (paths.length) {
+        const { data: signed } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
+        for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+      }
+      return {
+        ...base,
+        model,
+        photos: (photos ?? []).map((p) => ({ ...p, url: urls.get(p.storage_path) ?? null })),
+        avatarUrl: model?.avatar_path ? (urls.get(model.avatar_path) ?? null) : null,
+      };
+    },
+  });
+
+export const Route = createFileRoute("/_authenticated/model-profile")({
+  head: () => ({
+    meta: [
+      { title: "Model Profile Editor — DREAMARTZ" },
+      { name: "description", content: "Edit your DREAMARTZ model profile, portfolio photos and privacy settings." },
+      { property: "og:title", content: "Model Profile Editor — DREAMARTZ" },
+      { property: "og:description", content: "Edit your DREAMARTZ model profile and portfolio." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(editorQuery(context.user.id)),
+  component: ModelProfileEditor,
+  errorComponent: EditorError,
+});
+
+function EditorError() {
+  const router = useRouter();
+  return (
+    <section className="container-luxe pb-24 pt-32 md:pt-44">
+      <h1 className="text-4xl md:text-6xl">We couldn't load your model profile.</h1>
+      <Button variant="couture" size="xl" className="mt-10" onClick={() => void router.invalidate()}>
+        Try again
+      </Button>
+    </section>
+  );
+}
+
+function useRefreshProfile(userId: string) {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["model-editor", userId] }),
+      queryClient.invalidateQueries({ queryKey: ["public-model", userId] }),
+    ]);
+}
+
+function ModelProfileEditor() {
+  const { user } = Route.useRouteContext();
+  const { data } = useSuspenseQuery(editorQuery(user.id));
+
+  if (data.accountType !== "model" || !data.model) {
+    return (
+      <section className="container-luxe pb-24 pt-32 md:pt-44">
+        <p className="eyebrow text-primary">Model profile</p>
+        <h1 className="mt-6 max-w-3xl text-4xl md:text-6xl">Model profiles are for Model accounts.</h1>
+        <p className="mt-6 max-w-xl text-muted-foreground">
+          If you're a model, set your account type to Model on your account page, then come back here.
+        </p>
+        <Button asChild variant="luxe" size="xl" className="mt-10">
+          <Link to="/account">Go to my account</Link>
+        </Button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="container-luxe pb-24 pt-32 md:pt-44">
+      <p className="eyebrow text-primary">Model profile</p>
+      <h1 className="mt-6 text-5xl md:text-7xl">
+        Your <em className="text-gold-gradient">portfolio.</em>
+      </h1>
+      <p className="mt-6 max-w-xl text-muted-foreground">
+        Your name and city come from your{" "}
+        <Link to="/account" className="text-primary underline-offset-4 hover:underline">
+          account details
+        </Link>
+        .
+      </p>
+
+      <div className="mt-14 space-y-16">
+        <VisibilityPanel userId={user.id} model={data.model} />
+        <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
+        <DetailsForm userId={user.id} model={data.model} />
+        <PortfolioPanel userId={user.id} photos={data.photos} />
+      </div>
+    </section>
+  );
+}
+
+function Panel({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-border pt-10">
+      <h2 className="font-display text-3xl md:text-4xl">{title}</h2>
+      {intro && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{intro}</p>}
+      <div className="mt-8">{children}</div>
+    </div>
+  );
+}
+
+function VisibilityPanel({ userId, model }: { userId: string; model: ModelProfileRow }) {
+  const refresh = useRefreshProfile(userId);
+  const toggle = useMutation({
+    mutationFn: async (isPublic: boolean) => {
+      const { error } = await supabase.from("model_profiles").update({ is_public: isPublic }).eq("id", userId);
+      if (error) throw error;
+      return isPublic;
+    },
+    onSuccess: async (isPublic) => {
+      await refresh();
+      toast.success(isPublic ? "Your profile is now public" : "Your profile is now hidden");
+    },
+    onError: () => toast.error("We couldn't change your profile visibility. Please try again."),
+  });
+
+  return (
+    <div className="flex flex-col gap-6 border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
+      <div>
+        <p className="font-display text-2xl">{model.is_public ? "Your profile is public" : "Your profile is hidden"}</p>
+        <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+          {model.is_public
+            ? "Anyone with the link can see your profile and portfolio photos."
+            : "Only you can see your profile and photos. Turn this on when you're ready to be seen."}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-6">
+        <label className="flex items-center gap-3 text-sm">
+          <Switch
+            checked={model.is_public}
+            disabled={toggle.isPending}
+            onCheckedChange={(v) => toggle.mutate(v)}
+            aria-label="Show my profile publicly"
+          />
+          Public profile
+        </label>
+        {model.is_public && (
+          <Button asChild variant="couture" size="lg">
+            <Link to="/models/$modelId" params={{ modelId: userId }}>
+              View public page <ExternalLink />
+            </Link>
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+async function uploadFile(userId: string, file: File) {
+  const path = `${userId}/${crypto.randomUUID()}.${photoExtension(file.type)}`;
+  const { error } = await supabase.storage
+    .from(MODEL_PHOTOS_BUCKET)
+    .upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+  if (error) throw error;
+  return path;
+}
+
+function AvatarPanel({
+  userId,
+  model,
+  avatarUrl,
+  fullName,
+}: {
+  userId: string;
+  model: ModelProfileRow;
+  avatarUrl: string | null;
+  fullName: string;
+}) {
+  const refresh = useRefreshProfile(userId);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const replace = useMutation({
+    mutationFn: async (file: File | null) => {
+      const old = model.avatar_path;
+      let path: string | null = null;
+      if (file) path = await uploadFile(userId, file);
+      const { error } = await supabase.from("model_profiles").update({ avatar_path: path }).eq("id", userId);
+      if (error) {
+        if (path) await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([path]);
+        throw error;
+      }
+      if (old) await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([old]);
+      return Boolean(file);
+    },
+    onSuccess: async (added) => {
+      await refresh();
+      toast.success(added ? "Profile photograph updated" : "Profile photograph removed");
+    },
+    onError: () => toast.error("We couldn't update your profile photograph. Please try again."),
+  });
+
+  function pick(files: FileList | null) {
+    const file = files?.[0];
+    if (inputRef.current) inputRef.current.value = "";
+    if (!file) return;
+    const problem = photoFileError(file);
+    if (problem) return void toast.error(problem);
+    replace.mutate(file);
+  }
+
+  return (
+    <Panel title="Profile photograph" intro="Your main headshot, shown at the top of your public page. JPG, PNG or WebP, up to 10 MB.">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-end">
+        <div className="aspect-[3/4] w-40 overflow-hidden bg-card">
+          {avatarUrl ? (
+            <img src={avatarUrl} alt={`${fullName || "Your"} profile photograph`} className="size-full object-cover" />
+          ) : (
+            <div className="flex size-full items-center justify-center text-xs uppercase tracking-[0.2em] text-muted-foreground">
+              No photo
+            </div>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <input
+            ref={inputRef}
+            type="file"
+            accept={ALLOWED_PHOTO_TYPES.join(",")}
+            className="sr-only"
+            id="avatar-input"
+            aria-label="Upload profile photograph"
+            onChange={(e) => pick(e.target.files)}
+          />
+          <Button variant="luxe" size="lg" disabled={replace.isPending} onClick={() => inputRef.current?.click()}>
+            <Upload /> {replace.isPending ? "Uploading…" : model.avatar_path ? "Replace photo" : "Upload photo"}
+          </Button>
+          {model.avatar_path && (
+            <Button variant="quiet" size="lg" disabled={replace.isPending} onClick={() => replace.mutate(null)}>
+              Remove
+            </Button>
+          )}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+type DetailErrors = Partial<Record<keyof ModelProfileInput | "form", string>>;
+
+function DetailsForm({ userId, model }: { userId: string; model: ModelProfileRow }) {
+  const refresh = useRefreshProfile(userId);
+  const [categories, setCategories] = useState<string[]>(model.categories ?? []);
+  const [gender, setGender] = useState<string>(model.gender ?? "");
+  const [showGender, setShowGender] = useState(model.show_gender);
+  const [showAge, setShowAge] = useState(model.show_age);
+  const [showHeight, setShowHeight] = useState(model.show_height);
+  const [errors, setErrors] = useState<DetailErrors>({});
+
+  const save = useMutation({
+    mutationFn: async (values: ModelProfileInput) => {
+      const { error } = await supabase.from("model_profiles").update(values).eq("id", userId);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await refresh();
+      toast.success("Profile details saved");
+    },
+    onError: () => toast.error("We couldn't save your details. Please try again."),
+  });
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const str = (k: string) => String(f.get(k) ?? "").trim();
+    const parsed = modelProfileSchema.safeParse({
+      bio: str("bio"),
+      experience_years: str("experience_years") || 0,
+      categories,
+      skills: parseTags(str("skills")),
+      gender: gender || null,
+      show_gender: showGender,
+      birth_date: str("birth_date") || null,
+      show_age: showAge,
+      height_cm: str("height_cm") || null,
+      show_height: showHeight,
+      instagram_url: normalizeInstagram(str("instagram_url")),
+      website_url: normalizeWebsite(str("website_url")),
+    });
+    if (!parsed.success) {
+      const out: DetailErrors = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "form") as keyof DetailErrors;
+        out[key] ??= issue.message;
+      }
+      setErrors(out);
+      toast.error("Please check the highlighted fields");
+      return;
+    }
+    setErrors({});
+    save.mutate(parsed.data);
+  }
+
+  const toggleCategory = (c: string) =>
+    setCategories((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-16">
+      <Panel title="About you">
+        <div className="max-w-3xl space-y-10">
+          <label htmlFor="bio" className="block">
+            <span className="eyebrow text-[0.6rem] text-muted-foreground">Biography</span>
+            <textarea
+              id="bio"
+              name="bio"
+              rows={6}
+              maxLength={2000}
+              defaultValue={model.bio}
+              aria-invalid={errors.bio ? true : undefined}
+              placeholder="Tell brands about your look, your work and what you love to shoot."
+              className="mt-3 w-full resize-y border border-input bg-transparent p-4 text-base leading-relaxed placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+            />
+            {errors.bio && <span className="mt-2 block text-xs text-destructive">{errors.bio}</span>}
+          </label>
+
+          <fieldset>
+            <legend className="eyebrow text-[0.6rem] text-muted-foreground">Categories</legend>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {MODEL_CATEGORIES.map((c) => {
+                const on = categories.includes(c);
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggleCategory(c)}
+                    className={`eyebrow border px-4 py-2 text-[0.6rem] transition-colors ${
+                      on ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground/70 hover:border-foreground/40"
+                    }`}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <div className="grid gap-10 sm:grid-cols-2">
+            <AuthField
+              id="skills"
+              name="skills"
+              label="Skills (separate with commas)"
+              placeholder="Catwalk, Acting, Classical dance"
+              defaultValue={(model.skills ?? []).join(", ")}
+              error={errors.skills}
+            />
+            <AuthField
+              id="experience_years"
+              name="experience_years"
+              label="Years of experience"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={80}
+              defaultValue={model.experience_years}
+              error={errors.experience_years}
+            />
+          </div>
+        </div>
+      </Panel>
+
+      <Panel title="Personal details" intro="Choose what appears on your public page. Your birth date is never shown — only your age, if you allow it.">
+        <div className="max-w-3xl space-y-10">
+          <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
+            <div>
+              <span className="eyebrow text-[0.6rem] text-muted-foreground">Gender</span>
+              <Select value={gender || "unset"} onValueChange={(v) => setGender(v === "unset" ? "" : v)}>
+                <SelectTrigger aria-label="Gender" className="mt-2 h-12 rounded-none border-0 border-b border-input bg-transparent px-0 text-base shadow-none focus:ring-0">
+                  <SelectValue placeholder="Prefer not to say" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="unset">Prefer not to say</SelectItem>
+                  {GENDERS.map((g) => (
+                    <SelectItem key={g.value} value={g.value}>
+                      {g.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <ShowToggle label="Show gender" checked={showGender} onChange={setShowGender} />
+          </div>
+
+          <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
+            <AuthField id="birth_date" name="birth_date" label="Birth date" type="date" defaultValue={model.birth_date ?? ""} error={errors.birth_date} />
+            <ShowToggle label="Show age" checked={showAge} onChange={setShowAge} />
+          </div>
+
+          <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
+            <AuthField
+              id="height_cm"
+              name="height_cm"
+              label="Height (cm)"
+              type="number"
+              inputMode="numeric"
+              min={100}
+              max={230}
+              defaultValue={model.height_cm ?? ""}
+              error={errors.height_cm}
+            />
+            <ShowToggle label="Show height" checked={showHeight} onChange={setShowHeight} />
+          </div>
+        </div>
+      </Panel>
+
+      <Panel title="Links" intro="Shown on your public page when provided.">
+        <div className="grid max-w-3xl gap-10 sm:grid-cols-2">
+          <AuthField
+            id="instagram_url"
+            name="instagram_url"
+            label="Instagram"
+            placeholder="@yourhandle or link"
+            defaultValue={model.instagram_url ?? ""}
+            error={errors.instagram_url}
+          />
+          <AuthField
+            id="website_url"
+            name="website_url"
+            label="Website"
+            placeholder="yourname.com"
+            defaultValue={model.website_url ?? ""}
+            error={errors.website_url}
+          />
+        </div>
+      </Panel>
+
+      <div className="border-t border-border pt-10">
+        <Button type="submit" variant="luxe" size="xl" disabled={save.isPending}>
+          {save.isPending ? "Saving…" : "Save details"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ShowToggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-3 pb-3 text-sm text-foreground/80">
+      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
+      {label}
+    </label>
+  );
+}
+
+function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhoto[] }) {
+  const refresh = useRefreshProfile(userId);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const remaining = MAX_PORTFOLIO_PHOTOS - photos.length;
+
+  const upload = useMutation({
+    mutationFn: async (files: File[]) => {
+      let next = photos.reduce((m, p) => Math.max(m, p.sort_order), -1) + 1;
+      let added = 0;
+      for (const file of files) {
+        const path = await uploadFile(userId, file);
+        const { error } = await supabase.from("model_photos").insert({ model_id: userId, storage_path: path, sort_order: next });
+        if (error) {
+          await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([path]);
+          throw error;
+        }
+        next += 1;
+        added += 1;
+      }
+      return added;
+    },
+    onSuccess: (added) => toast.success(`${added} ${added === 1 ? "photo" : "photos"} added`),
+    onError: () => toast.error("Some photos couldn't be uploaded. Please try again."),
+    onSettled: () => refresh(),
+  });
+
+  function pick(list: FileList | null) {
+    const files = Array.from(list ?? []);
+    if (inputRef.current) inputRef.current.value = "";
+    if (!files.length) return;
+    const bad = files.map(photoFileError).find(Boolean);
+    if (bad) return void toast.error(bad);
+    if (files.length > remaining) return void toast.error(`You can add ${remaining} more ${remaining === 1 ? "photo" : "photos"}.`);
+    upload.mutate(files);
+  }
+
+  return (
+    <Panel
+      title="Portfolio"
+      intro={`Upload up to ${MAX_PORTFOLIO_PHOTOS} photos. JPG, PNG or WebP, up to 10 MB each. Use the arrows to set the order they appear in.`}
+    >
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept={ALLOWED_PHOTO_TYPES.join(",")}
+        className="sr-only"
+        aria-label="Upload portfolio photos"
+        onChange={(e) => pick(e.target.files)}
+      />
+      <Button variant="luxe" size="lg" disabled={upload.isPending || remaining <= 0} onClick={() => inputRef.current?.click()}>
+        <ImagePlus /> {upload.isPending ? "Uploading…" : "Add photos"}
+      </Button>
+
+      {photos.length === 0 ? (
+        <p className="mt-8 text-sm text-muted-foreground">No portfolio photos yet.</p>
+      ) : (
+        <ol className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {photos.map((p, i) => (
+            <PhotoCard key={p.id} userId={userId} photo={p} photos={photos} index={i} />
+          ))}
+        </ol>
+      )}
+    </Panel>
+  );
+}
+
+function PhotoCard({ userId, photo, photos, index }: { userId: string; photo: EditorPhoto; photos: EditorPhoto[]; index: number }) {
+  const refresh = useRefreshProfile(userId);
+  const [caption, setCaption] = useState(photo.caption);
+  const [error, setError] = useState<string>();
+
+  const saveCaption = useMutation({
+    mutationFn: async (value: string) => {
+      const { error } = await supabase.from("model_photos").update({ caption: value }).eq("id", photo.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await refresh();
+      toast.success("Caption saved");
+    },
+    onError: () => toast.error("We couldn't save the caption. Please try again."),
+  });
+
+  const move = useMutation({
+    mutationFn: async (direction: -1 | 1) => {
+      for (const change of movePhoto(photos, photo.id, direction)) {
+        const { error } = await supabase.from("model_photos").update({ sort_order: change.sort_order }).eq("id", change.id);
+        if (error) throw error;
+      }
+    },
+    onError: () => toast.error("We couldn't change the order. Please try again."),
+    onSettled: () => refresh(),
+  });
+
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("model_photos").delete().eq("id", photo.id);
+      if (error) throw error;
+      await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([photo.storage_path]);
+    },
+    onSuccess: async () => {
+      await refresh();
+      toast.success("Photo deleted");
+    },
+    onError: () => toast.error("We couldn't delete the photo. Please try again."),
+  });
+
+  function submitCaption() {
+    const parsed = captionSchema.safeParse(caption);
+    if (!parsed.success) return setError(parsed.error.issues[0]?.message);
+    setError(undefined);
+    saveCaption.mutate(parsed.data);
+  }
+
+  const busy = move.isPending || remove.isPending;
+
+  return (
+    <li className="flex flex-col">
+      <div className="relative aspect-[3/4] overflow-hidden bg-card">
+        {photo.url ? (
+          <img src={photo.url} alt={photo.caption || `Portfolio photo ${index + 1}`} loading="lazy" className="size-full object-cover" />
+        ) : (
+          <div className="flex size-full items-center justify-center text-xs text-muted-foreground">Photo unavailable</div>
+        )}
+        <span className="absolute left-3 top-3 bg-background/80 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-primary backdrop-blur">
+          {index + 1}
+        </span>
+      </div>
+      <div className="mt-4 flex gap-3">
+        <input
+          value={caption}
+          onChange={(e) => setCaption(e.target.value)}
+          maxLength={200}
+          placeholder="Add a caption"
+          aria-label={`Caption for photo ${index + 1}`}
+          className="w-full border-b border-input bg-transparent pb-2 text-sm focus:border-primary focus:outline-none"
+        />
+        <Button
+          variant="quiet"
+          size="sm"
+          disabled={saveCaption.isPending || caption.trim() === photo.caption}
+          onClick={submitCaption}
+        >
+          Save
+        </Button>
+      </div>
+      {error && <span className="mt-2 text-xs text-destructive">{error}</span>}
+      <div className="mt-3 flex items-center gap-1">
+        <Button variant="ghost" size="icon" aria-label={`Move photo ${index + 1} earlier`} disabled={busy || index === 0} onClick={() => move.mutate(-1)}>
+          <ArrowUp />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Move photo ${index + 1} later`}
+          disabled={busy || index === photos.length - 1}
+          onClick={() => move.mutate(1)}
+        >
+          <ArrowDown />
+        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" size="icon" className="ml-auto text-destructive" aria-label={`Delete photo ${index + 1}`} disabled={busy}>
+              <Trash2 />
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this photo?</AlertDialogTitle>
+              <AlertDialogDescription>It will be removed from your portfolio permanently.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={() => remove.mutate()}>Delete photo</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </li>
+  );
+}
