@@ -25,7 +25,10 @@ import {
   MAX_PORTFOLIO_PHOTOS,
   MODEL_CATEGORIES,
   MODEL_PHOTOS_BUCKET,
+  PORTFOLIO_LIMIT_MESSAGE,
   captionSchema,
+  fitToRemainingSlots,
+  isPortfolioLimitError,
   modelProfileSchema,
   movePhoto,
   normalizeInstagram,
@@ -33,6 +36,7 @@ import {
   parseTags,
   photoExtension,
   photoFileError,
+  portfolioCounter,
   type ModelPhotoRow,
   type ModelProfileInput,
   type ModelProfileRow,
@@ -538,21 +542,40 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
 
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
+      // Re-check the live count so another tab or device can't push the portfolio past the limit
+      const { count, error: countError } = await supabase
+        .from("model_photos")
+        .select("id", { count: "exact", head: true })
+        .eq("model_id", userId);
+      if (countError) throw countError;
+      const { accepted, skipped } = fitToRemainingSlots(files, count ?? photos.length);
       let next = photos.reduce((m, p) => Math.max(m, p.sort_order), -1) + 1;
       let added = 0;
-      for (const file of files) {
+      let limitHit = skipped > 0;
+      for (const file of accepted) {
         const path = await uploadFile(userId, file);
         const { error } = await supabase.from("model_photos").insert({ model_id: userId, storage_path: path, sort_order: next });
         if (error) {
           await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([path]);
+          if (isPortfolioLimitError(error)) {
+            limitHit = true;
+            break;
+          }
           throw error;
         }
         next += 1;
         added += 1;
       }
-      return added;
+      return { added, notAdded: files.length - added, limitHit };
     },
-    onSuccess: (added) => toast.success(`${added} ${added === 1 ? "photo" : "photos"} added`),
+    onSuccess: ({ added, notAdded, limitHit }) => {
+      if (added > 0) toast.success(`${added} ${added === 1 ? "photo" : "photos"} added`);
+      if (limitHit && added === 0) toast.error(PORTFOLIO_LIMIT_MESSAGE);
+      else if (limitHit)
+        toast.warning(
+          `${notAdded} ${notAdded === 1 ? "photo was" : "photos were"} not added because your portfolio is limited to ${MAX_PORTFOLIO_PHOTOS} photos.`,
+        );
+    },
     onError: () => toast.error("Some photos couldn't be uploaded. Please try again."),
     onSettled: () => refresh(),
   });
@@ -561,9 +584,9 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
     const files = Array.from(list ?? []);
     if (inputRef.current) inputRef.current.value = "";
     if (!files.length) return;
+    if (remaining <= 0) return void toast.error(PORTFOLIO_LIMIT_MESSAGE);
     const bad = files.map(photoFileError).find(Boolean);
     if (bad) return void toast.error(bad);
-    if (files.length > remaining) return void toast.error(`You can add ${remaining} more ${remaining === 1 ? "photo" : "photos"}.`);
     upload.mutate(files);
   }
 
@@ -584,6 +607,14 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
       <Button variant="luxe" size="lg" disabled={upload.isPending || remaining <= 0} onClick={() => inputRef.current?.click()}>
         <ImagePlus /> {upload.isPending ? "Uploading…" : "Add photos"}
       </Button>
+      <p className="mt-4 text-xs uppercase tracking-[0.2em] text-primary" aria-live="polite">
+        {portfolioCounter(photos.length)}
+      </p>
+      {remaining <= 0 && (
+        <p role="status" className="mt-3 max-w-xl border-l-2 border-primary pl-4 text-sm text-foreground/80">
+          {PORTFOLIO_LIMIT_MESSAGE}
+        </p>
+      )}
 
       {photos.length === 0 ? (
         <p className="mt-8 text-sm text-muted-foreground">No portfolio photos yet.</p>

@@ -22,6 +22,13 @@
       "when": 1794812228565,
       "tag": "0002_model_profile_privacy_and_photo_access",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795147932070,
+      "tag": "0003_limit_portfolio_to_15_photos",
+      "breakpoints": true
     }
   ]
 }

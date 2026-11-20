@@ -7,6 +7,11 @@ import {
   parseTags,
   photoFileError,
   movePhoto,
+  MAX_PORTFOLIO_PHOTOS,
+  PORTFOLIO_LIMIT_MESSAGE,
+  fitToRemainingSlots,
+  isPortfolioLimitError,
+  portfolioCounter,
 } from "./model-profile";
 
 const valid = {
@@ -74,5 +79,29 @@ describe("helpers", () => {
     ]);
     expect(movePhoto(photos, "a", -1)).toEqual([]);
     expect(movePhoto(photos, "c", 1)).toEqual([]);
+  });
+});
+
+describe("portfolio photo limit", () => {
+  it("allows at most 15 portfolio photos", () => {
+    expect(MAX_PORTFOLIO_PHOTOS).toBe(15);
+  });
+  it("only keeps the photos that fit in the free slots", () => {
+    expect(fitToRemainingSlots(["a", "b", "c", "d"], 13)).toEqual({ accepted: ["a", "b"], skipped: 2 });
+    expect(fitToRemainingSlots(["a", "b"], 0)).toEqual({ accepted: ["a", "b"], skipped: 0 });
+  });
+  it("accepts nothing once 15 photos are uploaded", () => {
+    expect(fitToRemainingSlots(["a"], 15)).toEqual({ accepted: [], skipped: 1 });
+    expect(fitToRemainingSlots(["a"], 20)).toEqual({ accepted: [], skipped: 1 });
+  });
+  it("shows the counter and the limit message", () => {
+    expect(portfolioCounter(8)).toBe("8 / 15 photos uploaded");
+    expect(PORTFOLIO_LIMIT_MESSAGE).toBe(
+      "You have reached your portfolio limit of 15 photos. Please delete an existing photo to upload another.",
+    );
+  });
+  it("recognises the database's portfolio-full refusal", () => {
+    expect(isPortfolioLimitError({ message: "PORTFOLIO_LIMIT_REACHED" })).toBe(true);
+    expect(isPortfolioLimitError({ message: "permission denied" })).toBe(false);
   });
 });

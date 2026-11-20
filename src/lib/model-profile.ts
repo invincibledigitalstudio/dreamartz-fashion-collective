@@ -6,7 +6,21 @@ export type ModelPhotoRow = Database["public"]["Tables"]["model_photos"]["Row"];
 
 export const MODEL_PHOTOS_BUCKET = "model-photos";
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
-export const MAX_PORTFOLIO_PHOTOS = 30;
+export const MAX_PORTFOLIO_PHOTOS = 15;
+export const PORTFOLIO_LIMIT_MESSAGE = `You have reached your portfolio limit of ${MAX_PORTFOLIO_PHOTOS} photos. Please delete an existing photo to upload another.`;
+
+export const portfolioCounter = (count: number) => `${count} / ${MAX_PORTFOLIO_PHOTOS} photos uploaded`;
+
+/** Keep only as many selected files as fit in the free portfolio slots; the rest are skipped. */
+export function fitToRemainingSlots<T>(files: T[], currentCount: number): { accepted: T[]; skipped: number } {
+  const free = Math.max(0, MAX_PORTFOLIO_PHOTOS - currentCount);
+  const accepted = files.slice(0, free);
+  return { accepted, skipped: files.length - accepted.length };
+}
+
+/** True when the database refused a photo because the portfolio is full. */
+export const isPortfolioLimitError = (error: unknown) =>
+  typeof error === "object" && error !== null && String((error as { message?: unknown }).message ?? "").includes("PORTFOLIO_LIMIT_REACHED");
 export const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 export const MODEL_CATEGORIES = [
