@@ -18,26 +18,35 @@ export type Database = {
         Row: {
           caption: string
           created_at: string
+          height: number | null
           id: string
           model_id: string
           sort_order: number
           storage_path: string
+          thumb_path: string | null
+          width: number | null
         }
         Insert: {
           caption?: string
           created_at?: string
+          height?: number | null
           id?: string
           model_id: string
           sort_order?: number
           storage_path: string
+          thumb_path?: string | null
+          width?: number | null
         }
         Update: {
           caption?: string
           created_at?: string
+          height?: number | null
           id?: string
           model_id?: string
           sort_order?: number
           storage_path?: string
+          thumb_path?: string | null
+          width?: number | null
         }
         Relationships: [
           {
@@ -52,6 +61,7 @@ export type Database = {
       model_profiles: {
         Row: {
           avatar_path: string | null
+          avatar_thumb_path: string | null
           bio: string
           birth_date: string | null
           categories: string[]
@@ -71,6 +81,7 @@ export type Database = {
         }
         Insert: {
           avatar_path?: string | null
+          avatar_thumb_path?: string | null
           bio?: string
           birth_date?: string | null
           categories?: string[]
@@ -90,6 +101,7 @@ export type Database = {
         }
         Update: {
           avatar_path?: string | null
+          avatar_thumb_path?: string | null
           bio?: string
           birth_date?: string | null
           categories?: string[]
@@ -173,6 +185,7 @@ export type Database = {
       }
       is_model_account: { Args: { _user_id: string }; Returns: boolean }
       is_public_model: { Args: { _model_id: string }; Returns: boolean }
+      my_model_file_count: { Args: never; Returns: number }
     }
     Enums: {
       account_type:

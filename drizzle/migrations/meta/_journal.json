@@ -29,6 +29,13 @@
       "when": 1795147932070,
       "tag": "0003_limit_portfolio_to_15_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795148763079,
+      "tag": "0004_optimised_photos_and_thumbnails",
+      "breakpoints": true
     }
   ]
 }
