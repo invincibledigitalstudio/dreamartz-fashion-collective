@@ -38,3 +38,4 @@ use the editor.
 - AI features call Lovable AI Gateway only from `*.server.ts` modules, loaded inside `requireSupabaseAuth` server functions in `*.functions.ts` that also check the caller's account type — keeps keys and prompts off the browser and limits tools to the right accounts.
 - Model portfolio files live in a private storage bucket in `<userId>/` folders; visitors read public profiles only via the `get_public_model_profile` database function plus short-lived signed links, never the raw profile table — keeps hidden profiles, hidden fields and birth dates private.
 - Model profile form rules (bio, height, links, photo type/size, ordering) live in `src/lib/model-profile.ts`, shared by the editor and tests.
+- Portfolio photo count limits are enforced by a database trigger on model photos as well as in the editor — the client check alone can be bypassed.
