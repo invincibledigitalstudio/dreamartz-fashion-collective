@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -34,13 +34,13 @@ import {
   normalizeInstagram,
   normalizeWebsite,
   parseTags,
-  photoExtension,
   photoFileError,
   portfolioCounter,
   type ModelPhotoRow,
   type ModelProfileInput,
   type ModelProfileRow,
 } from "@/lib/model-profile";
+import { AVATAR_IMAGE, PORTFOLIO_IMAGE, imageErrorMessage, optimiseImage, optimisedPaths, type OptimisedImage } from "@/lib/image-optimise";
 
 type EditorPhoto = ModelPhotoRow & { url: string | null };
 type EditorData = {
@@ -88,7 +88,10 @@ const editorQuery = (userId: string) =>
         .order("created_at", { ascending: true });
       if (photosError) throw photosError;
 
-      const paths = [...(photos ?? []).map((p) => p.storage_path), ...(model?.avatar_path ? [model.avatar_path] : [])];
+      // The editor only shows small previews, so sign thumbnails (older photos without one fall back to the full image)
+      const photoPreview = (p: ModelPhotoRow) => p.thumb_path ?? p.storage_path;
+      const avatarPreview = model?.avatar_thumb_path ?? model?.avatar_path ?? null;
+      const paths = [...(photos ?? []).map(photoPreview), ...(avatarPreview ? [avatarPreview] : [])];
       const urls = new Map<string, string>();
       if (paths.length) {
         const { data: signed } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
@@ -97,8 +100,8 @@ const editorQuery = (userId: string) =>
       return {
         ...base,
         model,
-        photos: (photos ?? []).map((p) => ({ ...p, url: urls.get(p.storage_path) ?? null })),
-        avatarUrl: model?.avatar_path ? (urls.get(model.avatar_path) ?? null) : null,
+        photos: (photos ?? []).map((p) => ({ ...p, url: urls.get(photoPreview(p)) ?? null })),
+        avatarUrl: avatarPreview ? (urls.get(avatarPreview) ?? null) : null,
       };
     },
   });
@@ -241,14 +244,22 @@ function VisibilityPanel({ userId, model }: { userId: string; model: ModelProfil
   );
 }
 
-async function uploadFile(userId: string, file: File) {
-  const path = `${userId}/${crypto.randomUUID()}.${photoExtension(file.type)}`;
-  const { error } = await supabase.storage
-    .from(MODEL_PHOTOS_BUCKET)
-    .upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
-  if (error) throw error;
-  return path;
+/** Upload an optimised photo and its thumbnail; if either fails nothing is left behind. */
+async function uploadOptimised(userId: string, image: OptimisedImage, prefix = "") {
+  const { path, thumbPath } = optimisedPaths(userId, crypto.randomUUID(), image.full.type, prefix);
+  const bucket = supabase.storage.from(MODEL_PHOTOS_BUCKET);
+  const options = { contentType: image.full.type, cacheControl: "3600", upsert: false };
+  const full = await bucket.upload(path, image.full.blob, options);
+  if (full.error) throw full.error;
+  const thumb = await bucket.upload(thumbPath, image.thumb.blob, options);
+  if (thumb.error) {
+    await bucket.remove([path]);
+    throw thumb.error;
+  }
+  return { path, thumbPath };
 }
+
+const ownFiles = (...paths: (string | null | undefined)[]) => paths.filter((p): p is string => Boolean(p));
 
 function AvatarPanel({
   userId,
@@ -264,30 +275,47 @@ function AvatarPanel({
   const refresh = useRefreshProfile(userId);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const [stage, setStage] = useState<"optimising" | "uploading" | null>(null);
+
   const replace = useMutation({
     mutationFn: async (file: File | null) => {
-      const old = model.avatar_path;
-      let path: string | null = null;
-      if (file) path = await uploadFile(userId, file);
-      const { error } = await supabase.from("model_profiles").update({ avatar_path: path }).eq("id", userId);
+      const old = ownFiles(model.avatar_path, model.avatar_thumb_path);
+      let uploaded: { path: string; thumbPath: string } | null = null;
+      if (file) {
+        setStage("optimising");
+        let image: OptimisedImage;
+        try {
+          image = await optimiseImage(file, AVATAR_IMAGE);
+        } catch (e) {
+          throw new Error(imageErrorMessage(file.name, e));
+        }
+        setStage("uploading");
+        uploaded = await uploadOptimised(userId, image, "avatar-");
+      }
+      const { error } = await supabase
+        .from("model_profiles")
+        .update({ avatar_path: uploaded?.path ?? null, avatar_thumb_path: uploaded?.thumbPath ?? null })
+        .eq("id", userId);
       if (error) {
-        if (path) await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([path]);
+        if (uploaded) await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([uploaded.path, uploaded.thumbPath]);
         throw error;
       }
-      if (old) await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([old]);
+      if (old.length) await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove(old);
       return Boolean(file);
     },
     onSuccess: async (added) => {
       await refresh();
       toast.success(added ? "Profile photograph updated" : "Profile photograph removed");
     },
-    onError: () => toast.error("We couldn't update your profile photograph. Please try again."),
+    onError: (e) =>
+      toast.error(e instanceof Error && e.message.startsWith("We couldn't optimise") ? e.message : "We couldn't update your profile photograph. Please try again."),
+    onSettled: () => setStage(null),
   });
 
   function pick(files: FileList | null) {
     const file = files?.[0];
     if (inputRef.current) inputRef.current.value = "";
-    if (!file) return;
+    if (!file || replace.isPending) return;
     const problem = photoFileError(file);
     if (problem) return void toast.error(problem);
     replace.mutate(file);
@@ -316,7 +344,16 @@ function AvatarPanel({
             onChange={(e) => pick(e.target.files)}
           />
           <Button variant="luxe" size="lg" disabled={replace.isPending} onClick={() => inputRef.current?.click()}>
-            <Upload /> {replace.isPending ? "Uploading…" : model.avatar_path ? "Replace photo" : "Upload photo"}
+            {replace.isPending ? <Loader2 className="animate-spin" /> : <Upload />}
+            {stage === "optimising"
+              ? "Optimising…"
+              : stage === "uploading"
+                ? "Uploading…"
+                : replace.isPending
+                  ? "Saving…"
+                  : model.avatar_path
+                    ? "Replace photo"
+                    : "Upload photo"}
           </Button>
           {model.avatar_path && (
             <Button variant="quiet" size="lg" disabled={replace.isPending} onClick={() => replace.mutate(null)}>
@@ -539,6 +576,7 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
   const refresh = useRefreshProfile(userId);
   const inputRef = useRef<HTMLInputElement>(null);
   const remaining = MAX_PORTFOLIO_PHOTOS - photos.length;
+  const [progress, setProgress] = useState<{ stage: "optimising" | "uploading"; index: number; total: number } | null>(null);
 
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
@@ -552,11 +590,28 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
       let next = photos.reduce((m, p) => Math.max(m, p.sort_order), -1) + 1;
       let added = 0;
       let limitHit = skipped > 0;
-      for (const file of accepted) {
-        const path = await uploadFile(userId, file);
-        const { error } = await supabase.from("model_photos").insert({ model_id: userId, storage_path: path, sort_order: next });
+      const failed: string[] = [];
+      for (const [i, file] of accepted.entries()) {
+        setProgress({ stage: "optimising", index: i + 1, total: accepted.length });
+        let image: OptimisedImage;
+        try {
+          image = await optimiseImage(file, PORTFOLIO_IMAGE);
+        } catch (e) {
+          failed.push(imageErrorMessage(file.name, e));
+          continue;
+        }
+        setProgress({ stage: "uploading", index: i + 1, total: accepted.length });
+        const { path, thumbPath } = await uploadOptimised(userId, image);
+        const { error } = await supabase.from("model_photos").insert({
+          model_id: userId,
+          storage_path: path,
+          thumb_path: thumbPath,
+          width: image.full.width,
+          height: image.full.height,
+          sort_order: next,
+        });
         if (error) {
-          await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([path]);
+          await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([path, thumbPath]);
           if (isPortfolioLimitError(error)) {
             limitHit = true;
             break;
@@ -566,10 +621,11 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
         next += 1;
         added += 1;
       }
-      return { added, notAdded: files.length - added, limitHit };
+      return { added, notAdded: files.length - added - failed.length, limitHit, failed };
     },
-    onSuccess: ({ added, notAdded, limitHit }) => {
+    onSuccess: ({ added, notAdded, limitHit, failed }) => {
       if (added > 0) toast.success(`${added} ${added === 1 ? "photo" : "photos"} added`);
+      for (const message of failed) toast.error(message);
       if (limitHit && added === 0) toast.error(PORTFOLIO_LIMIT_MESSAGE);
       else if (limitHit)
         toast.warning(
@@ -577,13 +633,16 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
         );
     },
     onError: () => toast.error("Some photos couldn't be uploaded. Please try again."),
-    onSettled: () => refresh(),
+    onSettled: () => {
+      setProgress(null);
+      return refresh();
+    },
   });
 
   function pick(list: FileList | null) {
     const files = Array.from(list ?? []);
     if (inputRef.current) inputRef.current.value = "";
-    if (!files.length) return;
+    if (!files.length || upload.isPending) return;
     if (remaining <= 0) return void toast.error(PORTFOLIO_LIMIT_MESSAGE);
     const bad = files.map(photoFileError).find(Boolean);
     if (bad) return void toast.error(bad);
@@ -593,7 +652,7 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
   return (
     <Panel
       title="Portfolio"
-      intro={`Upload up to ${MAX_PORTFOLIO_PHOTOS} photos. JPG, PNG or WebP, up to 10 MB each. Use the arrows to set the order they appear in.`}
+      intro={`Upload up to ${MAX_PORTFOLIO_PHOTOS} photos. JPG, PNG or WebP, up to 10 MB each — photos are optimised automatically. Use the arrows to set the order they appear in.`}
     >
       <input
         ref={inputRef}
@@ -605,8 +664,14 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
         onChange={(e) => pick(e.target.files)}
       />
       <Button variant="luxe" size="lg" disabled={upload.isPending || remaining <= 0} onClick={() => inputRef.current?.click()}>
-        <ImagePlus /> {upload.isPending ? "Uploading…" : "Add photos"}
+        {upload.isPending ? <Loader2 className="animate-spin" /> : <ImagePlus />} {upload.isPending ? "Working…" : "Add photos"}
       </Button>
+      {progress && (
+        <p role="status" className="mt-4 flex items-center gap-2 text-sm text-foreground/80">
+          <Loader2 className="size-4 animate-spin text-primary" />
+          {progress.stage === "optimising" ? "Optimising" : "Uploading"} photo {progress.index} of {progress.total}…
+        </p>
+      )}
       <p className="mt-4 text-xs uppercase tracking-[0.2em] text-primary" aria-live="polite">
         {portfolioCounter(photos.length)}
       </p>
@@ -661,7 +726,7 @@ function PhotoCard({ userId, photo, photos, index }: { userId: string; photo: Ed
     mutationFn: async () => {
       const { error } = await supabase.from("model_photos").delete().eq("id", photo.id);
       if (error) throw error;
-      await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove([photo.storage_path]);
+      await supabase.storage.from(MODEL_PHOTOS_BUCKET).remove(ownFiles(photo.storage_path, photo.thumb_path));
     },
     onSuccess: async () => {
       await refresh();
@@ -683,7 +748,13 @@ function PhotoCard({ userId, photo, photos, index }: { userId: string; photo: Ed
     <li className="flex flex-col">
       <div className="relative aspect-[3/4] overflow-hidden bg-card">
         {photo.url ? (
-          <img src={photo.url} alt={photo.caption || `Portfolio photo ${index + 1}`} loading="lazy" className="size-full object-cover" />
+          <img
+            src={photo.url}
+            alt={photo.caption || `Portfolio photo ${index + 1}`}
+            loading="lazy"
+            decoding="async"
+            className="size-full object-cover"
+          />
         ) : (
           <div className="flex size-full items-center justify-center text-xs text-muted-foreground">Photo unavailable</div>
         )}

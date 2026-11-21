@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { Globe, Instagram, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe, Instagram, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getPublicModelProfile } from "@/lib/model-profile.functions";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { getPublicModelProfile, type PublicModelProfile } from "@/lib/model-profile.functions";
 import { genderLabel, isWebLink } from "@/lib/model-profile";
 
 const publicModelQuery = (modelId: string) =>
@@ -94,7 +96,13 @@ function ModelProfilePage() {
         <div className="container-luxe grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16 lg:items-end">
           <div className="relative aspect-[3/4] w-full max-w-md overflow-hidden bg-card">
             {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt={`${profile.full_name}, model`} className="size-full object-cover" />
+              <img
+                src={profile.avatar_url}
+                alt={`${profile.full_name}, model`}
+                fetchPriority="high"
+                decoding="async"
+                className="size-full object-cover"
+              />
             ) : (
               <div className="flex size-full items-center justify-center font-display text-7xl text-primary/60">{initials || "DA"}</div>
             )}
@@ -159,19 +167,7 @@ function ModelProfilePage() {
         {profile.photos.length === 0 ? (
           <p className="mt-6 text-muted-foreground">No portfolio photos yet.</p>
         ) : (
-          <div className="mt-10 columns-1 gap-4 sm:columns-2 lg:columns-3 md:gap-6">
-            {profile.photos.map((p) => (
-              <figure key={p.id} className="mb-4 break-inside-avoid md:mb-6">
-                <img
-                  src={p.url}
-                  alt={p.caption || `Portfolio photo of ${profile.full_name}`}
-                  loading="lazy"
-                  className="w-full bg-card object-cover"
-                />
-                {p.caption && <figcaption className="mt-3 text-sm text-muted-foreground">{p.caption}</figcaption>}
-              </figure>
-            ))}
-          </div>
+          <PortfolioGallery name={profile.full_name} photos={profile.photos} />
         )}
       </section>
     </>
@@ -190,5 +186,88 @@ function TagList({ title, tags }: { title: string; tags: string[] }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+type GalleryPhoto = PublicModelProfile["photos"][number];
+
+/** Gallery shows thumbnails only; the full-resolution file is fetched when a visitor opens a photo. */
+function PortfolioGallery({ name, photos }: { name: string; photos: GalleryPhoto[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const current = open === null ? null : photos[open];
+  const step = (d: -1 | 1) => setOpen((i) => (i === null ? i : (i + d + photos.length) % photos.length));
+  const alt = (p: GalleryPhoto, i: number) => p.caption || `Portfolio photo ${i + 1} of ${name}`;
+
+  return (
+    <>
+      <div className="mt-10 columns-1 gap-4 sm:columns-2 lg:columns-3 md:gap-6">
+        {photos.map((p, i) => (
+          <figure key={p.id} className="mb-4 break-inside-avoid md:mb-6">
+            <button
+              type="button"
+              onClick={() => setOpen(i)}
+              className="block w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={`Open ${alt(p, i)}`}
+            >
+              <img
+                src={p.thumbUrl}
+                alt={alt(p, i)}
+                width={p.width ?? undefined}
+                height={p.height ?? undefined}
+                loading={i < 3 ? "eager" : "lazy"}
+                decoding="async"
+                className="h-auto w-full bg-card object-cover"
+              />
+            </button>
+            {p.caption && <figcaption className="mt-3 text-sm text-muted-foreground">{p.caption}</figcaption>}
+          </figure>
+        ))}
+      </div>
+
+      <Dialog open={current != null} onOpenChange={(o) => !o && setOpen(null)}>
+        <DialogContent
+          className="max-w-[min(96vw,1400px)] gap-0 border-border bg-background p-3 sm:rounded-none md:p-6"
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") step(-1);
+            if (e.key === "ArrowRight") step(1);
+          }}
+        >
+          {current && open !== null && (
+            <>
+              <DialogTitle className="sr-only">{alt(current, open)}</DialogTitle>
+              <DialogDescription className="sr-only">
+                Photo {open + 1} of {photos.length}. Use the arrow keys to browse.
+              </DialogDescription>
+              <img
+                key={current.id}
+                src={current.fullUrl}
+                alt={alt(current, open)}
+                width={current.width ?? undefined}
+                height={current.height ?? undefined}
+                decoding="async"
+                className="mx-auto max-h-[80vh] w-auto max-w-full bg-card object-contain"
+                style={{ backgroundImage: `url("${current.thumbUrl}")`, backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center" }}
+              />
+              <div className="mt-4 flex items-center justify-between gap-4">
+                <p className="text-sm text-muted-foreground">{current.caption}</p>
+                {photos.length > 1 && (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="eyebrow text-[0.6rem] text-muted-foreground">
+                      {open + 1} / {photos.length}
+                    </span>
+                    <Button variant="ghost" size="icon" aria-label="Previous photo" onClick={() => step(-1)}>
+                      <ChevronLeft />
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label="Next photo" onClick={() => step(1)}>
+                      <ChevronRight />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

@@ -11,6 +11,11 @@ import { ACCOUNT_TYPES, firstError, type FieldErrors, signUpSchema, type Account
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/join")({
+  // ?type=model (etc.) pre-selects an account type, e.g. from "Join as a model" buttons
+  validateSearch: (search: Record<string, unknown>): { type?: AccountType } => {
+    const t = search["type"];
+    return ACCOUNT_TYPES.some((a) => a.value === t) ? { type: t as AccountType } : {};
+  },
   head: () => ({
     meta: [
       { title: "Join DREAMARTZ — Create Your Profile" },
@@ -35,7 +40,8 @@ const ICONS: Record<AccountType, typeof Sparkles> = {
 
 function JoinPage() {
   const { session } = useAuth();
-  const [accountType, setAccountType] = useState<AccountType | null>(null);
+  const { type: preselected } = Route.useSearch();
+  const [accountType, setAccountType] = useState<AccountType | null>(preselected ?? null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);

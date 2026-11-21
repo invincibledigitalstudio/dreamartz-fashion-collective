@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, BadgeCheck, Flag, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/site/SectionHeading";
-import { CREATIVES, ROLES, SAMPLE_BRANDS, SAMPLE_CASTINGS, SAMPLE_MODELS } from "@/lib/sample-data";
+import { CREATIVES, ROLES, SAMPLE_BRANDS, SAMPLE_CASTINGS } from "@/lib/sample-data";
+import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
 import runway from "@/assets/runway.jpg";
@@ -179,45 +180,14 @@ function DiscoverModels() {
                 Faces the world <em>will know.</em>
               </>
             }
-            intro="Browse verified model portfolios by look, city and experience — from first-timers to runway regulars."
+            intro="Browse model portfolios by look, city and experience — from first-timers to runway regulars."
           />
           <Button asChild variant="ink" size="xl">
             <Link to="/discover">Discover all models</Link>
           </Button>
         </div>
 
-        <div className="mt-16 grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
-          {SAMPLE_MODELS.map((m, i) => (
-            <Link to="/discover" key={m.name} className={`group block ${i % 2 === 1 ? "lg:translate-y-12" : ""}`}>
-              <div className="relative aspect-[3/4] overflow-hidden bg-ink">
-                <img
-                  src={m.image}
-                  alt={`${m.name}, model`}
-                  loading="lazy"
-                  width={768}
-                  height={1024}
-                  className="size-full object-cover transition-transform duration-1000 group-hover:scale-105"
-                />
-                {m.verified && (
-                  <span className="absolute left-3 top-3 flex items-center gap-1.5 bg-ink/80 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-gold backdrop-blur">
-                    <BadgeCheck className="size-3" /> Verified
-                  </span>
-                )}
-                <div className="absolute inset-x-0 bottom-0 translate-y-full bg-ink/85 p-4 text-ivory backdrop-blur transition-transform duration-500 group-hover:translate-y-0">
-                  <p className="eyebrow text-[0.6rem] text-gold">Height {m.height}</p>
-                  <p className="mt-1 text-xs text-ivory/80">{m.look}</p>
-                </div>
-              </div>
-              <div className="mt-4 flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-xl md:text-2xl">{m.name}</h3>
-                  <p className="eyebrow mt-1 text-[0.6rem] text-muted-foreground">Model · {m.city}</p>
-                </div>
-                <ArrowUpRight className="size-5 shrink-0 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" strokeWidth={1} />
-              </div>
-            </Link>
-          ))}
-        </div>
+        <ModelsEmptyState tone="ivory" className="mt-16" />
       </div>
     </section>
   );

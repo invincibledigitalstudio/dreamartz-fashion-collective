@@ -19,7 +19,8 @@ export type PublicModelProfile = {
   instagram_url: string | null;
   website_url: string | null;
   avatar_url: string | null;
-  photos: { id: string; caption: string; url: string }[];
+  /** thumbUrl is for galleries; fullUrl is loaded only when a visitor opens the photo. */
+  photos: { id: string; caption: string; thumbUrl: string; fullUrl: string; width: number | null; height: number | null }[];
 };
 
 const SIGNED_URL_SECONDS = 60 * 60;
@@ -53,12 +54,16 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
 
     const { data: photos } = await db
       .from("model_photos")
-      .select("id, caption, storage_path, sort_order")
+      .select("id, caption, storage_path, thumb_path, width, height, sort_order")
       .eq("model_id", profile.id)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
 
-    const paths = [...(photos ?? []).map((p) => p.storage_path), ...(profile.avatar_path ? [profile.avatar_path] : [])];
+    // Signing a link doesn't download anything; the browser fetches each file only when it's displayed.
+    const paths = [
+      ...(photos ?? []).flatMap((p) => (p.thumb_path ? [p.storage_path, p.thumb_path] : [p.storage_path])),
+      ...(profile.avatar_path ? [profile.avatar_path] : []),
+    ];
     const urls = new Map<string, string>();
     if (paths.length) {
       const { data: signed } = await db.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
@@ -83,8 +88,10 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       website_url: profile.website_url,
       avatar_url: profile.avatar_path ? (urls.get(profile.avatar_path) ?? null) : null,
       photos: (photos ?? []).flatMap((p) => {
-        const url = urls.get(p.storage_path);
-        return url ? [{ id: p.id, caption: p.caption, url }] : [];
+        const fullUrl = urls.get(p.storage_path);
+        if (!fullUrl) return [];
+        const thumbUrl = (p.thumb_path && urls.get(p.thumb_path)) || fullUrl;
+        return [{ id: p.id, caption: p.caption, thumbUrl, fullUrl, width: p.width, height: p.height }];
       }),
     };
   });

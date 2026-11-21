@@ -1,18 +1,13 @@
-import talentFemale from "@/assets/talent-female.jpg";
-import talentMale from "@/assets/talent-male.jpg";
 import backstage from "@/assets/backstage-makeup.jpg";
 import photographer from "@/assets/photographer.jpg";
 import stylist from "@/assets/stylist-atelier.jpg";
-import hero from "@/assets/hero-model.jpg";
 
-// Illustrative sample content for the visual preview — replaced by real profiles later.
+// Illustrative sample creatives for the visual preview — replaced by real profiles later.
+// Sample models were removed: models are only ever shown from real, public member profiles.
 export const SAMPLE_TALENT = [
-  { name: "Aanya Rao", role: "Model", city: "Mumbai", image: talentFemale, verified: true },
-  { name: "Kabir Malhotra", role: "Model", city: "New Delhi", image: talentMale, verified: true },
-  { name: "Meera Sethi", role: "Makeup Artist", city: "Bengaluru", image: backstage, verified: false },
-  { name: "Arjun Dev", role: "Photographer", city: "Mumbai", image: photographer, verified: true },
-  { name: "Tara Kapoor", role: "Stylist", city: "Jaipur", image: stylist, verified: false },
-  { name: "Ishani Verma", role: "Model", city: "Kolkata", image: hero, verified: true },
+  { name: "Meera Sethi", role: "Makeup Artist", city: "Bengaluru", image: backstage },
+  { name: "Arjun Dev", role: "Photographer", city: "Mumbai", image: photographer },
+  { name: "Tara Kapoor", role: "Stylist", city: "Jaipur", image: stylist },
 ] as const;
 
 export const SAMPLE_CASTINGS = [
@@ -29,16 +24,6 @@ export const ROLES = [
   { title: "Photographers", body: "Showcase editorial work and collaborate on shoots." },
   { title: "Makeup Artists", body: "Bring your craft to runways, sets and campaigns." },
   { title: "Stylists", body: "Connect with talent and brands for every look you create." },
-] as const;
-
-import modelSilk from "@/assets/model-silk.jpg";
-import modelCoat from "@/assets/model-coat.jpg";
-
-export const SAMPLE_MODELS = [
-  { name: "Aanya Rao", look: "Editorial · Runway", city: "Mumbai", height: "5'9\"", image: talentFemale, verified: true },
-  { name: "Kabir Malhotra", look: "Menswear · Campaign", city: "New Delhi", height: "6'1\"", image: talentMale, verified: true },
-  { name: "Riya Menon", look: "Bridal · Beauty", city: "Kochi", height: "5'7\"", image: modelSilk, verified: true },
-  { name: "Kofi Mensah", look: "Runway · Luxury", city: "Mumbai", height: "6'2\"", image: modelCoat, verified: false },
 ] as const;
 
 export const SAMPLE_BRANDS = [

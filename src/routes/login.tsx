@@ -7,7 +7,6 @@ import { GoogleButton, OrDivider, POST_AUTH_KEY } from "@/components/site/Google
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { emailSchema, firstError, type FieldErrors, safeRedirect, signInSchema } from "@/lib/auth";
-import heroFemale from "@/assets/talent-female.jpg";
 
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({ redirect: z.string().optional() }),
@@ -78,8 +77,9 @@ function LoginPage() {
   return (
     <section className="grid min-h-[100svh] lg:grid-cols-2">
       <div className="relative hidden overflow-hidden lg:block">
-        <img src={heroFemale} alt="Model in an ivory blazer" className="absolute inset-0 size-full object-cover" />
-        <div className="absolute inset-0 bg-fade-up" />
+        <div className="absolute inset-0 bg-ink" aria-hidden />
+        <div className="absolute inset-12 border border-primary/30" aria-hidden />
+        <p className="absolute left-12 top-12 p-6 font-display text-2xl tracking-[0.3em] text-primary">DREAMARTZ</p>
         <p className="absolute bottom-12 left-12 max-w-sm font-display text-4xl leading-tight">
           “Every great career starts with being <em className="text-gold-gradient">seen.</em>”
         </p>

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BadgeCheck, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
+import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
 import { SAMPLE_TALENT } from "@/lib/sample-data";
 
 export const Route = createFileRoute("/discover")({
@@ -29,7 +30,7 @@ function DiscoverPage() {
             Find the <em className="text-gold-gradient">face</em> of your story.
           </>
         }
-        intro="Search verified models and creative professionals across India. Full search and filters are coming soon."
+        intro="Search models and creative professionals across India. Full search and filters are coming soon."
       />
       <section className="container-luxe py-16 md:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -55,6 +56,9 @@ function DiscoverPage() {
           </div>
         </div>
 
+        {/* No approved public model profiles are listed yet */}
+        <ModelsEmptyState className="mt-14" />
+
         <div className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-8">
           {SAMPLE_TALENT.map((t) => (
             <article key={t.name} className="group">
@@ -67,11 +71,6 @@ function DiscoverPage() {
                   height={1024}
                   className="size-full object-cover transition-transform duration-1000 group-hover:scale-105"
                 />
-                {t.verified && (
-                  <span className="absolute left-3 top-3 flex items-center gap-1.5 bg-background/80 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-primary backdrop-blur">
-                    <BadgeCheck className="size-3" /> Verified
-                  </span>
-                )}
               </div>
               <h2 className="mt-4 text-xl md:text-2xl">{t.name}</h2>
               <p className="eyebrow mt-1 text-[0.6rem] text-muted-foreground">

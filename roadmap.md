@@ -3,3 +3,5 @@
 - [x] Member accounts: sign-up (name, account type, city, country), sign-in (email + Google), password reset, account page
 - [x] AI casting brief tool: brands enter rough casting details, AI turns them into a polished, structured brief
 - [x] Step 1: model photo storage, model profile editor, public model profile page
+- [ ] Automatic photo optimisation (WebP, thumbnails, metadata removal) for portfolio and profile photographs
+- [ ] Remove sample models (Anya Rao, Kabir Malhotra, Riya Menon, Kofi Mensha) from Discover and the rest of the site; show empty state with Model sign-up button
