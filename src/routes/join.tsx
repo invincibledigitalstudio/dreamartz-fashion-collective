@@ -1,27 +1,53 @@
 
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Briefcase, Brush, Building2, Camera, MailCheck, Scissors, Sparkles } from "lucide-react";
+import {
+  Briefcase,
+  Brush,
+  Building2,
+  Camera,
+  MailCheck,
+  Scissors,
+  Sparkles,
+} from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { AuthField } from "@/components/site/AuthField";
-import { GoogleButton, OrDivider } from "@/components/site/GoogleButton";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { ACCOUNT_TYPES, firstError, type FieldErrors, signUpSchema, type AccountType } from "@/lib/auth";
+import {
+  ACCOUNT_TYPES,
+  firstError,
+  type FieldErrors,
+  signUpSchema,
+  type AccountType,
+} from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/join")({
   validateSearch: (search: Record<string, unknown>): { type?: AccountType } => {
     const t = search["type"];
-    return ACCOUNT_TYPES.some((a) => a.value === t) ? { type: t as AccountType } : {};
+    return ACCOUNT_TYPES.some((a) => a.value === t)
+      ? { type: t as AccountType }
+      : {};
   },
   head: () => ({
     meta: [
       { title: "Join DREAMARTZ — Create Your Profile" },
-      { name: "description", content: "Join DREAMARTZ as a model, brand, agency or creative professional. Free to join." },
-      { property: "og:title", content: "Join DREAMARTZ — Create Your Profile" },
-      { property: "og:description", content: "Create your profile as a model, brand, agency or creative professional." },
+      {
+        name: "description",
+        content:
+          "Join DREAMARTZ as a model, brand, agency or creative professional. Free to join.",
+      },
+      {
+        property: "og:title",
+        content: "Join DREAMARTZ — Create Your Profile",
+      },
+      {
+        property: "og:description",
+        content:
+          "Create your profile as a model, brand, agency or creative professional.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -80,7 +106,10 @@ const INDIAN_STATES = [
 function JoinPage() {
   const { session } = useAuth();
   const { type: preselected } = Route.useSearch();
-  const [accountType, setAccountType] = useState<AccountType | null>(preselected ?? null);
+
+  const [accountType, setAccountType] = useState<AccountType | null>(
+    preselected ?? null
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -129,7 +158,7 @@ function JoinPage() {
       setFailure(
         error.message.toLowerCase().includes("password")
           ? "That password is too common or has appeared in a data leak. Please choose another."
-          : "We couldn't create your account just now. Please try again.",
+          : "We couldn't create your account just now. Please try again."
       );
       return;
     }
@@ -158,13 +187,16 @@ function JoinPage() {
             </Button>
           </div>
         ) : sentTo ? (
-          <div className="max-w-xl border border-primary/40 p-8 md:p-12" role="status">
+          <div
+            className="max-w-xl border border-primary/40 p-8 md:p-12"
+            role="status"
+          >
             <MailCheck className="size-8 text-primary" strokeWidth={1} />
             <h2 className="mt-6 text-4xl">Check your email</h2>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               We sent a confirmation link to{" "}
-              <span className="text-foreground">{sentTo}</span>. Open it to activate your
-              DREAMARTZ account, then sign in.
+              <span className="text-foreground">{sentTo}</span>. Open it to
+              activate your DREAMARTZ account, then sign in.
             </p>
             <Button asChild variant="couture" size="lg" className="mt-8">
               <Link to="/login">Go to sign in</Link>
@@ -173,9 +205,15 @@ function JoinPage() {
         ) : (
           <form onSubmit={handleSubmit} noValidate>
             <fieldset>
-              <legend className="eyebrow text-primary">1 · I am a</legend>
+              <legend className="eyebrow text-primary">
+                1 · I am a
+              </legend>
 
-              <div className="mt-6 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3" role="radiogroup">
+              <div
+                className="mt-6 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3"
+                role="radiogroup"
+                aria-label="Choose your account type"
+              >
                 {ACCOUNT_TYPES.map(({ value, label, blurb }) => {
                   const Icon = ICONS[value];
                   const selected = accountType === value;
@@ -189,11 +227,17 @@ function JoinPage() {
                       onClick={() => setAccountType(value)}
                       className={cn(
                         "group flex min-h-48 flex-col bg-background p-8 text-left transition-colors duration-500 hover:bg-card",
-                        selected && "bg-card outline outline-1 -outline-offset-1 outline-primary",
+                        selected &&
+                          "bg-card outline outline-1 -outline-offset-1 outline-primary"
                       )}
                     >
-                      <Icon className="size-7 text-primary" strokeWidth={1} />
-                      <span className="mt-8 font-display text-3xl">{label}</span>
+                      <Icon
+                        className="size-7 text-primary"
+                        strokeWidth={1}
+                      />
+                      <span className="mt-8 font-display text-3xl">
+                        {label}
+                      </span>
                       <span className="mt-3 text-sm leading-relaxed text-muted-foreground">
                         {blurb}
                       </span>
@@ -203,152 +247,160 @@ function JoinPage() {
               </div>
 
               {errors.account_type && (
-                <p className="mt-3 text-xs text-destructive">{errors.account_type}</p>
+                <p className="mt-3 text-xs text-destructive">
+                  {errors.account_type}
+                </p>
               )}
             </fieldset>
 
-            <div className="mt-16 grid gap-16 lg:grid-cols-2">
-              <div>
-                <p className="eyebrow text-primary">2 · Your details</p>
+            <div className="mt-16 max-w-2xl">
+              <p className="eyebrow text-primary">2 · Your details</p>
 
-                <div className="mt-8 space-y-8">
+              <div className="mt-8 space-y-8">
+                <AuthField
+                  id="full_name"
+                  name="full_name"
+                  label={
+                    accountType === "brand" || accountType === "agency"
+                      ? "Your name"
+                      : "Full name"
+                  }
+                  autoComplete="name"
+                  error={errors.full_name}
+                />
+
+                <div className="grid gap-8 sm:grid-cols-2">
                   <AuthField
-                    id="full_name"
-                    name="full_name"
-                    label={accountType === "brand" || accountType === "agency" ? "Your name" : "Full name"}
-                    autoComplete="name"
-                    error={errors.full_name}
-                  />
-
-                  <div className="grid gap-8 sm:grid-cols-2">
-                    <AuthField
-                      id="city"
-                      name="city"
-                      label="City"
-                      autoComplete="address-level2"
-                      error={errors.city}
-                    />
-
-                    <AuthField
-                      id="country"
-                      name="country"
-                      label="Country"
-                      defaultValue="India"
-                      autoComplete="country-name"
-                      error={errors.country}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="state" className="mb-2 block text-sm">
-                      Indian State / Union Territory
-                    </label>
-                    <select
-                      id="state"
-                      name="state"
-                      defaultValue=""
-                      required
-                      aria-invalid={!!errors.state}
-                      className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                    >
-                      <option value="" disabled>
-                        Select your state or union territory
-                      </option>
-                      {INDIAN_STATES.map((state) => (
-                        <option key={state} value={state}>
-                          {state}
-                        </option>
-                      ))}
-                    </select>
-                    {errors.state && (
-                      <p className="mt-2 text-xs text-destructive">{errors.state}</p>
-                    )}
-                  </div>
-
-                  {accountType === "model" && (
-                    <div className="space-y-8 border border-border p-6">
-                      <div>
-                        <p className="eyebrow text-primary">Private contact details</p>
-                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                          These details are collected for account administration and will not
-                          be displayed on your public model profile.
-                        </p>
-                      </div>
-
-                      <AuthField
-                        id="contact_phone"
-                        name="contact_phone"
-                        label="Contact Phone Number"
-                        type="tel"
-                        autoComplete="tel"
-                        error={errors.contact_phone}
-                      />
-
-                      <AuthField
-                        id="whatsapp_number"
-                        name="whatsapp_number"
-                        label="WhatsApp Number"
-                        type="tel"
-                        autoComplete="tel"
-                        error={errors.whatsapp_number}
-                      />
-                    </div>
-                  )}
-
-                  <AuthField
-                    id="email"
-                    name="email"
-                    label="Email"
-                    type="email"
-                    autoComplete="email"
-                    error={errors.email}
+                    id="city"
+                    name="city"
+                    label="City"
+                    autoComplete="address-level2"
+                    error={errors.city}
                   />
 
                   <AuthField
-                    id="password"
-                    name="password"
-                    label="Password"
-                    type="password"
-                    autoComplete="new-password"
-                    error={errors.password}
+                    id="country"
+                    name="country"
+                    label="Country"
+                    defaultValue="India"
+                    autoComplete="country-name"
+                    error={errors.country}
                   />
-
-                  <p className="-mt-4 text-xs text-muted-foreground">
-                    At least 8 characters, with a letter and a number.
-                  </p>
                 </div>
 
-                <Button
-                  type="submit"
-                  variant="luxe"
-                  size="xl"
-                  className="mt-12 w-full sm:w-auto"
-                  disabled={busy}
-                >
-                  {busy ? "Creating account…" : "Create my account"}
-                </Button>
+                <div>
+                  <label htmlFor="state" className="mb-2 block text-sm">
+                    Indian State / Union Territory
+                  </label>
+                  <select
+                    id="state"
+                    name="state"
+                    defaultValue=""
+                    required
+                    aria-invalid={!!errors.state}
+                    className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                  >
+                    <option value="" disabled>
+                      Select your state or union territory
+                    </option>
+                    {INDIAN_STATES.map((state) => (
+                      <option key={state} value={state}>
+                        {state}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.state && (
+                    <p className="mt-2 text-xs text-destructive">
+                      {errors.state}
+                    </p>
+                  )}
+                </div>
 
-                {failure && (
-                  <p role="alert" className="mt-6 border border-destructive/50 p-4 text-sm text-foreground/80">
-                    {failure}
-                  </p>
+                {accountType === "model" && (
+                  <div className="space-y-8 border border-border p-6">
+                    <div>
+                      <p className="eyebrow text-primary">
+                        Private contact details
+                      </p>
+                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                        These details are collected for account administration
+                        and will not be displayed on your public model profile.
+                        Access will be restricted to specifically authorised
+                        administrators.
+                      </p>
+                    </div>
+
+                    <AuthField
+                      id="contact_phone"
+                      name="contact_phone"
+                      label="Contact Phone Number"
+                      type="tel"
+                      autoComplete="tel"
+                      error={errors.contact_phone}
+                    />
+
+                    <AuthField
+                      id="whatsapp_number"
+                      name="whatsapp_number"
+                      label="WhatsApp Number"
+                      type="tel"
+                      autoComplete="tel"
+                      error={errors.whatsapp_number}
+                    />
+                  </div>
                 )}
+
+                <AuthField
+                  id="email"
+                  name="email"
+                  label="Email"
+                  type="email"
+                  autoComplete="email"
+                  error={errors.email}
+                />
+
+                <AuthField
+                  id="password"
+                  name="password"
+                  label="Password"
+                  type="password"
+                  autoComplete="new-password"
+                  error={errors.password}
+                />
+
+                <p className="-mt-4 text-xs text-muted-foreground">
+                  At least 8 characters, with a letter and a number.
+                </p>
               </div>
 
-              <div className="lg:border-l lg:border-border lg:pl-16">
-                <p className="eyebrow text-primary">Or</p>
-                <p className="mt-8 text-sm leading-relaxed text-muted-foreground">
-                  Prefer to skip the password? Join with your Google account and add your details after.
+              <Button
+                type="submit"
+                variant="luxe"
+                size="xl"
+                className="mt-12 w-full sm:w-auto"
+                disabled={busy}
+              >
+                {busy ? "Creating account…" : "Create my account"}
+              </Button>
+
+              {failure && (
+                <p
+                  role="alert"
+                  className="mt-6 border border-destructive/50 p-4 text-sm text-foreground/80"
+                >
+                  {failure}
                 </p>
-                <OrDivider />
-                <GoogleButton label="Sign up with Google" redirectTo="/account" />
-                <p className="mt-10 text-sm text-muted-foreground">
-                  Already have an account?{" "}
-                  <Link to="/login" className="text-primary underline-offset-4 hover:underline">
-                    Sign in
-                  </Link>
-                </p>
-              </div>
+              )}
+
+              <p className="mt-10 text-sm text-muted-foreground">
+                Already have an account?{" "}
+                <Link
+                  to="/login"
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  Sign in
+                </Link>
+              </p>
             </div>
           </form>
         )}
