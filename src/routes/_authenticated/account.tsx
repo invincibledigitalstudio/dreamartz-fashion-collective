@@ -1,116 +1,265 @@
 
-import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
+import { useState, type FormEvent } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AuthField } from "@/components/site/AuthField";
+import { supabase } from "@/integrations/supabase/client";
+import { useSignOut } from "@/hooks/use-auth";
+import { ACCOUNT_TYPES, accountTypeLabel, firstError, type FieldErrors, profileSchema, type AccountType, type Profile } from "@/lib/auth";
 
-export type AccountType = Database["public"]["Enums"]["account_type"];
-export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
-
-export const ACCOUNT_TYPES: { value: AccountType; label: string; blurb: string }[] = [
-  { value: "model", label: "Model", blurb: "Build your portfolio and apply to castings." },
-  { value: "brand", label: "Brand", blurb: "Post castings and discover new faces." },
-  { value: "agency", label: "Agency", blurb: "Manage your roster and scout talent." },
-  { value: "photographer", label: "Photographer", blurb: "Showcase your work and get booked." },
-  { value: "makeup_artist", label: "Makeup Artist", blurb: "Join shoots, shows and campaigns." },
-  { value: "stylist", label: "Stylist", blurb: "Style editorials and brand stories." },
+const INDIAN_STATES = [
+  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+  "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
+  "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+  "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim",
+  "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand",
+  "West Bengal", "Andaman and Nicobar Islands", "Chandigarh",
+  "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
+  "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
 ];
 
-export const accountTypeLabel = (t: AccountType | null | undefined) =>
-  ACCOUNT_TYPES.find((a) => a.value === t)?.label ?? "Not chosen yet";
+const profileQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["profile", userId],
+    queryFn: async (): Promise<Profile | null> => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
 
-const accountTypeValues = ACCOUNT_TYPES.map((a) => a.value) as [AccountType, ...AccountType[]];
+      if (error) throw error;
+      return data;
+    },
+  });
 
-export const emailSchema = z.string().trim().toLowerCase().email("Enter a valid email address").max(255);
-
-export const passwordSchema = z
-  .string()
-  .min(8, "Use at least 8 characters")
-  .max(72, "Use 72 characters or fewer")
-  .regex(/[A-Za-z]/, "Include at least one letter")
-  .regex(/[0-9]/, "Include at least one number");
-
-const indianMobileSchema = z
-  .string()
-  .trim()
-  .regex(/^(?:\+91[\s-]?)?[6-9]\d{9}$/, "Enter a valid Indian mobile number");
-
-const profileBaseSchema = z.object({
-  full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
-  account_type: z.enum(accountTypeValues, {
-    errorMap: () => ({ message: "Choose an account type" }),
+export const Route = createFileRoute("/_authenticated/account")({
+  head: () => ({
+    meta: [
+      { title: "Your Account — DREAMARTZ" },
+      { name: "description", content: "Manage your DREAMARTZ profile details." },
+      { property: "og:title", content: "Your Account — DREAMARTZ" },
+      { property: "og:description", content: "Manage your DREAMARTZ profile details." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
   }),
-  city: z.string().trim().min(2, "Enter your city").max(80, "City is too long"),
-  state: z.string().trim().min(2, "Select your Indian state").max(80, "State is too long"),
-  country: z.string().trim().min(2, "Enter your country").max(80, "Country is too long"),
+  loader: ({ context }) => context.queryClient.ensureQueryData(profileQuery(context.user.id)),
+  component: AccountPage,
 });
 
-export const profileSchema = profileBaseSchema;
+function AccountPage() {
+  const { user } = Route.useRouteContext();
+  const { data: profile } = useSuspenseQuery(profileQuery(user.id));
+  const queryClient = useQueryClient();
+  const signOut = useSignOut();
 
-export const signUpSchema = profileBaseSchema.extend({
-  email: emailSchema,
-  password: passwordSchema,
-  contact_phone: z.string().trim().optional().default(""),
-  whatsapp_number: z.string().trim().optional().default(""),
-}).superRefine((data, ctx) => {
-  if (data.account_type !== "model") return;
+  const [errors, setErrors] = useState<FieldErrors>({});
 
-  if (!data.contact_phone) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["contact_phone"],
-      message: "Contact phone number is required",
+  const incomplete =
+    !profile?.account_type ||
+    !profile?.city ||
+    !profile?.state ||
+    !profile?.full_name;
+
+  const save = useMutation({
+    mutationFn: async (values: {
+      full_name: string;
+      city: string;
+      state: string;
+      country: string;
+      account_type?: AccountType;
+    }) => {
+      const updateValues = {
+        id: user.id,
+        full_name: values.full_name,
+        city: values.city,
+        state: values.state,
+        country: values.country,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { error } = await supabase
+        .from("profiles")
+        .upsert(
+          values.account_type
+            ? { ...updateValues, account_type: values.account_type }
+            : updateValues,
+        );
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Profile saved");
+      void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
+    },
+    onError: () => toast.error("We couldn't save your profile. Please try again."),
+  });
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    const form = new FormData(e.currentTarget);
+
+    const values = {
+      full_name: form.get("full_name"),
+      city: form.get("city"),
+      state: form.get("state"),
+      country: form.get("country"),
+      account_type: profile?.account_type
+        ? undefined
+        : form.get("account_type"),
+    };
+
+    const parsed = profileSchema.safeParse({
+      ...values,
+      account_type: profile?.account_type ?? values.account_type,
     });
-  } else if (!indianMobileSchema.safeParse(data.contact_phone).success) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["contact_phone"],
-      message: "Enter a valid Indian mobile number",
-    });
+
+    if (!parsed.success) {
+      setErrors(firstError(parsed.error));
+      return;
+    }
+
+    setErrors({});
+    save.mutate(parsed.data);
   }
 
-  if (!data.whatsapp_number) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["whatsapp_number"],
-      message: "WhatsApp number is required",
-    });
-  } else if (!indianMobileSchema.safeParse(data.whatsapp_number).success) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["whatsapp_number"],
-      message: "Enter a valid Indian mobile number",
-    });
-  }
-});
+  return (
+    <section className="container-luxe pb-24 pt-32 md:pt-44">
+      <p className="eyebrow text-primary">Your account</p>
 
-export const signInSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1, "Enter your password"),
-});
+      <h1 className="mt-6 text-5xl md:text-7xl">
+        {profile?.full_name ? (
+          <>
+            Welcome, <em className="text-gold-gradient">{profile.full_name.split(" ")[0]}.</em>
+          </>
+        ) : (
+          "Welcome."
+        )}
+      </h1>
 
-export function safeRedirect(value: unknown, fallback = "/account"): string {
-  if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
-  return value;
-}
+      <p className="mt-6 text-sm text-muted-foreground">
+        {user.email} · {accountTypeLabel(profile?.account_type)}
+      </p>
 
-export type FieldErrors = {
-  full_name?: string;
-  account_type?: string;
-  city?: string;
-  state?: string;
-  country?: string;
-  contact_phone?: string;
-  whatsapp_number?: string;
-  email?: string;
-  password?: string;
-  form?: string;
-};
+      {profile?.account_type === "model" && (
+        <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
+          <div>
+            <p className="font-display text-2xl">Model profile</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Edit your biography, portfolio photos and what's shown publicly.
+            </p>
+          </div>
+          <Button asChild variant="luxe" size="lg">
+            <Link to="/model-profile">Edit profile</Link>
+          </Button>
+        </div>
+      )}
 
-export function firstError(error: z.ZodError): FieldErrors {
-  const out: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = String(issue.path[0] ?? "form");
-    if (!out[key]) out[key] = issue.message;
-  }
-  return out as FieldErrors;
+      {profile?.account_type === "brand" && (
+        <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
+          <div>
+            <p className="font-display text-2xl">Casting brief writer</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Turn rough notes into a polished casting brief with AI.
+            </p>
+          </div>
+          <Button asChild variant="luxe" size="lg">
+            <Link to="/casting-brief">Write a brief</Link>
+          </Button>
+        </div>
+      )}
+
+      {incomplete && (
+        <p role="status" className="mt-10 max-w-2xl border border-primary/40 p-4 text-sm text-foreground/80">
+          Complete your profile so you can continue setting up your DREAMARTZ account.
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} noValidate className="mt-14 max-w-2xl">
+        <div className="space-y-8">
+          <AuthField
+            id="full_name"
+            name="full_name"
+            label="Full name"
+            defaultValue={profile?.full_name ?? ""}
+            error={errors.full_name}
+          />
+
+          {!profile?.account_type && (
+            <div>
+              <span className="eyebrow text-[0.6rem] text-muted-foreground">Choose account type</span>
+              <Select name="account_type">
+                <SelectTrigger aria-label="Account type" className="mt-2 h-12 rounded-none border-0 border-b border-input bg-transparent px-0 text-base shadow-none focus:ring-0">
+                  <SelectValue placeholder="Choose one" />
+                </SelectTrigger>
+                <SelectContent>
+                  {ACCOUNT_TYPES.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.account_type && (
+                <span className="mt-2 block text-xs text-destructive">{errors.account_type}</span>
+              )}
+            </div>
+          )}
+
+          <div className="grid gap-8 sm:grid-cols-2">
+            <AuthField
+              id="city"
+              name="city"
+              label="City"
+              defaultValue={profile?.city ?? ""}
+              error={errors.city}
+            />
+            <AuthField
+              id="country"
+              name="country"
+              label="Country"
+              defaultValue={profile?.country ?? "India"}
+              error={errors.country}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="state" className="mb-2 block text-sm">
+              Indian State / Union Territory
+            </label>
+            <select
+              id="state"
+              name="state"
+              defaultValue={profile?.state ?? ""}
+              required
+              aria-invalid={!!errors.state}
+              className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+            >
+              <option value="" disabled>Select your state or union territory</option>
+              {INDIAN_STATES.map((state) => (
+                <option key={state} value={state}>{state}</option>
+              ))}
+            </select>
+            {errors.state && (
+              <p className="mt-2 text-xs text-destructive">{errors.state}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-12 flex flex-wrap gap-4">
+          <Button type="submit" variant="luxe" size="xl" disabled={save.isPending}>
+            {save.isPending ? "Saving…" : "Save profile"}
+          </Button>
+          <Button type="button" variant="couture" size="xl" onClick={() => void signOut()}>
+            Sign out
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
 }
