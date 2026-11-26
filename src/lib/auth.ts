@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -18,7 +19,12 @@ export const accountTypeLabel = (t: AccountType | null | undefined) =>
 
 const accountTypeValues = ACCOUNT_TYPES.map((a) => a.value) as [AccountType, ...AccountType[]];
 
-export const emailSchema = z.string().trim().toLowerCase().email("Enter a valid email address").max(255);
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email("Enter a valid email address")
+  .max(255);
 
 export const passwordSchema = z
   .string()
@@ -27,12 +33,63 @@ export const passwordSchema = z
   .regex(/[A-Za-z]/, "Include at least one letter")
   .regex(/[0-9]/, "Include at least one number");
 
-export const profileSchema = z.object({
-  full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
-  account_type: z.enum(accountTypeValues, { errorMap: () => ({ message: "Choose an account type" }) }),
-  city: z.string().trim().min(2, "Enter your city").max(80, "City is too long"),
-  country: z.string().trim().min(2, "Enter your country").max(80, "Country is too long"),
-});
+const indianMobileSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^(?:\+91[\s-]?)?[6-9]\d{9}$/,
+    "Enter a valid 10-digit Indian mobile number"
+  );
+
+export const profileSchema = z
+  .object({
+    full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
+
+    account_type: z.enum(accountTypeValues, {
+      errorMap: () => ({ message: "Choose an account type" }),
+    }),
+
+    city: z.string().trim().min(2, "Enter your city").max(80, "City is too long"),
+
+    state: z.string().trim().min(2, "Select your Indian state").max(80, "State is too long"),
+
+    country: z.string().trim().min(2, "Enter your country").max(80, "Country is too long"),
+
+    contact_phone: z.string().trim().optional().default(""),
+
+    whatsapp_number: z.string().trim().optional().default(""),
+  })
+  .superRefine((data, ctx) => {
+    if (data.account_type === "model") {
+      if (!data.contact_phone) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["contact_phone"],
+          message: "Contact phone number is required",
+        });
+      } else if (!indianMobileSchema.safeParse(data.contact_phone).success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["contact_phone"],
+          message: "Enter a valid 10-digit Indian mobile number",
+        });
+      }
+
+      if (!data.whatsapp_number) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["whatsapp_number"],
+          message: "WhatsApp number is required",
+        });
+      } else if (!indianMobileSchema.safeParse(data.whatsapp_number).success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["whatsapp_number"],
+          message: "Enter a valid 10-digit Indian mobile number",
+        });
+      }
+    }
+  });
 
 export const signUpSchema = profileSchema.extend({
   email: emailSchema,
@@ -55,7 +112,10 @@ export type FieldErrors = {
   full_name?: string;
   account_type?: string;
   city?: string;
+  state?: string;
   country?: string;
+  contact_phone?: string;
+  whatsapp_number?: string;
   email?: string;
   password?: string;
   form?: string;
@@ -63,9 +123,11 @@ export type FieldErrors = {
 
 export function firstError(error: z.ZodError): FieldErrors {
   const out: Record<string, string> = {};
+
   for (const issue of error.issues) {
     const key = String(issue.path[0] ?? "form");
     if (!out[key]) out[key] = issue.message;
   }
+
   return out as FieldErrors;
 }
