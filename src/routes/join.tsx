@@ -1,3 +1,4 @@
+
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Briefcase, Brush, Building2, Camera, MailCheck, Scissors, Sparkles } from "lucide-react";
@@ -11,7 +12,6 @@ import { ACCOUNT_TYPES, firstError, type FieldErrors, signUpSchema, type Account
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/join")({
-  // ?type=model (etc.) pre-selects an account type, e.g. from "Join as a model" buttons
   validateSearch: (search: Record<string, unknown>): { type?: AccountType } => {
     const t = search["type"];
     return ACCOUNT_TYPES.some((a) => a.value === t) ? { type: t as AccountType } : {};
@@ -38,6 +38,45 @@ const ICONS: Record<AccountType, typeof Sparkles> = {
   stylist: Scissors,
 };
 
+const INDIAN_STATES = [
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chhattisgarh",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Chandigarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Jammu and Kashmir",
+  "Ladakh",
+  "Lakshadweep",
+  "Puducherry",
+];
+
 function JoinPage() {
   const { session } = useAuth();
   const { type: preselected } = Route.useSearch();
@@ -50,25 +89,42 @@ function JoinPage() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFailure(null);
+
     const form = new FormData(e.currentTarget);
+
     const parsed = signUpSchema.safeParse({
       full_name: form.get("full_name"),
       account_type: accountType ?? undefined,
       city: form.get("city"),
+      state: form.get("state"),
       country: form.get("country"),
+      contact_phone: form.get("contact_phone") ?? "",
+      whatsapp_number: form.get("whatsapp_number") ?? "",
       email: form.get("email"),
       password: form.get("password"),
     });
-    if (!parsed.success) return setErrors(firstError(parsed.error));
+
+    if (!parsed.success) {
+      setErrors(firstError(parsed.error));
+      return;
+    }
+
     setErrors({});
     setBusy(true);
+
     const { email, password, ...profile } = parsed.data;
+
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/login`, data: profile },
+      options: {
+        emailRedirectTo: `${window.location.origin}/login`,
+        data: profile,
+      },
     });
+
     setBusy(false);
+
     if (error) {
       setFailure(
         error.message.toLowerCase().includes("password")
@@ -77,6 +133,7 @@ function JoinPage() {
       );
       return;
     }
+
     setSentTo(email);
   }
 
@@ -91,6 +148,7 @@ function JoinPage() {
         }
         intro="Select the account that fits you and create your profile. Always free to join."
       />
+
       <section className="container-luxe py-16 md:py-24">
         {session ? (
           <div className="max-w-xl border border-primary/40 p-8">
@@ -104,7 +162,8 @@ function JoinPage() {
             <MailCheck className="size-8 text-primary" strokeWidth={1} />
             <h2 className="mt-6 text-4xl">Check your email</h2>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              We sent a confirmation link to <span className="text-foreground">{sentTo}</span>. Open it to activate your
+              We sent a confirmation link to{" "}
+              <span className="text-foreground">{sentTo}</span>. Open it to activate your
               DREAMARTZ account, then sign in.
             </p>
             <Button asChild variant="couture" size="lg" className="mt-8">
@@ -115,10 +174,12 @@ function JoinPage() {
           <form onSubmit={handleSubmit} noValidate>
             <fieldset>
               <legend className="eyebrow text-primary">1 · I am a</legend>
+
               <div className="mt-6 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3" role="radiogroup">
                 {ACCOUNT_TYPES.map(({ value, label, blurb }) => {
                   const Icon = ICONS[value];
                   const selected = accountType === value;
+
                   return (
                     <button
                       key={value}
@@ -133,36 +194,147 @@ function JoinPage() {
                     >
                       <Icon className="size-7 text-primary" strokeWidth={1} />
                       <span className="mt-8 font-display text-3xl">{label}</span>
-                      <span className="mt-3 text-sm leading-relaxed text-muted-foreground">{blurb}</span>
+                      <span className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                        {blurb}
+                      </span>
                     </button>
                   );
                 })}
               </div>
-              {errors.account_type && <p className="mt-3 text-xs text-destructive">{errors.account_type}</p>}
+
+              {errors.account_type && (
+                <p className="mt-3 text-xs text-destructive">{errors.account_type}</p>
+              )}
             </fieldset>
 
             <div className="mt-16 grid gap-16 lg:grid-cols-2">
               <div>
                 <p className="eyebrow text-primary">2 · Your details</p>
+
                 <div className="mt-8 space-y-8">
-                  <AuthField id="full_name" name="full_name" label={accountType === "brand" || accountType === "agency" ? "Your name" : "Full name"} autoComplete="name" error={errors.full_name} />
+                  <AuthField
+                    id="full_name"
+                    name="full_name"
+                    label={accountType === "brand" || accountType === "agency" ? "Your name" : "Full name"}
+                    autoComplete="name"
+                    error={errors.full_name}
+                  />
+
                   <div className="grid gap-8 sm:grid-cols-2">
-                    <AuthField id="city" name="city" label="City" autoComplete="address-level2" error={errors.city} />
-                    <AuthField id="country" name="country" label="Country" defaultValue="India" autoComplete="country-name" error={errors.country} />
+                    <AuthField
+                      id="city"
+                      name="city"
+                      label="City"
+                      autoComplete="address-level2"
+                      error={errors.city}
+                    />
+
+                    <AuthField
+                      id="country"
+                      name="country"
+                      label="Country"
+                      defaultValue="India"
+                      autoComplete="country-name"
+                      error={errors.country}
+                    />
                   </div>
-                  <AuthField id="email" name="email" label="Email" type="email" autoComplete="email" error={errors.email} />
-                  <AuthField id="password" name="password" label="Password" type="password" autoComplete="new-password" error={errors.password} />
-                  <p className="-mt-4 text-xs text-muted-foreground">At least 8 characters, with a letter and a number.</p>
+
+                  <div>
+                    <label htmlFor="state" className="mb-2 block text-sm">
+                      Indian State / Union Territory
+                    </label>
+                    <select
+                      id="state"
+                      name="state"
+                      defaultValue=""
+                      required
+                      aria-invalid={!!errors.state}
+                      className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                    >
+                      <option value="" disabled>
+                        Select your state or union territory
+                      </option>
+                      {INDIAN_STATES.map((state) => (
+                        <option key={state} value={state}>
+                          {state}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.state && (
+                      <p className="mt-2 text-xs text-destructive">{errors.state}</p>
+                    )}
+                  </div>
+
+                  {accountType === "model" && (
+                    <div className="space-y-8 border border-border p-6">
+                      <div>
+                        <p className="eyebrow text-primary">Private contact details</p>
+                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                          These details are collected for account administration and will not
+                          be displayed on your public model profile.
+                        </p>
+                      </div>
+
+                      <AuthField
+                        id="contact_phone"
+                        name="contact_phone"
+                        label="Contact Phone Number"
+                        type="tel"
+                        autoComplete="tel"
+                        error={errors.contact_phone}
+                      />
+
+                      <AuthField
+                        id="whatsapp_number"
+                        name="whatsapp_number"
+                        label="WhatsApp Number"
+                        type="tel"
+                        autoComplete="tel"
+                        error={errors.whatsapp_number}
+                      />
+                    </div>
+                  )}
+
+                  <AuthField
+                    id="email"
+                    name="email"
+                    label="Email"
+                    type="email"
+                    autoComplete="email"
+                    error={errors.email}
+                  />
+
+                  <AuthField
+                    id="password"
+                    name="password"
+                    label="Password"
+                    type="password"
+                    autoComplete="new-password"
+                    error={errors.password}
+                  />
+
+                  <p className="-mt-4 text-xs text-muted-foreground">
+                    At least 8 characters, with a letter and a number.
+                  </p>
                 </div>
-                <Button type="submit" variant="luxe" size="xl" className="mt-12 w-full sm:w-auto" disabled={busy}>
+
+                <Button
+                  type="submit"
+                  variant="luxe"
+                  size="xl"
+                  className="mt-12 w-full sm:w-auto"
+                  disabled={busy}
+                >
                   {busy ? "Creating account…" : "Create my account"}
                 </Button>
+
                 {failure && (
                   <p role="alert" className="mt-6 border border-destructive/50 p-4 text-sm text-foreground/80">
                     {failure}
                   </p>
                 )}
               </div>
+
               <div className="lg:border-l lg:border-border lg:pl-16">
                 <p className="eyebrow text-primary">Or</p>
                 <p className="mt-8 text-sm leading-relaxed text-muted-foreground">
