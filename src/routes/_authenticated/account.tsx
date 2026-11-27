@@ -84,11 +84,12 @@ function AccountPage() {
 
       const { error } = await supabase
         .from("profiles")
-        .upsert(
+        .update(
           values.account_type
             ? { ...updateValues, account_type: values.account_type }
             : updateValues,
-        );
+        )
+        .eq("id", user.id);
 
       if (error) throw error;
     },
