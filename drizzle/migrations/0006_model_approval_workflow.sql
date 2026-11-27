@@ -27,12 +27,13 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.admin_users a
-    WHERE a.user_id = auth.uid()
-      AND _permission = ANY(a.permissions)
-  );
+  SELECT COALESCE(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+    AND EXISTS (
+      SELECT 1
+      FROM public.admin_users a
+      WHERE a.user_id = auth.uid()
+        AND _permission = ANY(a.permissions)
+    );
 $$;
 
 REVOKE ALL ON FUNCTION public.has_admin_permission(text) FROM PUBLIC, anon;
