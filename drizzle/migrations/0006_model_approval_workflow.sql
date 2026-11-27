@@ -46,6 +46,18 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
+  -- A model cannot self-approve during the initial INSERT either.
+  IF TG_OP = 'INSERT' THEN
+    IF NOT public.has_admin_permission('approve_models') THEN
+      NEW.is_public := false;
+      NEW.approval_status := 'pending';
+      NEW.reviewed_at := NULL;
+      NEW.reviewed_by := NULL;
+      NEW.review_note := NULL;
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF (
     OLD.is_public IS DISTINCT FROM NEW.is_public
     OR OLD.approval_status IS DISTINCT FROM NEW.approval_status
@@ -62,7 +74,7 @@ $$;
 
 DROP TRIGGER IF EXISTS model_profiles_guard_approval ON public.model_profiles;
 CREATE TRIGGER model_profiles_guard_approval
-BEFORE UPDATE ON public.model_profiles
+BEFORE INSERT OR UPDATE ON public.model_profiles
 FOR EACH ROW
 EXECUTE FUNCTION public.guard_model_approval_fields();
 
