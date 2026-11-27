@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { Menu, ShieldCheck } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Wordmark } from "./Wordmark";
 import { cn } from "@/lib/utils";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 
 const NAV = [
   { to: "/discover", label: "Discover" },
@@ -17,6 +19,16 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const { session, ready } = useAuth();
   const signOut = useSignOut();
+  const adminAccess = useQuery({
+    queryKey: ["site-header-admin-access", session?.user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("has_admin_permission", { _permission: "access_admin" });
+      if (error) return false;
+      return data === true;
+    },
+    enabled: ready && !!session,
+    retry: false,
+  });
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -51,6 +63,7 @@ export function SiteHeader() {
         <div className={cn("hidden items-center gap-4 transition-opacity md:flex", !ready && "opacity-0")}>
           {session ? (
             <>
+              {adminAccess.data === true && <Button asChild variant="quiet" size="sm"><Link to="/admin"><ShieldCheck className="mr-2 size-4" />Admin</Link></Button>}
               <Button variant="quiet" size="sm" onClick={() => void signOut()}>
                 Sign out
               </Button>
