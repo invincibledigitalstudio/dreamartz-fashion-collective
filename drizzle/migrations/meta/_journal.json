@@ -36,6 +36,20 @@
       "when": 1795148763079,
       "tag": "0004_optimised_photos_and_thumbnails",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795761000000,
+      "tag": "0005_account_security_and_private_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795761001000,
+      "tag": "0006_model_approval_workflow",
+      "breakpoints": true
     }
   ]
 }
