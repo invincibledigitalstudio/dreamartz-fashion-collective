@@ -97,6 +97,16 @@ const validateModelPhoneDetails = (
 // which cannot be extended with .extend().
 export const profileSchema = baseProfileSchema.superRefine(validateModelPhoneDetails);
 
+// Account editing validates public profile details only; private model contact
+// numbers are not part of this form and must not be required here.
+export const accountDetailsSchema = baseProfileSchema.pick({
+  full_name: true,
+  account_type: true,
+  city: true,
+  state: true,
+  country: true,
+});
+
 export const signUpSchema = baseProfileSchema
   .extend({
     email: emailSchema,
