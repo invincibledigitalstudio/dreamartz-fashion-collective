@@ -21,6 +21,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedAdminApprovalsRouteImport } from './routes/_authenticated/admin-approvals'
 import { Route as AuthenticatedCastingBriefRouteImport } from './routes/_authenticated/casting-brief'
 import { Route as AuthenticatedModelProfileRouteImport } from './routes/_authenticated/model-profile'
 import { Route as ModelsModelIdRouteImport } from './routes/models.$modelId'
@@ -84,6 +85,11 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminApprovalsRoute = AuthenticatedAdminApprovalsRouteImport.update({
+  id: '/admin-approvals',
+  path: '/admin-approvals',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCastingBriefRoute =
   AuthenticatedCastingBriefRouteImport.update({
     id: '/casting-brief',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/admin-approvals': typeof AuthenticatedAdminApprovalsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
@@ -147,6 +154,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/_authenticated/admin-approvals': typeof AuthenticatedAdminApprovalsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/_authenticated/model-profile': typeof AuthenticatedModelProfileRoute
@@ -165,6 +173,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/terms'
+    | '/admin-approvals'
     | '/account'
     | '/casting-brief'
     | '/model-profile'
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/terms'
+    | '/_authenticated/admin-approvals'
     | '/_authenticated/account'
     | '/_authenticated/casting-brief'
     | '/_authenticated/model-profile'
@@ -298,6 +308,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin-approvals': {
+      id: '/_authenticated/admin-approvals'
+      path: '/admin-approvals'
+      fullPath: '/admin-approvals'
+      preLoaderRoute: typeof AuthenticatedAdminApprovalsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/account': {
       id: '/_authenticated/account'
       path: '/account'
@@ -330,12 +347,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminApprovalsRoute: typeof AuthenticatedAdminApprovalsRoute
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedCastingBriefRoute: typeof AuthenticatedCastingBriefRoute
   AuthenticatedModelProfileRoute: typeof AuthenticatedModelProfileRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminApprovalsRoute: AuthenticatedAdminApprovalsRoute,
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedCastingBriefRoute: AuthenticatedCastingBriefRoute,
   AuthenticatedModelProfileRoute: AuthenticatedModelProfileRoute,
