@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -37,75 +36,73 @@ const indianMobileSchema = z
   .string()
   .trim()
   .regex(
-    /^(?:\+91[\s-]?)?[6-9]\d{9}$/,
+    /^(?:\\+91[\\s-]?)?[6-9]\\d{9}$/,
     "Enter a valid 10-digit Indian mobile number"
   );
 
-export const profileSchema = z
-  .object({
-    full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
-
-    account_type: z.enum(accountTypeValues, {
-      errorMap: () => ({ message: "Choose an account type" }),
-    }),
-
-    city: z.string().trim().min(2, "Enter your city").max(80, "City is too long"),
-
-    state: z.string().trim().min(2, "Select your Indian state").max(80, "State is too long"),
-
-    country: z.string().trim().min(2, "Enter your country").max(80, "Country is too long"),
-
-    contact_phone: z.string().trim().optional().default(""),
-
-    whatsapp_number: z.string().trim().optional().default(""),
-  })
-  .superRefine((data, ctx) => {
-    if (data.account_type === "model") {
-      if (!data.contact_phone) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["contact_phone"],
-          message: "Contact phone number is required",
-        });
-      } else if (!indianMobileSchema.safeParse(data.contact_phone).success) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["contact_phone"],
-          message: "Enter a valid 10-digit Indian mobile number",
-        });
-      }
-
-      if (!data.whatsapp_number) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["whatsapp_number"],
-          message: "WhatsApp number is required",
-        });
-      } else if (!indianMobileSchema.safeParse(data.whatsapp_number).success) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["whatsapp_number"],
-          message: "Enter a valid 10-digit Indian mobile number",
-        });
-      }
-    }
-  });
-
-// Account editing does not collect or modify the model's private phone details.
-export const accountDetailsSchema = z.object({
+const baseProfileSchema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
+
   account_type: z.enum(accountTypeValues, {
     errorMap: () => ({ message: "Choose an account type" }),
   }),
+
   city: z.string().trim().min(2, "Enter your city").max(80, "City is too long"),
+
   state: z.string().trim().min(2, "Select your Indian state").max(80, "State is too long"),
+
   country: z.string().trim().min(2, "Enter your country").max(80, "Country is too long"),
+
+  contact_phone: z.string().trim().optional().default(""),
+
+  whatsapp_number: z.string().trim().optional().default(""),
 });
 
-export const signUpSchema = profileSchema.extend({
-  email: emailSchema,
-  password: passwordSchema,
-});
+const validateModelPhoneDetails = (
+  data: z.infer<typeof baseProfileSchema>,
+  ctx: z.RefinementCtx
+) => {
+  if (data.account_type === "model") {
+    if (!data.contact_phone) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["contact_phone"],
+        message: "Contact phone number is required",
+      });
+    } else if (!indianMobileSchema.safeParse(data.contact_phone).success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["contact_phone"],
+        message: "Enter a valid 10-digit Indian mobile number",
+      });
+    }
+
+    if (!data.whatsapp_number) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["whatsapp_number"],
+        message: "WhatsApp number is required",
+      });
+    } else if (!indianMobileSchema.safeParse(data.whatsapp_number).success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["whatsapp_number"],
+        message: "Enter a valid 10-digit Indian mobile number",
+      });
+    }
+  }
+};
+
+// Keep the base object separate: Zod refinements return a effects schema,
+// which cannot be extended with .extend().
+export const profileSchema = baseProfileSchema.superRefine(validateModelPhoneDetails);
+
+export const signUpSchema = baseProfileSchema
+  .extend({
+    email: emailSchema,
+    password: passwordSchema,
+  })
+  .superRefine(validateModelPhoneDetails);
 
 export const signInSchema = z.object({
   email: emailSchema,
@@ -115,7 +112,8 @@ export const signInSchema = z.object({
 /** Only allow same-site paths as a post-sign-in destination. */
 export function safeRedirect(value: unknown, fallback = "/account"): string {
   if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\"))
+    return fallback;
   return value;
 }
 
