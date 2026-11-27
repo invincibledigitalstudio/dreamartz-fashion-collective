@@ -4,7 +4,6 @@ import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@ta
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog,
@@ -178,7 +177,7 @@ function ModelProfileEditor() {
       </p>
 
       <div className="mt-14 space-y-16">
-        <VisibilityPanel userId={user.id} model={data.model} />
+        <ApprovalStatusPanel model={data.model} />
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
         <DetailsForm userId={user.id} model={data.model} />
         <PortfolioPanel userId={user.id} photos={data.photos} />
@@ -197,49 +196,33 @@ function Panel({ title, intro, children }: { title: string; intro?: string; chil
   );
 }
 
-function VisibilityPanel({ userId, model }: { userId: string; model: ModelProfileRow }) {
-  const refresh = useRefreshProfile(userId);
-  const toggle = useMutation({
-    mutationFn: async (isPublic: boolean) => {
-      const { error } = await supabase.from("model_profiles").update({ is_public: isPublic }).eq("id", userId);
-      if (error) throw error;
-      return isPublic;
+function ApprovalStatusPanel({ model }: { model: ModelProfileRow }) {
+  const status = model.approval_status ?? "pending";
+  const messages: Record<string, { title: string; description: string }> = {
+    pending: {
+      title: "Your profile is awaiting review",
+      description: "Your profile and portfolio remain private while the DREAMARTZ team reviews your submission.",
     },
-    onSuccess: async (isPublic) => {
-      await refresh();
-      toast.success(isPublic ? "Your profile is now public" : "Your profile is now hidden");
+    approved: {
+      title: "Your profile is approved",
+      description: "Your public profile is visible in DREAMARTZ Discover. You can continue updating your portfolio.",
     },
-    onError: () => toast.error("We couldn't change your profile visibility. Please try again."),
-  });
+    rejected: {
+      title: "Your profile was not approved",
+      description: model.review_note || "Please contact the DREAMARTZ team if you need help with your submission.",
+    },
+    changes_requested: {
+      title: "Changes requested",
+      description: model.review_note || "Please review your profile and make the requested changes before it is reviewed again.",
+    },
+  };
+  const current = messages[status] ?? messages.pending;
 
   return (
-    <div className="flex flex-col gap-6 border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
-      <div>
-        <p className="font-display text-2xl">{model.is_public ? "Your profile is public" : "Your profile is hidden"}</p>
-        <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          {model.is_public
-            ? "Anyone with the link can see your profile and portfolio photos."
-            : "Only you can see your profile and photos. Turn this on when you're ready to be seen."}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-6">
-        <label className="flex items-center gap-3 text-sm">
-          <Switch
-            checked={model.is_public}
-            disabled={toggle.isPending}
-            onCheckedChange={(v) => toggle.mutate(v)}
-            aria-label="Show my profile publicly"
-          />
-          Public profile
-        </label>
-        {model.is_public && (
-          <Button asChild variant="couture" size="lg">
-            <Link to="/models/$modelId" params={{ modelId: userId }}>
-              View public page <ExternalLink />
-            </Link>
-          </Button>
-        )}
-      </div>
+    <div className="border border-border bg-card p-6 md:p-8" role="status">
+      <p className="eyebrow text-primary">Profile review</p>
+      <p className="mt-3 font-display text-2xl">{current.title}</p>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{current.description}</p>
     </div>
   );
 }
