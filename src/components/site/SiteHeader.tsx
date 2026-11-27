@@ -105,6 +105,13 @@ export function SiteHeader() {
               <div className="mt-auto flex flex-col gap-3">
                 {session ? (
                   <>
+                    {adminAccess.data === true && (
+                      <SheetClose asChild>
+                        <Button asChild variant="couture" size="xl">
+                          <Link to="/admin"><ShieldCheck className="mr-2 size-4" />Admin Dashboard</Link>
+                        </Button>
+                      </SheetClose>
+                    )}
                     <SheetClose asChild>
                       <Button asChild variant="luxe" size="xl">
                         <Link to="/account">My account</Link>
