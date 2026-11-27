@@ -11,9 +11,9 @@ ALTER TABLE public.profiles
 ADD CONSTRAINT profiles_state_length
 CHECK (state IS NULL OR char_length(state) <= 80);
 
--- 2. Every member profile must have one of the six member categories.
-ALTER TABLE public.profiles
-ALTER COLUMN account_type SET NOT NULL;
+-- 2. New registrations must supply an account category. Keep this column
+-- nullable for legacy accounts that were created before category selection;
+-- those members may choose a category once from their account page.
 
 -- 3. Create temporary registration records.
 -- Only the Edge Function's privileged server client may access this table.
@@ -109,10 +109,13 @@ LANGUAGE plpgsql
 SET search_path = public
 AS $$
 BEGIN
-  IF OLD.account_type IS DISTINCT FROM NEW.account_type THEN
+  -- Existing legacy accounts with no category may choose one once.
+  -- Once a category exists, members cannot switch it themselves.
+  IF OLD.account_type IS NOT NULL
+     AND OLD.account_type IS DISTINCT FROM NEW.account_type THEN
     RAISE EXCEPTION 'ACCOUNT_TYPE_IMMUTABLE'
       USING ERRCODE = 'P0001',
-      HINT = 'Delete the account and register again to change category.';
+      HINT = 'Account category cannot be changed after registration.';
   END IF;
 
   RETURN NEW;
