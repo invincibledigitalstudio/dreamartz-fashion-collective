@@ -91,6 +91,17 @@ export const profileSchema = z
     }
   });
 
+// Account editing does not collect or modify the model's private phone details.
+export const accountDetailsSchema = z.object({
+  full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
+  account_type: z.enum(accountTypeValues, {
+    errorMap: () => ({ message: "Choose an account type" }),
+  }),
+  city: z.string().trim().min(2, "Enter your city").max(80, "City is too long"),
+  state: z.string().trim().min(2, "Select your Indian state").max(80, "State is too long"),
+  country: z.string().trim().min(2, "Enter your country").max(80, "Country is too long"),
+});
+
 export const signUpSchema = profileSchema.extend({
   email: emailSchema,
   password: passwordSchema,
