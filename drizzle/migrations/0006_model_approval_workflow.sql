@@ -78,6 +78,55 @@ BEFORE INSERT OR UPDATE ON public.model_profiles
 FOR EACH ROW
 EXECUTE FUNCTION public.guard_model_approval_fields();
 
+-- Public discovery and signed media access must require explicit admin approval.
+CREATE OR REPLACE FUNCTION public.is_public_model(_model_id text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.model_profiles m
+    JOIN public.profiles p ON p.id = m.id
+    WHERE m.id::text = _model_id
+      AND m.is_public = true
+      AND m.approval_status = 'approved'
+      AND p.account_type = 'model'
+  );
+$;
+
+CREATE OR REPLACE FUNCTION public.get_public_model_profile(_model_id uuid)
+RETURNS TABLE (
+  id uuid, full_name text, city text, country text, bio text,
+  gender text, age_years integer, height_cm integer,
+  categories text[], skills text[], experience_years integer,
+  avatar_path text, instagram_url text, website_url text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $
+  SELECT m.id, p.full_name, p.city, p.country, m.bio,
+    CASE WHEN m.show_gender THEN m.gender END,
+    CASE WHEN m.show_age AND m.birth_date IS NOT NULL THEN date_part('year', age(m.birth_date))::integer END,
+    CASE WHEN m.show_height THEN m.height_cm END,
+    m.categories, m.skills, m.experience_years, m.avatar_path, m.instagram_url, m.website_url
+  FROM public.model_profiles m
+  JOIN public.profiles p ON p.id = m.id
+  WHERE m.id = _model_id
+    AND m.is_public = true
+    AND m.approval_status = 'approved'
+    AND p.account_type = 'model';
+$;
+
+REVOKE ALL ON FUNCTION public.is_public_model(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_public_model_profile(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_public_model(text) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.get_public_model_profile(uuid) TO anon, authenticated, service_role;
+
 -- Admin-only queue. No private phone or WhatsApp data is returned here.
 CREATE OR REPLACE FUNCTION public.get_model_approval_queue()
 RETURNS TABLE (
