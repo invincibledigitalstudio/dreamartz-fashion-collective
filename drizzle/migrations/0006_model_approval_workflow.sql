@@ -86,7 +86,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.model_profiles m
@@ -96,7 +96,7 @@ AS $
       AND m.approval_status = 'approved'
       AND p.account_type = 'model'
   );
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.get_public_model_profile(_model_id uuid)
 RETURNS TABLE (
@@ -109,7 +109,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $$
   SELECT m.id, p.full_name, p.city, p.country, m.bio,
     CASE WHEN m.show_gender THEN m.gender END,
     CASE WHEN m.show_age AND m.birth_date IS NOT NULL THEN date_part('year', age(m.birth_date))::integer END,
@@ -121,7 +121,7 @@ AS $
     AND m.is_public = true
     AND m.approval_status = 'approved'
     AND p.account_type = 'model';
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.is_public_model(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_public_model_profile(uuid) FROM PUBLIC;
