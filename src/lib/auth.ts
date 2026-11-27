@@ -36,7 +36,7 @@ const indianMobileSchema = z
   .string()
   .trim()
   .regex(
-    /^(?:\\+91[\\s-]?)?[6-9]\\d{9}$/,
+    /^(?:\+91[\s-]?)?[6-9]\d{9}$/,
     "Enter a valid 10-digit Indian mobile number"
   );
 
