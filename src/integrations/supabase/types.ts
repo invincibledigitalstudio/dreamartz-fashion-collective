@@ -60,6 +60,10 @@ export type Database = {
       }
       model_profiles: {
         Row: {
+          approval_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          review_note: string | null
           avatar_path: string | null
           avatar_thumb_path: string | null
           bio: string
@@ -80,6 +84,10 @@ export type Database = {
           website_url: string | null
         }
         Insert: {
+          approval_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          review_note?: string | null
           avatar_path?: string | null
           avatar_thumb_path?: string | null
           bio?: string
@@ -100,6 +108,10 @@ export type Database = {
           website_url?: string | null
         }
         Update: {
+          approval_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          review_note?: string | null
           avatar_path?: string | null
           avatar_thumb_path?: string | null
           bio?: string
@@ -137,6 +149,7 @@ export type Database = {
           created_at: string
           full_name: string
           id: string
+          state: string | null
           updated_at: string
         }
         Insert: {
@@ -146,6 +159,7 @@ export type Database = {
           created_at?: string
           full_name?: string
           id: string
+          state?: string | null
           updated_at?: string
         }
         Update: {
@@ -155,6 +169,7 @@ export type Database = {
           created_at?: string
           full_name?: string
           id?: string
+          state?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -164,6 +179,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_model_approval_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          model_id: string
+          full_name: string
+          city: string | null
+          state: string | null
+          country: string
+          bio: string
+          categories: string[]
+          skills: string[]
+          avatar_path: string | null
+          approval_status: string
+          submitted_at: string
+        }[]
+      }
+      has_admin_permission: { Args: { _permission: string }; Returns: boolean }
+      review_model_profile: {
+        Args: { _model_id: string; _decision: string; _note?: string | null }
+        Returns: undefined
+      }
       get_public_model_profile: {
         Args: { _model_id: string }
         Returns: {
