@@ -141,29 +141,26 @@ function JoinPage() {
     setErrors({});
     setBusy(true);
 
-    const { email, password, ...profile } = parsed.data;
+    const { email } = parsed.data;
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/login`,
-        data: profile,
-      },
-    });
+    try {
+      const { error } = await supabase.functions.invoke("register-member", {
+        body: parsed.data,
+      });
 
-    setBusy(false);
+      if (error) {
+        setFailure(
+          "We couldn't create your account just now. Please check your details and try again."
+        );
+        return;
+      }
 
-    if (error) {
-      setFailure(
-        error.message.toLowerCase().includes("password")
-          ? "That password is too common or has appeared in a data leak. Please choose another."
-          : "We couldn't create your account just now. Please try again."
-      );
-      return;
+      setSentTo(email);
+    } catch {
+      setFailure("Registration is temporarily unavailable. Please try again later.");
+    } finally {
+      setBusy(false);
     }
-
-    setSentTo(email);
   }
 
   return (
