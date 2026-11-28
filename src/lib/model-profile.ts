@@ -6,7 +6,7 @@ export type ModelPhotoRow = Database["public"]["Tables"]["model_photos"]["Row"];
 
 export const MODEL_PHOTOS_BUCKET = "model-photos";
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
-export const MAX_PORTFOLIO_PHOTOS = 15;
+export const MAX_PORTFOLIO_PHOTOS = 7;
 export const PORTFOLIO_LIMIT_MESSAGE = `You have reached your portfolio limit of ${MAX_PORTFOLIO_PHOTOS} photos. Please delete an existing photo to upload another.`;
 
 export const portfolioCounter = (count: number) => `${count} / ${MAX_PORTFOLIO_PHOTOS} photos uploaded`;
