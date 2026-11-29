@@ -60,7 +60,7 @@ TO authenticated
 WITH CHECK (
   bucket_id = 'model-photos'
   AND (storage.foldername(name))[1] = auth.uid()::text
-  AND lower(name) ~ '\\.(webp|jpe?g)$'
+  AND lower(name) ~ '\.(webp|jpe?g)$'
   AND public.my_model_file_count() < 40
 );
 
@@ -78,7 +78,7 @@ USING (
 WITH CHECK (
   bucket_id = 'model-photos'
   AND (storage.foldername(name))[1] = auth.uid()::text
-  AND lower(name) ~ '\\.(webp|jpe?g)$'
+  AND lower(name) ~ '\.(webp|jpe?g)$'
 );
 
 -- DELETE: members may delete only files in their own folder.
