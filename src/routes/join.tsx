@@ -172,7 +172,7 @@ function JoinPage() {
             Choose your <em className="text-gold-gradient">stage.</em>
           </>
         }
-        intro="Select the account that fits you and create your profile. Always free to join."
+        intro="Select the account that fits you and create your profile. Free to join."
       />
 
       <section className="container-luxe py-16 md:py-24">
