@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, BadgeCheck, Flag, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/site/SectionHeading";
-import { CREATIVES, ROLES, SAMPLE_BRANDS, SAMPLE_CASTINGS } from "@/lib/sample-data";
+import { CREATIVES, ROLES } from "@/lib/sample-data";
 import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
@@ -216,29 +216,15 @@ function Castings() {
           </Button>
         </div>
 
-        <ul className="divide-y divide-border border-y border-border lg:col-span-7">
-          {SAMPLE_CASTINGS.map((c) => (
-            <li key={c.title}>
-              <Link
-                to="/castings"
-                className="group grid grid-cols-[1fr_auto] items-center gap-4 py-7 transition-colors md:grid-cols-[10rem_1fr_auto]"
-              >
-                <span className="eyebrow hidden text-primary md:block">{c.brand}</span>
-                <div>
-                  <span className="eyebrow text-primary md:hidden">{c.brand}</span>
-                  <h3 className="mt-1 text-2xl transition-colors group-hover:text-primary md:mt-0 md:text-3xl">{c.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {c.role} · {c.city} · {c.date}
-                  </p>
-                </div>
-                <ArrowUpRight
-                  className="size-6 text-foreground/50 transition-all group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-primary"
-                  strokeWidth={1}
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col justify-center border-y border-border py-12 lg:col-span-7">
+          <p className="font-display text-2xl md:text-3xl">No casting calls have been published yet.</p>
+          <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
+            Genuine opportunities from registered brands and agencies will appear here once they are published.
+          </p>
+          <Link to="/join" search={{ type: "brand" }} className="eyebrow mt-6 text-primary hover:underline">
+            Join as a brand or agency
+          </Link>
+        </div>
       </div>
     </section>
   );
@@ -273,19 +259,12 @@ function FeaturedBrands() {
             }
             intro="Fashion, beauty and jewellery brands use DREAMARTZ to post castings, review portfolios and book talent directly."
           />
-          <ul className="mt-12 grid grid-cols-2 gap-px bg-border sm:grid-cols-3">
-            {SAMPLE_BRANDS.map((b) => (
-              <li
-                key={b.name}
-                className="group flex aspect-[4/3] flex-col items-center justify-center gap-2 bg-background p-4 text-center transition-colors duration-500 hover:bg-card"
-              >
-                <span className={`text-lg text-foreground/85 transition-colors group-hover:text-primary md:text-xl ${b.style}`}>
-                  {b.name}
-                </span>
-                <span className="eyebrow text-[0.55rem] text-muted-foreground">{b.category}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-12 border-y border-border py-10">
+            <p className="font-display text-2xl md:text-3xl">No brands have joined yet.</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              Brand names and logos will appear here after businesses create their own DREAMARTZ accounts.
+            </p>
+          </div>
           <Button asChild variant="couture" size="xl" className="mt-10">
             <Link to="/join">Join as a brand</Link>
           </Button>
@@ -327,7 +306,6 @@ function CreativeProfessionals() {
                   {c.role}
                   <ArrowUpRight className="size-6 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" strokeWidth={1} />
                 </h3>
-                <p className="mt-2 text-xs text-ivory/60">Featured: {c.sample}</p>
               </div>
             </Link>
           ))}
