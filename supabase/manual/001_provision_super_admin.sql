@@ -33,4 +33,15 @@ BEGIN
   ON CONFLICT (user_id) DO UPDATE
     SET is_super_admin = true,
         permissions = EXCLUDED.permissions;
-END $$;
+
+  -- Give the administrator a private profile row for authenticated app routing.
+  -- A null account_type is allowed only for the provisioned Super Administrator.
+  INSERT INTO public.profiles(id,full_name,account_type,country)
+  SELECT u.id,
+         LEFT(COALESCE(NULLIF(u.raw_user_meta_data->>'full_name',''),'DREAMARTZ Administrator'),120),
+         NULL,
+         'India'
+  FROM auth.users u
+  WHERE u.id = v_user_id
+  ON CONFLICT (id) DO NOTHING;
+END $;
