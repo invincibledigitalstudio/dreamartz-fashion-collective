@@ -277,17 +277,23 @@ RETURNS TABLE (
   categories text[], skills text[], avatar_path text,
   instagram_url text, website_url text, premium_ends_at timestamptz
 )
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
   SELECT m.id,p.full_name,p.city,p.country,m.bio,m.categories,m.skills,m.avatar_path,
-    m.instagram_url,m.website_url,pm.ends_at
+    m.instagram_url,m.website_url,active_membership.ends_at
   FROM public.model_profiles m
   JOIN public.profiles p ON p.id = m.id
-  JOIN public.premium_memberships pm ON pm.user_id = m.id
+  JOIN LATERAL (
+    SELECT pm.ends_at
+    FROM public.premium_memberships pm
+    WHERE pm.user_id = m.id AND pm.status = 'active'
+      AND pm.starts_at <= now() AND pm.ends_at > now()
+    ORDER BY pm.ends_at DESC
+    LIMIT 1
+  ) active_membership ON true
   WHERE p.account_type = 'model' AND m.is_public = true
-    AND m.approval_status = 'approved' AND pm.status = 'active'
-    AND pm.starts_at <= now() AND pm.ends_at > now()
-  ORDER BY pm.ends_at DESC,m.created_at DESC;
-$$;
+    AND m.approval_status = 'approved'
+  ORDER BY m.created_at DESC;
+$;
 
 CREATE POLICY "Models view own profile" ON public.model_profiles
   FOR SELECT TO authenticated USING (auth.uid() = id);
@@ -443,10 +449,23 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.my_model_file_count()
-RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public,storage AS $$
+RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public,storage AS $
   SELECT count(*)::integer FROM storage.objects
   WHERE bucket_id='model-photos' AND (storage.foldername(name))[1]=auth.uid()::text;
-$$;
+$;
+
+CREATE OR REPLACE FUNCTION public.can_upload_model_file()
+RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public,storage AS $
+DECLARE v_user_id uuid := auth.uid(); v_limit integer; v_count integer;
+BEGIN
+  IF v_user_id IS NULL THEN RETURN false; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('dreamartz_model_files:' || v_user_id::text,0));
+  v_limit := CASE WHEN public.has_active_premium(v_user_id) THEN 42 ELSE 16 END;
+  SELECT count(*)::integer INTO v_count FROM storage.objects
+  WHERE bucket_id='model-photos' AND (storage.foldername(name))[1]=v_user_id::text;
+  RETURN v_count < v_limit;
+END;
+$;
 
 CREATE OR REPLACE FUNCTION public.grant_founding_premium_after_approval()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -589,7 +608,7 @@ CREATE POLICY "Members upload optimised photos to own folder" ON storage.objects
     bucket_id='model-photos'
     AND (storage.foldername(name))[1]=auth.uid()::text
     AND lower(name) ~ '\.(webp|jpe?g)$'
-    AND public.my_model_file_count() < CASE WHEN public.has_active_premium(auth.uid()) THEN 42 ELSE 16 END
+    AND public.can_upload_model_file()
   );
 CREATE POLICY "Members update own media files" ON storage.objects
   FOR UPDATE TO authenticated
@@ -620,6 +639,7 @@ REVOKE ALL ON FUNCTION public.review_model_profile(uuid,text,text) FROM PUBLIC,a
 REVOKE ALL ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.get_private_model_contact(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.my_model_file_count() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.can_upload_model_file() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.is_public_model(text) TO anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.has_active_premium(uuid) TO authenticated,service_role;
@@ -631,6 +651,7 @@ GRANT EXECUTE ON FUNCTION public.review_model_profile(uuid,text,text) TO authent
 GRANT EXECUTE ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_private_model_contact(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.my_model_file_count() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_upload_model_file() TO authenticated;
 
 COMMENT ON TABLE public.premium_memberships IS 'Premium entitlements. Active status and ends_at determine current access; complimentary founding trials never auto-renew.';
 COMMENT ON TABLE public.messages IS 'Direct member messages. Regular members are limited to 10 sent messages per Asia/Kolkata calendar day; active Premium members are unlimited.';
