@@ -142,10 +142,14 @@ CREATE INDEX premium_memberships_user_period_idx ON public.premium_memberships(u
 CREATE UNIQUE INDEX premium_memberships_one_founding_trial_idx
   ON public.premium_memberships(user_id) WHERE source = 'founding_trial';
 
+-- Message participant IDs intentionally have no auth.users foreign keys:
+-- chat history must survive account deletion for authorised administrator review.
 CREATE TABLE public.messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  sender_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  recipient_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  sender_id uuid NOT NULL,
+  recipient_id uuid NOT NULL,
+  sender_name_snapshot text NOT NULL DEFAULT '',
+  recipient_name_snapshot text NOT NULL DEFAULT '',
   body text NOT NULL CHECK (char_length(trim(body)) BETWEEN 1 AND 2000),
   created_at timestamptz NOT NULL DEFAULT now(),
   read_at timestamptz,
@@ -153,6 +157,17 @@ CREATE TABLE public.messages (
 );
 CREATE INDEX messages_sender_created_idx ON public.messages(sender_id,created_at DESC);
 CREATE INDEX messages_conversation_created_idx ON public.messages(sender_id,recipient_id,created_at DESC);
+CREATE INDEX messages_recipient_created_idx ON public.messages(recipient_id,created_at DESC);
+
+CREATE TABLE public.account_deletion_records (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  full_name_snapshot text,
+  account_type_snapshot text,
+  deleted_at timestamptz NOT NULL DEFAULT now(),
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb
+);
+CREATE INDEX account_deletion_records_deleted_at_idx ON public.account_deletion_records(deleted_at DESC);
 
 -- Private media bucket. Public portfolio access is issued as short-lived signed URLs
 -- only after the model has been approved and has made the profile public.
@@ -172,6 +187,7 @@ ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.premium_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.account_deletion_records ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT,UPDATE ON public.profiles TO authenticated;
 GRANT ALL ON public.profiles TO service_role;
@@ -184,6 +200,7 @@ GRANT ALL ON public.registration_tokens TO service_role;
 GRANT ALL ON public.model_private_contacts TO service_role;
 GRANT ALL ON public.admin_users TO service_role;
 GRANT ALL ON public.admin_audit_logs TO service_role;
+GRANT ALL ON public.account_deletion_records TO service_role;
 GRANT SELECT ON public.premium_memberships TO authenticated;
 GRANT ALL ON public.premium_memberships TO service_role;
 GRANT SELECT,INSERT ON public.messages TO authenticated;
@@ -196,6 +213,11 @@ CREATE POLICY "Members can update their own profile" ON public.profiles
 
 CREATE POLICY "Members view their own premium membership" ON public.premium_memberships
   FOR SELECT TO authenticated USING (auth.uid() = user_id);
+CREATE OR REPLACE FUNCTION public.is_registered_member(_user_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
+  SELECT EXISTS (SELECT 1 FROM public.profiles WHERE id = _user_id);
+$;
+
 CREATE POLICY "Participants view their messages" ON public.messages
   FOR SELECT TO authenticated USING (auth.uid() = sender_id OR auth.uid() = recipient_id);
 CREATE POLICY "Members send messages as themselves" ON public.messages
@@ -209,6 +231,7 @@ REVOKE ALL ON public.registration_tokens FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON public.model_private_contacts FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON public.admin_users FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON public.admin_audit_logs FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON public.account_deletion_records FROM PUBLIC,anon,authenticated;
 REVOKE INSERT ON public.profiles FROM PUBLIC,anon,authenticated;
 REVOKE UPDATE,DELETE ON public.messages FROM PUBLIC,anon,authenticated;
 
@@ -500,8 +523,16 @@ $$;
 CREATE OR REPLACE FUNCTION public.enforce_chat_daily_limit()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_day_start timestamptz; v_sent integer;
+DECLARE v_sender_name text; v_recipient_name text;
 BEGIN
-  -- Never trust client-supplied timestamps or read state for quota accounting.
+  -- Preserve participant display names and never trust client-supplied timestamps.
+  SELECT p.full_name INTO v_sender_name FROM public.profiles p WHERE p.id = NEW.sender_id;
+  SELECT p.full_name INTO v_recipient_name FROM public.profiles p WHERE p.id = NEW.recipient_id;
+  IF v_sender_name IS NULL OR v_recipient_name IS NULL THEN
+    RAISE EXCEPTION 'CHAT_MEMBER_NOT_FOUND' USING ERRCODE = 'P0001';
+  END IF;
+  NEW.sender_name_snapshot := v_sender_name;
+  NEW.recipient_name_snapshot := v_recipient_name;
   NEW.created_at := now();
   NEW.read_at := NULL;
   IF public.has_active_premium(NEW.sender_id) THEN RETURN NEW; END IF;
@@ -585,6 +616,36 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.log_account_deletion()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+DECLARE v_full_name text; v_account_type text;
+BEGIN
+  SELECT p.full_name,p.account_type::text
+    INTO v_full_name,v_account_type
+  FROM public.profiles p WHERE p.id = OLD.id;
+  INSERT INTO public.account_deletion_records(user_id,full_name_snapshot,account_type_snapshot)
+  VALUES(OLD.id,v_full_name,v_account_type);
+  RETURN OLD;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.get_deleted_account_history(_limit integer DEFAULT 100)
+RETURNS TABLE (
+  id uuid,user_id uuid,full_name_snapshot text,account_type_snapshot text,deleted_at timestamptz
+)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $
+BEGIN
+  IF NOT (public.has_admin_permission('manage_members') OR public.has_admin_permission('view_audit_logs')) THEN
+    RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF _limit < 1 OR _limit > 200 THEN RAISE EXCEPTION 'INVALID_PAGE_SIZE' USING ERRCODE = '22023'; END IF;
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,metadata)
+  VALUES(auth.uid(),'deleted_account_history_viewed','account_deletion_records',jsonb_build_object('limit',_limit));
+  RETURN QUERY SELECT d.id,d.user_id,d.full_name_snapshot,d.account_type_snapshot,d.deleted_at
+    FROM public.account_deletion_records d ORDER BY d.deleted_at DESC LIMIT _limit;
+END;
+$;
+
 CREATE TRIGGER profiles_set_updated_at BEFORE UPDATE ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 CREATE TRIGGER model_profiles_set_updated_at BEFORE UPDATE ON public.model_profiles
@@ -633,7 +694,7 @@ CREATE POLICY "Members delete own media files" ON storage.objects
   FOR DELETE TO authenticated
   USING (bucket_id='model-photos' AND (storage.foldername(name))[1]=auth.uid()::text);
 
-REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC,anon,authenticated;\nREVOKE ALL ON FUNCTION public.is_registered_member(uuid) FROM PUBLIC,anon;\nREVOKE ALL ON FUNCTION public.log_account_deletion() FROM PUBLIC,anon,authenticated;\nREVOKE ALL ON FUNCTION public.get_deleted_account_history(integer) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.prevent_account_type_change() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.validate_profile_registration() FROM PUBLIC,anon,authenticated;
@@ -655,7 +716,7 @@ REVOKE ALL ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) FROM 
 REVOKE ALL ON FUNCTION public.get_private_model_contact(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.my_model_file_count() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.can_upload_model_file() FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;\nGRANT EXECUTE ON FUNCTION public.is_registered_member(uuid) TO authenticated,service_role;\nGRANT EXECUTE ON FUNCTION public.get_deleted_account_history(integer) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.is_public_model(text) TO anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.has_active_premium(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.has_admin_permission(text) TO authenticated,service_role;
