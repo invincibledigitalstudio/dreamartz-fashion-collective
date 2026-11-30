@@ -225,6 +225,7 @@ CREATE POLICY "Members send messages as themselves" ON public.messages
   WITH CHECK (
     auth.uid() = sender_id
     AND recipient_id <> auth.uid()
+    AND public.is_registered_member(recipient_id)
   );
 
 REVOKE ALL ON public.registration_tokens FROM PUBLIC,anon,authenticated;
@@ -522,8 +523,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION public.enforce_chat_daily_limit()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_day_start timestamptz; v_sent integer;
-DECLARE v_sender_name text; v_recipient_name text;
+DECLARE v_day_start timestamptz; v_sent integer; v_sender_name text; v_recipient_name text;
 BEGIN
   -- Preserve participant display names and never trust client-supplied timestamps.
   SELECT p.full_name INTO v_sender_name FROM public.profiles p WHERE p.id = NEW.sender_id;
@@ -658,6 +658,8 @@ CREATE TRIGGER profiles_validate_registration BEFORE INSERT ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION public.validate_profile_registration();
 CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users
 FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+CREATE TRIGGER auth_user_deletion_audit BEFORE DELETE ON auth.users
+FOR EACH ROW EXECUTE FUNCTION public.log_account_deletion();
 CREATE TRIGGER model_profiles_guard_approval BEFORE INSERT OR UPDATE ON public.model_profiles
 FOR EACH ROW EXECUTE FUNCTION public.guard_model_approval_fields();
 CREATE TRIGGER model_profiles_founding_premium AFTER UPDATE OF approval_status ON public.model_profiles
@@ -694,7 +696,10 @@ CREATE POLICY "Members delete own media files" ON storage.objects
   FOR DELETE TO authenticated
   USING (bucket_id='model-photos' AND (storage.foldername(name))[1]=auth.uid()::text);
 
-REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC,anon,authenticated;\nREVOKE ALL ON FUNCTION public.is_registered_member(uuid) FROM PUBLIC,anon;\nREVOKE ALL ON FUNCTION public.log_account_deletion() FROM PUBLIC,anon,authenticated;\nREVOKE ALL ON FUNCTION public.get_deleted_account_history(integer) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.is_registered_member(uuid) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.log_account_deletion() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.get_deleted_account_history(integer) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.prevent_account_type_change() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.validate_profile_registration() FROM PUBLIC,anon,authenticated;
@@ -716,7 +721,9 @@ REVOKE ALL ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) FROM 
 REVOKE ALL ON FUNCTION public.get_private_model_contact(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.my_model_file_count() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.can_upload_model_file() FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;\nGRANT EXECUTE ON FUNCTION public.is_registered_member(uuid) TO authenticated,service_role;\nGRANT EXECUTE ON FUNCTION public.get_deleted_account_history(integer) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.is_registered_member(uuid) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.get_deleted_account_history(integer) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.is_public_model(text) TO anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.has_active_premium(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.has_admin_permission(text) TO authenticated,service_role;
