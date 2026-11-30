@@ -8,25 +8,22 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 
-## What Lovable manages
+## Development and platform ownership
 
-Rules outside this block are the project's own. Change the pieces below in
-Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
-connected, `send_message` asks Lovable to do it; otherwise ask the user to
-use the editor.
+Lovable remains available as a code editor/backup, but DREAMARTZ uses its own
+external Supabase project as the database source of truth.
 
-- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
-  Ask Lovable to change the schema.
-- **Generated files.** Do not edit a file whose header says it is automatically
-  generated.
-- **AI gateway.** Keep model calls on Lovable's gateway, and keep
-  `LOVABLE_API_KEY` out of browser code.
-- **Connectors.** Lovable provides native connectors. `list_connectors` shows
-  which are enabled; `add_connector` only returns the dashboard link. When a
-  connector is enabled, calls go through the connector gateway and need
-  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
-  own key and store it in Secrets.
-- **Secrets.** Lovable manages them. Do not put secret values in the repo.
+- **Database.** New database changes belong in timestamped
+  `supabase/migrations/` files. The older `drizzle/migrations/` history is
+  retained for reference only and must not be used to deploy the external
+  Supabase schema. Never apply a bootstrap migration to a populated database.
+- **Generated files.** Do not hand-edit files whose headers say they are
+  automatically generated. Regenerate Supabase types after applying schema
+  migrations.
+- **AI gateway.** Keep model calls on a server-side gateway; never expose
+  provider keys in browser code.
+- **Secrets.** Keep all Supabase service-role keys, function secrets and
+  provider credentials out of Git. Use Supabase project secrets.
 <!-- LOVABLE:END -->
 
 ## Project rules
