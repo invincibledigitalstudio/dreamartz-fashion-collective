@@ -41,3 +41,5 @@ external Supabase project as the database source of truth.
 - Portfolio limits are enforced in the database: 7 photos for Regular members and 20 for active Premium members. Storage policies must allow the matching original/thumbnail/avatar file counts without relying on client checks.
 - Chat quotas are enforced by the database using the Asia/Kolkata calendar day: 10 messages per Regular member, with the 11th rejected; active Premium members have no daily cap. Never rely on frontend-only limits.
 - Administrator RPCs must require an AAL2 (MFA-verified) session. Private contact and admin chat-history access must use audited server-side functions, not direct table access.
+
+- Account deletion must retain a minimal deletion-history record and preserve direct-message history for authorised admin review; never cascade-delete chat records when an Auth user is removed.
