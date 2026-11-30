@@ -314,25 +314,38 @@ CREATE POLICY "Models delete own photos" ON public.model_photos
   FOR DELETE TO authenticated USING (auth.uid() = model_id);
 
 CREATE OR REPLACE FUNCTION public.prevent_account_type_change()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $
 BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.admin_users a
+    WHERE a.user_id = NEW.id AND a.is_super_admin
+  ) AND OLD.account_type IS DISTINCT FROM NEW.account_type THEN
+    RAISE EXCEPTION 'SUPER_ADMIN_ACCOUNT_TYPE_IMMUTABLE' USING ERRCODE = '42501';
+  END IF;
   IF OLD.account_type IS NOT NULL AND OLD.account_type IS DISTINCT FROM NEW.account_type THEN
     RAISE EXCEPTION 'ACCOUNT_TYPE_IMMUTABLE' USING ERRCODE = 'P0001';
   END IF;
   RETURN NEW;
 END;
-$$;
+$;
 
 CREATE OR REPLACE FUNCTION public.validate_profile_registration()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $
 BEGIN
-  IF NEW.account_type IS NULL THEN RAISE EXCEPTION 'ACCOUNT_CATEGORY_REQUIRED' USING ERRCODE = 'P0001'; END IF;
+  -- The explicitly provisioned Super Administrator has a private platform
+  -- profile but is not a public member account category.
+  IF NEW.account_type IS NULL AND NOT EXISTS (
+    SELECT 1 FROM public.admin_users a
+    WHERE a.user_id = NEW.id AND a.is_super_admin
+  ) THEN
+    RAISE EXCEPTION 'ACCOUNT_CATEGORY_REQUIRED' USING ERRCODE = 'P0001';
+  END IF;
   IF NEW.full_name IS NULL OR char_length(trim(NEW.full_name)) < 2 THEN
     RAISE EXCEPTION 'INVALID_FULL_NAME' USING ERRCODE = 'P0001';
   END IF;
   RETURN NEW;
 END;
-$$;
+$;
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public,auth AS $$
