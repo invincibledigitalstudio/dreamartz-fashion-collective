@@ -194,25 +194,6 @@ CREATE POLICY "Members can view their own profile" ON public.profiles
 CREATE POLICY "Members can update their own profile" ON public.profiles
   FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
 
-CREATE POLICY "Models view own profile" ON public.model_profiles
-  FOR SELECT TO authenticated USING (auth.uid() = id);
-CREATE POLICY "Models create own profile" ON public.model_profiles
-  FOR INSERT TO authenticated WITH CHECK (auth.uid() = id);
-CREATE POLICY "Models update own profile" ON public.model_profiles
-  FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
-CREATE POLICY "Models delete own profile" ON public.model_profiles
-  FOR DELETE TO authenticated USING (auth.uid() = id);
-
-CREATE POLICY "Approved public model photos are viewable" ON public.model_photos
-  FOR SELECT TO anon,authenticated
-  USING (auth.uid() = model_id OR public.is_public_model(model_id::text));
-CREATE POLICY "Models add own photos" ON public.model_photos
-  FOR INSERT TO authenticated WITH CHECK (auth.uid() = model_id);
-CREATE POLICY "Models edit own photos" ON public.model_photos
-  FOR UPDATE TO authenticated USING (auth.uid() = model_id) WITH CHECK (auth.uid() = model_id);
-CREATE POLICY "Models delete own photos" ON public.model_photos
-  FOR DELETE TO authenticated USING (auth.uid() = model_id);
-
 CREATE POLICY "Members view their own premium membership" ON public.premium_memberships
   FOR SELECT TO authenticated USING (auth.uid() = user_id);
 CREATE POLICY "Participants view their messages" ON public.messages
@@ -307,6 +288,25 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     AND pm.starts_at <= now() AND pm.ends_at > now()
   ORDER BY pm.ends_at DESC,m.created_at DESC;
 $$;
+
+CREATE POLICY "Models view own profile" ON public.model_profiles
+  FOR SELECT TO authenticated USING (auth.uid() = id);
+CREATE POLICY "Models create own profile" ON public.model_profiles
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = id AND public.is_model_account(auth.uid()));
+CREATE POLICY "Models update own profile" ON public.model_profiles
+  FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+CREATE POLICY "Models delete own profile" ON public.model_profiles
+  FOR DELETE TO authenticated USING (auth.uid() = id);
+
+CREATE POLICY "Approved public model photos are viewable" ON public.model_photos
+  FOR SELECT TO anon,authenticated
+  USING (auth.uid() = model_id OR public.is_public_model(model_id::text));
+CREATE POLICY "Models add own photos" ON public.model_photos
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = model_id);
+CREATE POLICY "Models edit own photos" ON public.model_photos
+  FOR UPDATE TO authenticated USING (auth.uid() = model_id) WITH CHECK (auth.uid() = model_id);
+CREATE POLICY "Models delete own photos" ON public.model_photos
+  FOR DELETE TO authenticated USING (auth.uid() = model_id);
 
 CREATE OR REPLACE FUNCTION public.prevent_account_type_change()
 RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
@@ -599,14 +599,27 @@ CREATE POLICY "Members delete own media files" ON storage.objects
   FOR DELETE TO authenticated
   USING (bucket_id='model-photos' AND (storage.foldername(name))[1]=auth.uid()::text);
 
+REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.prevent_account_type_change() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.validate_profile_registration() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.guard_model_approval_fields() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.enforce_portfolio_photo_limit() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.validate_model_photo_files() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.validate_model_avatar_files() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.grant_founding_premium_after_approval() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.enforce_chat_daily_limit() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.is_model_account(uuid) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.is_public_model(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.has_active_premium(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.has_admin_permission(text) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.get_public_model_profile(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_premium_models() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_model_approval_queue() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.review_model_profile(uuid,text,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.get_private_model_contact(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.my_model_file_count() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.enforce_portfolio_photo_limit() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.is_public_model(text) TO anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.has_active_premium(uuid) TO authenticated,service_role;
