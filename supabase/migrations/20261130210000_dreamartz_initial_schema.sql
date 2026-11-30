@@ -646,6 +646,72 @@ BEGIN
 END;
 $$;
 
+
+CREATE OR REPLACE FUNCTION public.get_admin_audit_logs(_limit integer DEFAULT 100,_before timestamptz DEFAULT NULL)
+RETURNS SETOF public.admin_audit_logs
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+BEGIN
+  IF NOT public.has_admin_permission('view_audit_logs') THEN
+    RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF _limit < 1 OR _limit > 200 THEN RAISE EXCEPTION 'INVALID_PAGE_SIZE' USING ERRCODE = '22023'; END IF;
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,metadata)
+  VALUES(auth.uid(),'audit_log_history_viewed','admin_audit_logs',jsonb_build_object('limit',_limit,'before',_before));
+  RETURN QUERY SELECT a.* FROM public.admin_audit_logs a
+    WHERE _before IS NULL OR a.created_at < _before
+    ORDER BY a.created_at DESC LIMIT _limit;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.set_admin_permissions(_target_user_id uuid,_permissions text[])
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+DECLARE v_permissions text[] := COALESCE(_permissions,'{}'::text[]);
+BEGIN
+  IF COALESCE(auth.jwt()->>'aal','aal1') <> 'aal2' OR NOT EXISTS (
+    SELECT 1 FROM public.admin_users a WHERE a.user_id=auth.uid() AND a.is_super_admin
+  ) THEN
+    RAISE EXCEPTION 'SUPER_ADMIN_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF _target_user_id = auth.uid() OR EXISTS (
+    SELECT 1 FROM public.admin_users a WHERE a.user_id=_target_user_id AND a.is_super_admin
+  ) THEN
+    RAISE EXCEPTION 'SUPER_ADMIN_PROTECTED' USING ERRCODE = '42501';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM unnest(v_permissions) p
+    WHERE p NOT IN ('access_admin','approve_models','review_chats','view_private_contacts',
+                    'manage_members','manage_castings','manage_enquiries','moderate_content','view_audit_logs')
+  ) THEN
+    RAISE EXCEPTION 'INVALID_ADMIN_PERMISSION' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.admin_users(user_id,is_super_admin,permissions)
+  VALUES(_target_user_id,false,v_permissions)
+  ON CONFLICT (user_id) DO UPDATE SET permissions=EXCLUDED.permissions;
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,target_id,metadata)
+  VALUES(auth.uid(),'admin_permissions_changed','admin_user',_target_user_id::text,
+         jsonb_build_object('permissions',v_permissions));
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.remove_admin_user(_target_user_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+BEGIN
+  IF COALESCE(auth.jwt()->>'aal','aal1') <> 'aal2' OR NOT EXISTS (
+    SELECT 1 FROM public.admin_users a WHERE a.user_id=auth.uid() AND a.is_super_admin
+  ) THEN
+    RAISE EXCEPTION 'SUPER_ADMIN_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF _target_user_id = auth.uid() OR EXISTS (
+    SELECT 1 FROM public.admin_users a WHERE a.user_id=_target_user_id AND a.is_super_admin
+  ) THEN
+    RAISE EXCEPTION 'SUPER_ADMIN_PROTECTED' USING ERRCODE = '42501';
+  END IF;
+  DELETE FROM public.admin_users WHERE user_id=_target_user_id;
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,target_id)
+  VALUES(auth.uid(),'admin_access_revoked','admin_user',_target_user_id::text);
+END;
+$;
+
 CREATE TRIGGER profiles_set_updated_at BEFORE UPDATE ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 CREATE TRIGGER model_profiles_set_updated_at BEFORE UPDATE ON public.model_profiles
@@ -700,6 +766,9 @@ REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.is_registered_member(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.log_account_deletion() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.get_deleted_account_history(integer) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.get_admin_audit_logs(integer,timestamptz) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.set_admin_permissions(uuid,text[]) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.remove_admin_user(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.prevent_account_type_change() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.validate_profile_registration() FROM PUBLIC,anon,authenticated;
@@ -724,6 +793,9 @@ REVOKE ALL ON FUNCTION public.can_upload_model_file() FROM PUBLIC,anon,authentic
 GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.is_registered_member(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_deleted_account_history(integer) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.get_admin_audit_logs(integer,timestamptz) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.set_admin_permissions(uuid,text[]) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.remove_admin_user(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.is_public_model(text) TO anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.has_active_premium(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.has_admin_permission(text) TO authenticated,service_role;
