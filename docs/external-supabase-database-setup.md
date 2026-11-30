@@ -16,7 +16,9 @@ The external Supabase project is the database source of truth for DREAMARTZ. New
 
 The Super Admin Auth user must exist before provisioning. Use the separate template at `supabase/manual/001_provision_super_admin.sql` after replacing its email placeholder with the verified Auth email. This is deliberately not part of the automatic migration so a migration cannot silently grant administrator privileges in the wrong Supabase project.
 
-All administrator RPCs require an authenticated AAL2 session (TOTP MFA). Super Administrator permissions are stored in `admin_users`, which has no direct client access. Private-contact and chat-history access is logged in `admin_audit_logs`.
+All administrator RPCs require an authenticated AAL2 session (TOTP MFA). Super Administrator permissions are stored in `admin_users`, which has no direct client access. Only the Super Administrator can grant or revoke other administrators' permissions; those functions refuse to modify or remove the Super Administrator. Private-contact, chat-history, deleted-account-history and audit-log access is recorded in `admin_audit_logs`.
+
+Account deletion is recorded before the Auth identity is removed. Direct messages retain participant IDs and display-name snapshots so authorised administrators can review chat history after an account is deleted. Deleted-account history is available only through an MFA-gated administrator RPC.
 
 ## Important deployment boundary
 
