@@ -1,0 +1,23 @@
+# External Supabase database setup
+
+The external Supabase project is the database source of truth for DREAMARTZ. New database changes belong in timestamped files under `supabase/migrations/`. The old `drizzle/migrations/` directory is retained as historical project material and is not the deployment source of truth.
+
+## Current bootstrap
+
+- `20261130210000_dreamartz_initial_schema.sql` creates the initial application schema for a fresh, empty public schema.
+- It includes secure registration tokens, private model contact storage, approval workflow, administrator permissions, audit logging, Premium memberships, founding trials, portfolio entitlements, and server-enforced chat limits.
+- Regular models receive 7 portfolio photos; active Premium models receive 20.
+- The storage file cap is 16 files for Regular members and 42 for Premium members (original + thumbnail for each portfolio image, plus avatar + avatar thumbnail).
+- The first 20 models approved through the review function receive a 2-month complimentary founding trial. It does not auto-renew.
+- Regular members can send 10 messages per Asia/Kolkata calendar day. The database rejects the 11th message. Active Premium members are not subject to this daily limit.
+- Premium membership rows are read-only to members. Trusted server-side processes must grant or update paid/manual memberships.
+
+## Super Administrator
+
+The Super Admin Auth user must exist before provisioning. Use the separate template at `supabase/manual/001_provision_super_admin.sql` after replacing its email placeholder with the verified Auth email. This is deliberately not part of the automatic migration so a migration cannot silently grant administrator privileges in the wrong Supabase project.
+
+All administrator RPCs require an authenticated AAL2 session (TOTP MFA). Super Administrator permissions are stored in `admin_users`, which has no direct client access. Private-contact and chat-history access is logged in `admin_audit_logs`.
+
+## Important deployment boundary
+
+These files do not apply themselves to Supabase and do not deploy Edge Functions or the website. Before applying the migration, confirm the target project is the intended external DREAMARTZ project and that its public schema is empty. Apply the migration once, then provision the Super Administrator, deploy the `register-member` Edge Function with the required server secrets, regenerate Supabase TypeScript types, and run application tests. Do not run this bootstrap against an existing populated database.
