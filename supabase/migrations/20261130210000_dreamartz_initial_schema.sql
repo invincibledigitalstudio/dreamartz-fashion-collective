@@ -214,9 +214,9 @@ CREATE POLICY "Members can update their own profile" ON public.profiles
 CREATE POLICY "Members view their own premium membership" ON public.premium_memberships
   FOR SELECT TO authenticated USING (auth.uid() = user_id);
 CREATE OR REPLACE FUNCTION public.is_registered_member(_user_id uuid)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (SELECT 1 FROM public.profiles WHERE id = _user_id);
-$;
+$$;
 
 CREATE POLICY "Participants view their messages" ON public.messages
   FOR SELECT TO authenticated USING (auth.uid() = sender_id OR auth.uid() = recipient_id);
@@ -300,7 +300,7 @@ RETURNS TABLE (
   categories text[], skills text[], avatar_path text,
   instagram_url text, website_url text, premium_ends_at timestamptz
 )
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT m.id,p.full_name,p.city,p.country,m.bio,m.categories,m.skills,m.avatar_path,
     m.instagram_url,m.website_url,active_membership.ends_at
   FROM public.model_profiles m
@@ -316,7 +316,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
   WHERE p.account_type = 'model' AND m.is_public = true
     AND m.approval_status = 'approved'
   ORDER BY m.created_at DESC;
-$;
+$$;
 
 CREATE POLICY "Models view own profile" ON public.model_profiles
   FOR SELECT TO authenticated USING (auth.uid() = id);
@@ -338,7 +338,7 @@ CREATE POLICY "Models delete own photos" ON public.model_photos
   FOR DELETE TO authenticated USING (auth.uid() = model_id);
 
 CREATE OR REPLACE FUNCTION public.prevent_account_type_change()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM public.admin_users a
@@ -351,10 +351,10 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.validate_profile_registration()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
   -- The explicitly provisioned Super Administrator has a private platform
   -- profile but is not a public member account category.
@@ -369,7 +369,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public,auth AS $$
@@ -485,13 +485,13 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.my_model_file_count()
-RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public,storage AS $
+RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public,storage AS $$
   SELECT count(*)::integer FROM storage.objects
   WHERE bucket_id='model-photos' AND (storage.foldername(name))[1]=auth.uid()::text;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.can_upload_model_file()
-RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public,storage AS $
+RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public,storage AS $$
 DECLARE v_user_id uuid := auth.uid(); v_limit integer; v_count integer;
 BEGIN
   IF v_user_id IS NULL THEN RETURN false; END IF;
@@ -501,7 +501,7 @@ BEGIN
   WHERE bucket_id='model-photos' AND (storage.foldername(name))[1]=v_user_id::text;
   RETURN v_count < v_limit;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.grant_founding_premium_after_approval()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -617,7 +617,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.log_account_deletion()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_full_name text; v_account_type text;
 BEGIN
   SELECT p.full_name,p.account_type::text
@@ -627,13 +627,13 @@ BEGIN
   VALUES(OLD.id,v_full_name,v_account_type);
   RETURN OLD;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.get_deleted_account_history(_limit integer DEFAULT 100)
 RETURNS TABLE (
   id uuid,user_id uuid,full_name_snapshot text,account_type_snapshot text,deleted_at timestamptz
 )
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $
 BEGIN
   IF NOT (public.has_admin_permission('manage_members') OR public.has_admin_permission('view_audit_logs')) THEN
     RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE = '42501';
@@ -644,7 +644,7 @@ BEGIN
   RETURN QUERY SELECT d.id,d.user_id,d.full_name_snapshot,d.account_type_snapshot,d.deleted_at
     FROM public.account_deletion_records d ORDER BY d.deleted_at DESC LIMIT _limit;
 END;
-$;
+$$;
 
 CREATE TRIGGER profiles_set_updated_at BEFORE UPDATE ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
