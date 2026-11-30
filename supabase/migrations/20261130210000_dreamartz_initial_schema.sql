@@ -661,7 +661,7 @@ BEGIN
     WHERE _before IS NULL OR a.created_at < _before
     ORDER BY a.created_at DESC LIMIT _limit;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.set_admin_permissions(_target_user_id uuid,_permissions text[])
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -691,7 +691,7 @@ BEGIN
   VALUES(auth.uid(),'admin_permissions_changed','admin_user',_target_user_id::text,
          jsonb_build_object('permissions',v_permissions));
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.remove_admin_user(_target_user_id uuid)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -710,7 +710,7 @@ BEGIN
   INSERT INTO public.admin_audit_logs(admin_id,action,target_type,target_id)
   VALUES(auth.uid(),'admin_access_revoked','admin_user',_target_user_id::text);
 END;
-$;
+$$;
 
 CREATE TRIGGER profiles_set_updated_at BEFORE UPDATE ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
