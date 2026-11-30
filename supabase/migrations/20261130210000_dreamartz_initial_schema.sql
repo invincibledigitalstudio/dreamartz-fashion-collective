@@ -649,7 +649,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION public.get_admin_audit_logs(_limit integer DEFAULT 100,_before timestamptz DEFAULT NULL)
 RETURNS SETOF public.admin_audit_logs
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF NOT public.has_admin_permission('view_audit_logs') THEN
     RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE = '42501';
@@ -664,7 +664,7 @@ END;
 $;
 
 CREATE OR REPLACE FUNCTION public.set_admin_permissions(_target_user_id uuid,_permissions text[])
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_permissions text[] := COALESCE(_permissions,'{}'::text[]);
 BEGIN
   IF COALESCE(auth.jwt()->>'aal','aal1') <> 'aal2' OR NOT EXISTS (
@@ -694,7 +694,7 @@ END;
 $;
 
 CREATE OR REPLACE FUNCTION public.remove_admin_user(_target_user_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF COALESCE(auth.jwt()->>'aal','aal1') <> 'aal2' OR NOT EXISTS (
     SELECT 1 FROM public.admin_users a WHERE a.user_id=auth.uid() AND a.is_super_admin
