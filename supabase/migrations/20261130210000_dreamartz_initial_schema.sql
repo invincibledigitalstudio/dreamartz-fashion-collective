@@ -203,7 +203,6 @@ CREATE POLICY "Members send messages as themselves" ON public.messages
   WITH CHECK (
     auth.uid() = sender_id
     AND recipient_id <> auth.uid()
-    AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = recipient_id)
   );
 
 REVOKE ALL ON public.registration_tokens FROM PUBLIC,anon,authenticated;
@@ -489,6 +488,9 @@ CREATE OR REPLACE FUNCTION public.enforce_chat_daily_limit()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_day_start timestamptz; v_sent integer;
 BEGIN
+  -- Never trust client-supplied timestamps or read state for quota accounting.
+  NEW.created_at := now();
+  NEW.read_at := NULL;
   IF public.has_active_premium(NEW.sender_id) THEN RETURN NEW; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('dreamartz_chat_daily:' || NEW.sender_id::text,0));
   v_day_start := date_trunc('day',timezone('Asia/Kolkata',now())) AT TIME ZONE 'Asia/Kolkata';
