@@ -633,7 +633,7 @@ CREATE OR REPLACE FUNCTION public.get_deleted_account_history(_limit integer DEF
 RETURNS TABLE (
   id uuid,user_id uuid,full_name_snapshot text,account_type_snapshot text,deleted_at timestamptz
 )
-LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF NOT (public.has_admin_permission('manage_members') OR public.has_admin_permission('view_audit_logs')) THEN
     RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE = '42501';
