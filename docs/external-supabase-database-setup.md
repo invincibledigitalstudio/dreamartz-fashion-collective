@@ -21,3 +21,5 @@ All administrator RPCs require an authenticated AAL2 session (TOTP MFA). Super A
 ## Important deployment boundary
 
 These files do not apply themselves to Supabase and do not deploy Edge Functions or the website. Before applying the migration, confirm the target project is the intended external DREAMARTZ project and that its public schema is empty. Apply the migration once, then provision the Super Administrator, deploy the `register-member` Edge Function with the required server secrets, regenerate Supabase TypeScript types, and run application tests. Do not run this bootstrap against an existing populated database.
+
+- Account deletion is recorded before the Auth identity is removed. Direct messages keep participant IDs and display-name snapshots so authorised administrators can review chat history after an account is deleted. Deleted-account history is available only through an MFA-gated, audited administrator RPC.
