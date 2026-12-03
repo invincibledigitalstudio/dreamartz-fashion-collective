@@ -944,8 +944,8 @@ BEGIN
   RETURN QUERY
   SELECT p.id,p.full_name,p.account_type::text,p.city,p.state,p.country,COALESCE(m.approval_status,'not_applicable'),COALESCE(m.is_public,false)
   FROM public.profiles p LEFT JOIN public.model_profiles m ON m.id=p.id
-  WHERE p.account_type IN ('model','agency')
-    AND (NULLIF(trim(_search),'') IS NULL
+  WHERE p.account_type IN ('model','agency') AND (
+    NULLIF(trim(_search),'') IS NULL
     OR p.full_name ILIKE '%'||left(trim(_search),100)||'%'
     OR COALESCE(p.city,'') ILIKE '%'||left(trim(_search),100)||'%'
     OR COALESCE(p.state,'') ILIKE '%'||left(trim(_search),100)||'%')
@@ -993,6 +993,14 @@ END;
 $admin_find_user_by_email$;
 
 
+REVOKE ALL ON FUNCTION public.get_my_premium_status() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_get_members(text,integer) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_grant_manual_premium(uuid,integer) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_revoke_manual_premium(uuid) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_get_model_contact_directory(text,integer) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.is_super_admin_mfa() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_get_admin_users() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_find_user_by_email(text) FROM PUBLIC,anon;
 CREATE OR REPLACE FUNCTION public.get_my_private_contact()
 RETURNS TABLE(contact_phone text,whatsapp_number text)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $my_private_contact$
@@ -1015,14 +1023,21 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'PRIVATE_CONTACT_ACCOUNT_REQUIRED' USING ERRCODE = '42501';
   END IF;
-  IF _contact_phone IS NULL OR _contact_phone !~ '^(?:\+91[\s-]?)?[6-9][0-9]{9}
-REVOKE ALL ON FUNCTION public.admin_get_members(text,integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_grant_manual_premium(uuid,integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_revoke_manual_premium(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_get_model_contact_directory(text,integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.is_super_admin_mfa() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_get_admin_users() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_find_user_by_email(text) FROM PUBLIC,anon;
+  IF _contact_phone IS NULL OR _contact_phone !~ '^(?:[+]91[ -]?)?[6-9][0-9]{9}$'
+     OR _whatsapp_number IS NULL OR _whatsapp_number !~ '^(?:[+]91[ -]?)?[6-9][0-9]{9}$' THEN
+    RAISE EXCEPTION 'INVALID_PRIVATE_CONTACT_NUMBER' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.model_private_contacts(model_id,contact_phone,whatsapp_number)
+  VALUES(auth.uid(),trim(_contact_phone),trim(_whatsapp_number))
+  ON CONFLICT (model_id) DO UPDATE
+    SET contact_phone=EXCLUDED.contact_phone,
+        whatsapp_number=EXCLUDED.whatsapp_number,
+        updated_at=now();
+END;
+$update_my_private_contact$;
+
+REVOKE ALL ON FUNCTION public.get_my_private_contact() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.update_my_private_contact(text,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.is_registered_member(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.log_account_deletion() FROM PUBLIC,anon,authenticated;
@@ -1054,8 +1069,6 @@ REVOKE ALL ON FUNCTION public.get_private_model_contact(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.my_model_file_count() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.can_upload_model_file() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.get_my_premium_status() TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_my_private_contact() TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.update_my_private_contact(text,text) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.admin_get_members(text,integer) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.admin_grant_manual_premium(uuid,integer) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.admin_revoke_manual_premium(uuid) TO authenticated,service_role;
@@ -1063,6 +1076,8 @@ GRANT EXECUTE ON FUNCTION public.admin_get_model_contact_directory(text,integer)
 GRANT EXECUTE ON FUNCTION public.is_super_admin_mfa() TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.admin_get_admin_users() TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.admin_find_user_by_email(text) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.get_my_private_contact() TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.update_my_private_contact(text,text) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.is_registered_member(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_deleted_account_history(integer) TO authenticated,service_role;
@@ -1084,159 +1099,6 @@ GRANT EXECUTE ON FUNCTION public.my_model_file_count() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_upload_model_file() TO authenticated;
 
 COMMENT ON TABLE public.model_private_contacts IS 'Private phone and WhatsApp numbers for model and agency accounts. Only the account owner and authorised administrators can retrieve these values.';
-COMMENT ON TABLE public.premium_memberships IS 'Premium entitlements. Active status and ends_at determine current access; complimentary founding trials never auto-renew.';
-COMMENT ON TABLE public.messages IS 'Direct member messages. Regular members are limited to 10 sent messages per Asia/Kolkata calendar day; active Premium members are unlimited.';
-COMMENT ON TABLE public.admin_audit_logs IS 'Audit trail for privileged administration and access to private model contacts or chat history.';
-
-     OR _whatsapp_number IS NULL OR _whatsapp_number !~ '^(?:\+91[\s-]?)?[6-9][0-9]{9}
-REVOKE ALL ON FUNCTION public.admin_get_members(text,integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_grant_manual_premium(uuid,integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_revoke_manual_premium(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_get_model_contact_directory(text,integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.is_super_admin_mfa() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_get_admin_users() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_find_user_by_email(text) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.is_registered_member(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.log_account_deletion() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.get_deleted_account_history(integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_admin_audit_logs(integer,timestamptz) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.set_admin_permissions(uuid,text[]) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.remove_admin_user(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.prevent_account_type_change() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.validate_profile_registration() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.guard_model_approval_fields() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.enforce_portfolio_photo_limit() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.validate_model_photo_files() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.validate_model_avatar_files() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.grant_founding_premium_after_approval() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.enforce_chat_daily_limit() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.is_model_account(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.is_public_model(text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.has_active_premium(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.has_admin_permission(text) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_public_model_profile(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.get_premium_models() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.get_public_models() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.get_chat_partner(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_model_approval_queue() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.review_model_profile(uuid,text,text) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_private_model_contact(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.my_model_file_count() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.can_upload_model_file() FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.get_my_premium_status() TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_get_members(text,integer) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_grant_manual_premium(uuid,integer) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_revoke_manual_premium(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_get_model_contact_directory(text,integer) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.is_super_admin_mfa() TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_get_admin_users() TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_find_user_by_email(text) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.is_registered_member(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_deleted_account_history(integer) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_admin_audit_logs(integer,timestamptz) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.set_admin_permissions(uuid,text[]) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.remove_admin_user(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.is_public_model(text) TO anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.has_active_premium(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.has_admin_permission(text) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_public_model_profile(uuid) TO anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_premium_models() TO anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_public_models() TO anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_chat_partner(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_model_approval_queue() TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.review_model_profile(uuid,text,text) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_private_model_contact(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.my_model_file_count() TO authenticated;
-GRANT EXECUTE ON FUNCTION public.can_upload_model_file() TO authenticated;
-
-COMMENT ON TABLE public.premium_memberships IS 'Premium entitlements. Active status and ends_at determine current access; complimentary founding trials never auto-renew.';
-COMMENT ON TABLE public.messages IS 'Direct member messages. Regular members are limited to 10 sent messages per Asia/Kolkata calendar day; active Premium members are unlimited.';
-COMMENT ON TABLE public.admin_audit_logs IS 'Audit trail for privileged administration and access to private model contacts or chat history.';
- THEN
-    RAISE EXCEPTION 'INVALID_PRIVATE_CONTACT_NUMBER' USING ERRCODE = '22023';
-  END IF;
-  INSERT INTO public.model_private_contacts(model_id,contact_phone,whatsapp_number)
-  VALUES(auth.uid(),trim(_contact_phone),trim(_whatsapp_number))
-  ON CONFLICT (model_id) DO UPDATE
-    SET contact_phone=EXCLUDED.contact_phone,
-        whatsapp_number=EXCLUDED.whatsapp_number,
-        updated_at=now();
-END;
-$update_my_private_contact$;
-
-REVOKE ALL ON FUNCTION public.get_my_premium_status() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_my_private_contact() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.update_my_private_contact(text,text) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_get_members(text,integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_grant_manual_premium(uuid,integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_revoke_manual_premium(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_get_model_contact_directory(text,integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.is_super_admin_mfa() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_get_admin_users() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.admin_find_user_by_email(text) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.is_registered_member(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.log_account_deletion() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.get_deleted_account_history(integer) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_admin_audit_logs(integer,timestamptz) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.set_admin_permissions(uuid,text[]) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.remove_admin_user(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.prevent_account_type_change() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.validate_profile_registration() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.guard_model_approval_fields() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.enforce_portfolio_photo_limit() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.validate_model_photo_files() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.validate_model_avatar_files() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.grant_founding_premium_after_approval() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.enforce_chat_daily_limit() FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.is_model_account(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.is_public_model(text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.has_active_premium(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.has_admin_permission(text) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_public_model_profile(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.get_premium_models() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.get_public_models() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.get_chat_partner(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_model_approval_queue() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.review_model_profile(uuid,text,text) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.get_private_model_contact(uuid) FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.my_model_file_count() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.can_upload_model_file() FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.get_my_premium_status() TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_get_members(text,integer) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_grant_manual_premium(uuid,integer) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_revoke_manual_premium(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_get_model_contact_directory(text,integer) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.is_super_admin_mfa() TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_get_admin_users() TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.admin_find_user_by_email(text) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.is_registered_member(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_deleted_account_history(integer) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_admin_audit_logs(integer,timestamptz) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.set_admin_permissions(uuid,text[]) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.remove_admin_user(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.is_public_model(text) TO anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.has_active_premium(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.has_admin_permission(text) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_public_model_profile(uuid) TO anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_premium_models() TO anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_public_models() TO anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_chat_partner(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_model_approval_queue() TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.review_model_profile(uuid,text,text) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.get_private_model_contact(uuid) TO authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.my_model_file_count() TO authenticated;
-GRANT EXECUTE ON FUNCTION public.can_upload_model_file() TO authenticated;
-
 COMMENT ON TABLE public.premium_memberships IS 'Premium entitlements. Active status and ends_at determine current access; complimentary founding trials never auto-renew.';
 COMMENT ON TABLE public.messages IS 'Direct member messages. Regular members are limited to 10 sent messages per Asia/Kolkata calendar day; active Premium members are unlimited.';
 COMMENT ON TABLE public.admin_audit_logs IS 'Audit trail for privileged administration and access to private model contacts or chat history.';
