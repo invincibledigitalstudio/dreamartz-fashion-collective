@@ -863,7 +863,7 @@ BEGIN
   END IF;
   IF _limit < 1 OR _limit > 200 THEN RAISE EXCEPTION 'INVALID_PAGE_SIZE' USING ERRCODE = '22023'; END IF;
   INSERT INTO public.admin_audit_logs(admin_id,action,target_type,metadata)
-  VALUES(auth.uid(),'member_directory_viewed','profiles',jsonb_build_object('search',left(COALESCE(_search,''),100),'limit',_limit));
+  VALUES(auth.uid(),'member_directory_viewed','profiles',jsonb_build_object('search_used',NULLIF(trim(_search),'') IS NOT NULL,'limit',_limit));
   RETURN QUERY
   SELECT p.id,u.email,p.full_name,p.account_type::text,m.approval_status,
     COALESCE(latest.status='active' AND latest.starts_at<=now() AND latest.ends_at>now(),false),
@@ -977,7 +977,7 @@ BEGIN
   IF NULLIF(trim(_email),'') IS NULL OR char_length(_email)>254 THEN
     RAISE EXCEPTION 'INVALID_EMAIL' USING ERRCODE = '22023';
   END IF;
-  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,metadata) VALUES(auth.uid(),'admin_candidate_lookup','auth_user',jsonb_build_object('email',lower(trim(_email))));
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,metadata) VALUES(auth.uid(),'admin_candidate_lookup','auth_user',jsonb_build_object('email_lookup_hash',md5(lower(trim(_email)))));
   RETURN QUERY
   SELECT u.id,u.email,p.full_name,p.account_type::text,EXISTS(
     SELECT 1 FROM public.admin_users a WHERE a.user_id=u.id
