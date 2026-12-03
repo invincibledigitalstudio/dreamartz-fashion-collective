@@ -43,6 +43,20 @@ const internationalPhoneSchema = z
     )
   );
 
+const optionalMeasurement = (min: number, max: number, label: string) =>
+  z.string().trim().optional().default("").refine(
+    (value) => value === "" || (/^\\d{1,3}$/.test(value) && Number(value) >= min && Number(value) <= max),
+    `Enter a valid ${label} between ${min} and ${max} cm`
+  );
+
+const optionalYears = z.string().trim().optional().default("").refine(
+  (value) => value === "" || (/^\\d{1,2}$/.test(value) && Number(value) >= 0 && Number(value) <= 80),
+  "Enter a number of years between 0 and 80"
+);
+
+const optionalModelText = (max: number, label: string) =>
+  z.string().trim().max(max, `${label} is too long`).optional().default("");
+
 const baseProfileSchema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
 
@@ -114,8 +128,34 @@ export const signUpSchema = baseProfileSchema
   .extend({
     email: emailSchema,
     password: passwordSchema,
+    gender: z.enum(["female", "male", "non_binary", "other"]).optional(),
+    height_cm: optionalMeasurement(100, 230, "height"),
+    bust_cm: optionalMeasurement(40, 180, "bust"),
+    chest_cm: optionalMeasurement(40, 180, "chest"),
+    waist_cm: optionalMeasurement(35, 160, "waist"),
+    hips_cm: optionalMeasurement(50, 180, "hip"),
+    clothing_size: optionalModelText(30, "Clothing size"),
+    hair_colour: optionalModelText(50, "Hair colour"),
+    eye_colour: optionalModelText(50, "Eye colour"),
+    experience_years: optionalYears,
   })
-  .superRefine(validateModelPhoneDetails);
+  .superRefine((data, ctx) => {
+    validateModelPhoneDetails(data, ctx);
+    if (data.account_type === "model" && !data.gender) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["gender"],
+        message: "Select your gender",
+      });
+    }
+    if (data.account_type !== "model" && data.gender) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["gender"],
+        message: "Gender details are only collected for model accounts",
+      });
+    }
+  });
 
 export const signInSchema = z.object({
   email: emailSchema,
@@ -138,6 +178,16 @@ export type FieldErrors = {
   country?: string;
   contact_phone?: string;
   whatsapp_number?: string;
+  gender?: string;
+  height_cm?: string;
+  bust_cm?: string;
+  chest_cm?: string;
+  waist_cm?: string;
+  hips_cm?: string;
+  clothing_size?: string;
+  hair_colour?: string;
+  eye_colour?: string;
+  experience_years?: string;
   email?: string;
   password?: string;
   form?: string;
