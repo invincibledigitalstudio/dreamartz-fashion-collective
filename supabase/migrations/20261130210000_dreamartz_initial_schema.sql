@@ -324,7 +324,7 @@ RETURNS TABLE (
   categories text[], skills text[], avatar_path text, avatar_thumb_path text,
   instagram_url text, website_url text, is_premium boolean, created_at timestamptz
 )
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $public_models$
   SELECT m.id,p.full_name,p.city,p.country,m.bio,m.categories,m.skills,
     m.avatar_path,m.avatar_thumb_path,m.instagram_url,m.website_url,
     public.has_active_premium(m.id),m.created_at
@@ -334,7 +334,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
     AND m.approval_status='approved'
   ORDER BY m.created_at DESC
   LIMIT 24;
-$;
+$public_models$;
 
 CREATE POLICY "Models view own profile" ON public.model_profiles
   FOR SELECT TO authenticated USING (auth.uid() = id);
