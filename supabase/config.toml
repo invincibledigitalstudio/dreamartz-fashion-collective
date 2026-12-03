@@ -1,1 +1,4 @@
 project_id = "slpuvvtxdudfacqlnthy"
+
+[functions.register-member]
+verify_jwt = false
