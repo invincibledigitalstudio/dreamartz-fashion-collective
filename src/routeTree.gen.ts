@@ -27,6 +27,8 @@ import { Route as AuthenticatedCastingBriefRouteImport } from './routes/_authent
 import { Route as AuthenticatedModelProfileRouteImport } from './routes/_authenticated/model-profile'
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
+import { Route as AuthenticatedAdminToolsRouteImport } from './routes/_authenticated/admin-tools'
+import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as ModelsModelIdRouteImport } from './routes/models.$modelId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -120,6 +122,16 @@ const AuthenticatedInboxRoute = AuthenticatedInboxRouteImport.update({
   path: '/inbox',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminToolsRoute = AuthenticatedAdminToolsRouteImport.update({
+  id: '/admin-tools',
+  path: '/admin-tools',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const PremiumRoute = PremiumRouteImport.update({
+  id: '/premium',
+  path: '/premium',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ModelsModelIdRoute = ModelsModelIdRouteImport.update({
   id: '/models/$modelId',
   path: '/models/$modelId',
@@ -144,6 +156,8 @@ export interface FileRoutesByFullPath {
   '/model-profile': typeof AuthenticatedModelProfileRoute
   '/messages': typeof AuthenticatedMessagesRoute
   '/inbox': typeof AuthenticatedInboxRoute
+  '/admin-tools': typeof AuthenticatedAdminToolsRoute
+  '/premium': typeof PremiumRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRoutesByTo {
@@ -183,6 +197,8 @@ export interface FileRoutesById {
   '/_authenticated/model-profile': typeof AuthenticatedModelProfileRoute
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
+  '/_authenticated/admin-tools': typeof AuthenticatedAdminToolsRoute
+  '/premium': typeof PremiumRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRouteTypes {
@@ -205,6 +221,8 @@ export interface FileRouteTypes {
     | '/model-profile'
     | '/messages'
     | '/inbox'
+    | '/admin-tools'
+    | '/premium'
     | '/models/$modelId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -242,6 +260,8 @@ export interface FileRouteTypes {
     | '/_authenticated/model-profile'
     | '/_authenticated/messages'
     | '/_authenticated/inbox'
+    | '/_authenticated/admin-tools'
+    | '/premium'
     | '/models/$modelId'
   fileRoutesById: FileRoutesById
 }
@@ -258,6 +278,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
+  PremiumRoute: typeof PremiumRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -388,6 +409,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInboxRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin-tools': {
+      id: '/_authenticated/admin-tools'
+      path: '/admin-tools'
+      fullPath: '/admin-tools'
+      preLoaderRoute: typeof AuthenticatedAdminToolsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/premium': {
+      id: '/premium'
+      path: '/premium'
+      fullPath: '/premium'
+      preLoaderRoute: typeof PremiumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/models/$modelId': {
       id: '/models/$modelId'
       path: '/models/$modelId'
@@ -406,6 +441,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedModelProfileRoute: typeof AuthenticatedModelProfileRoute
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
+  AuthenticatedAdminToolsRoute: typeof AuthenticatedAdminToolsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -416,6 +452,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedModelProfileRoute: AuthenticatedModelProfileRoute,
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,
+  AuthenticatedAdminToolsRoute: AuthenticatedAdminToolsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -434,6 +471,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,
+  PremiumRoute: PremiumRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
