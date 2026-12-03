@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Globe, Instagram, MapPin, MessageCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Globe, Instagram, MapPin, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getPublicModelProfile, type PublicModelProfile } from "@/lib/model-profile.functions";
@@ -110,7 +110,14 @@ function ModelProfilePage() {
             )}
           </div>
           <div>
-            <p className="eyebrow animate-rise text-primary">Model</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="eyebrow animate-rise text-primary">Model</p>
+              {profile.is_premium ? (
+                <span className="inline-flex items-center gap-1 bg-ink px-2 py-1 text-[0.58rem] uppercase tracking-wider text-gold"><Crown className="size-3" /> Premium</span>
+              ) : profile.is_founding_member ? (
+                <span className="bg-ink px-2 py-1 text-[0.58rem] uppercase tracking-wider text-gold">Founding member</span>
+              ) : null}
+            </div>
             <h1 className="mt-5 animate-rise text-5xl leading-[1] md:text-7xl lg:text-8xl">{profile.full_name || "DREAMARTZ model"}</h1>
             {location && (
               <p className="mt-6 flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-muted-foreground">
