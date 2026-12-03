@@ -92,11 +92,11 @@ BEGIN
 
   IF registration.account_type = 'model' THEN
     INSERT INTO public.model_profiles(
-      id,gender,height_cm,bust_cm,chest_cm,waist_cm,hips_cm,
+      id,gender,height_cm,show_height,bust_cm,chest_cm,waist_cm,hips_cm,
       clothing_size,hair_colour,eye_colour,experience_years
     )
     VALUES(
-      NEW.id,registration.gender,registration.height_cm,registration.bust_cm,
+      NEW.id,registration.gender,registration.height_cm,false,registration.bust_cm,
       registration.chest_cm,registration.waist_cm,registration.hips_cm,
       registration.clothing_size,registration.hair_colour,registration.eye_colour,
       COALESCE(registration.experience_years,0)
