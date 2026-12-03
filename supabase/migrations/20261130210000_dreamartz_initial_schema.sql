@@ -86,8 +86,8 @@ CREATE TABLE public.registration_tokens (
   CONSTRAINT registration_city_length CHECK (city IS NULL OR char_length(city) <= 80),
   CONSTRAINT registration_state_length CHECK (state IS NULL OR char_length(state) <= 80),
   CONSTRAINT registration_country_length CHECK (char_length(country) BETWEEN 2 AND 80),
-  CONSTRAINT registration_model_contacts_required CHECK (
-    account_type <> 'model' OR (contact_phone IS NOT NULL AND whatsapp_number IS NOT NULL)
+  CONSTRAINT registration_private_contacts_required CHECK (
+    account_type NOT IN ('model','agency') OR (contact_phone IS NOT NULL AND whatsapp_number IS NOT NULL)
   ),
   CONSTRAINT registration_phone_format CHECK (
     contact_phone IS NULL OR contact_phone ~ '^(?:\+91[\s-]?)?[6-9][0-9]{9}$'
@@ -97,6 +97,7 @@ CREATE TABLE public.registration_tokens (
   )
 );
 
+-- Private phone and WhatsApp details for model and agency accounts; never public.
 CREATE TABLE public.model_private_contacts (
   model_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
   contact_phone text NOT NULL,
@@ -440,7 +441,7 @@ BEGIN
   INSERT INTO public.profiles(id,full_name,account_type,city,state,country)
   VALUES(NEW.id,registration.full_name,registration.account_type,registration.city,registration.state,registration.country);
 
-  IF registration.account_type = 'model' THEN
+  IF registration.account_type IN ('model','agency') THEN
     INSERT INTO public.model_private_contacts(model_id,contact_phone,whatsapp_number)
     VALUES(NEW.id,registration.contact_phone,registration.whatsapp_number);
   END IF;
@@ -654,7 +655,7 @@ BEGIN
     RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE = '42501';
   END IF;
   INSERT INTO public.admin_audit_logs(admin_id,action,target_type,target_id)
-  VALUES(auth.uid(),'private_model_contact_viewed','model_private_contacts',_model_id::text);
+  VALUES(auth.uid(),'private_member_contact_viewed','private_member_contacts',_model_id::text);
   RETURN QUERY SELECT c.model_id,c.contact_phone,c.whatsapp_number
     FROM public.model_private_contacts c WHERE c.model_id=_model_id;
 END;
@@ -933,7 +934,7 @@ $admin_revoke_manual_premium$;
 -- Contact lookup directory returns no private contact fields. Those are fetched
 -- separately only after an administrator explicitly opens a model's contact card.
 CREATE OR REPLACE FUNCTION public.admin_get_model_contact_directory(_search text DEFAULT NULL,_limit integer DEFAULT 100)
-RETURNS TABLE(model_id uuid,full_name text,city text,state text,country text,approval_status text,is_public boolean)
+RETURNS TABLE(model_id uuid,full_name text,account_type text,city text,state text,country text,approval_status text,is_public boolean)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $admin_contact_directory$
 BEGIN
   IF NOT public.has_admin_permission('view_private_contacts') THEN
@@ -941,12 +942,13 @@ BEGIN
   END IF;
   IF _limit < 1 OR _limit > 200 THEN RAISE EXCEPTION 'INVALID_PAGE_SIZE' USING ERRCODE = '22023'; END IF;
   RETURN QUERY
-  SELECT m.id,p.full_name,p.city,p.state,p.country,m.approval_status,m.is_public
-  FROM public.model_profiles m JOIN public.profiles p ON p.id=m.id
-  WHERE NULLIF(trim(_search),'') IS NULL
+  SELECT p.id,p.full_name,p.account_type::text,p.city,p.state,p.country,COALESCE(m.approval_status,'not_applicable'),COALESCE(m.is_public,false)
+  FROM public.profiles p LEFT JOIN public.model_profiles m ON m.id=p.id
+  WHERE p.account_type IN ('model','agency')
+    AND (NULLIF(trim(_search),'') IS NULL
     OR p.full_name ILIKE '%'||left(trim(_search),100)||'%'
     OR COALESCE(p.city,'') ILIKE '%'||left(trim(_search),100)||'%'
-    OR COALESCE(p.state,'') ILIKE '%'||left(trim(_search),100)||'%'
+    OR COALESCE(p.state,'') ILIKE '%'||left(trim(_search),100)||'%')
   ORDER BY p.full_name ASC LIMIT _limit;
 END;
 $admin_contact_directory$;
