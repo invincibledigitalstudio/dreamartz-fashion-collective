@@ -295,9 +295,9 @@ function AdminToolsPage() {
         <div className="mt-8">
           <h2 className="font-display text-3xl">Private model & agency contacts</h2>
           <p className="mt-2 text-sm text-muted-foreground">Contact details for model and agency accounts are hidden until you open a specific member record. Every reveal is recorded in the audit log.</p>
-          <input value={contactSearch} onChange={(event) => setContactSearch(event.target.value)} placeholder="Search model name, city or state" className="mt-6 h-12 w-full max-w-xl border border-border bg-background px-4 text-sm" />
-          {contactDirectory.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading model directory…</p>}
-          {contactDirectory.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Model directory could not be loaded. Check the private-contact permission and database migration.</p>}
+          <input value={contactSearch} onChange={(event) => setContactSearch(event.target.value)} placeholder="Search model or agency name, city or state" className="mt-6 h-12 w-full max-w-xl border border-border bg-background px-4 text-sm" />
+          {contactDirectory.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading model and agency directory…</p>}
+          {contactDirectory.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Member contact directory could not be loaded. Check the private-contact permission and database migration.</p>}
           <div className="mt-6 space-y-3">
             {contactDirectory.data?.map((model) => (
               <article key={model.model_id} className="border border-border bg-card p-5">
