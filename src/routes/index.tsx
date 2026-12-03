@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { CREATIVES, ROLES } from "@/lib/sample-data";
 import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
+import { PublicModelSection } from "@/components/site/PublicModelSection";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
 import runway from "@/assets/runway.jpg";
@@ -41,7 +42,8 @@ function Index() {
       <Marquee />
       <Roles />
       <DiscoverModels />
-      <NewJoinees />
+      <PublicModelSection section="premium" className="section-ivory" />
+      <PublicModelSection section="new" />
       <Castings />
       <FeaturedBrands />
       <CreativeProfessionals />
@@ -189,33 +191,6 @@ function DiscoverModels() {
         </div>
 
         <ModelsEmptyState tone="ivory" className="mt-16" />
-      </div>
-    </section>
-  );
-}
-
-function NewJoinees() {
-  return (
-    <section className="container-luxe py-24 md:py-32">
-      <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
-        <SectionHeading
-          eyebrow="New joinees"
-          title={
-            <>
-              Meet the <em className="text-primary">newest faces.</em>
-            </>
-          }
-          intro="Discover newly approved models as they join the DREAMARTZ community."
-        />
-        <Button asChild variant="ink" size="xl">
-          <Link to="/discover">Explore models</Link>
-        </Button>
-      </div>
-      <div className="mt-12 border-y border-border py-10">
-        <p className="font-display text-2xl md:text-3xl">New model profiles are coming soon.</p>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Newly approved models will appear here automatically. Only genuine member profiles approved by the DREAMARTZ team will be shown.
-        </p>
       </div>
     </section>
   );
