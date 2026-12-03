@@ -31,6 +31,7 @@ export const getPublicModelDirectory = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<PublicModelCard[]> => {
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     const serverUrl = process.env["SUPABASE_URL"];
+    const browserUrl = process.env["VITE_SUPABASE_URL"] ?? serverUrl;
     if (!key || !serverUrl) throw new Error("The DREAMARTZ database connection is not configured.");
 
     const db = createClient(serverUrl, key, {
@@ -64,7 +65,7 @@ export const getPublicModelDirectory = createServerFn({ method: "GET" })
         .createSignedUrls(paths, SIGNED_URL_SECONDS);
       if (signingError) throw new Error("We couldn't load model portfolio images right now.");
       for (const item of signed ?? []) {
-        if (item.path && item.signedUrl) signedUrls.set(item.path, item.signedUrl);
+        if (item.path && item.signedUrl) signedUrls.set(item.path, item.signedUrl.replace(serverUrl, browserUrl));
       }
     }
 
