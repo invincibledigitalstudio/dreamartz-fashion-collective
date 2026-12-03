@@ -62,12 +62,12 @@ const validateModelPhoneDetails = (
   data: z.infer<typeof baseProfileSchema>,
   ctx: z.RefinementCtx
 ) => {
-  if (data.account_type === "model") {
+  if (data.account_type === "model" || data.account_type === "agency") {
     if (!data.contact_phone) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["contact_phone"],
-        message: "Contact phone number is required",
+        message: "Contact phone number is required for models and agencies",
       });
     } else if (!indianMobileSchema.safeParse(data.contact_phone).success) {
       ctx.addIssue({
@@ -81,7 +81,7 @@ const validateModelPhoneDetails = (
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["whatsapp_number"],
-        message: "WhatsApp number is required",
+        message: "WhatsApp number is required for models and agencies",
       });
     } else if (!indianMobileSchema.safeParse(data.whatsapp_number).success) {
       ctx.addIssue({
