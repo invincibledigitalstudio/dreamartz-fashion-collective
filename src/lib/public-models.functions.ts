@@ -12,6 +12,7 @@ export type PublicModelCard = {
   skills: string[];
   avatar_url: string | null;
   is_premium: boolean;
+  is_founding_member: boolean;
   created_at: string | null;
 };
 
@@ -81,6 +82,7 @@ export const getPublicModelDirectory = createServerFn({ method: "GET" })
         skills: model.skills ?? [],
         avatar_url: avatarPath ? signedUrls.get(avatarPath) ?? null : null,
         is_premium: data.section === "premium" || model.is_premium === true,
+        is_founding_member: model.is_founding_member === true,
         created_at: model.created_at ?? null,
       };
     });
