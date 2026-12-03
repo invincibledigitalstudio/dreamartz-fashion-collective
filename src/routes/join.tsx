@@ -73,6 +73,7 @@ function JoinPage() {
     preselected ?? null
   );
   const [country, setCountry] = useState("India");
+  const [gender, setGender] = useState<"female" | "male" | "non_binary" | "other" | "">("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -92,6 +93,16 @@ function JoinPage() {
       country: form.get("country"),
       contact_phone: form.get("contact_phone") ?? "",
       whatsapp_number: form.get("whatsapp_number") ?? "",
+      gender: accountType === "model" ? gender : undefined,
+      height_cm: form.get("height_cm") ?? "",
+      bust_cm: form.get("bust_cm") ?? "",
+      chest_cm: form.get("chest_cm") ?? "",
+      waist_cm: form.get("waist_cm") ?? "",
+      hips_cm: form.get("hips_cm") ?? "",
+      clothing_size: form.get("clothing_size") ?? "",
+      hair_colour: form.get("hair_colour") ?? "",
+      eye_colour: form.get("eye_colour") ?? "",
+      experience_years: form.get("experience_years") ?? "",
       email: form.get("email"),
       password: form.get("password"),
     });
@@ -236,6 +247,86 @@ function JoinPage() {
                   autoComplete="name"
                   error={errors.full_name}
                 />
+
+                {accountType === "model" && (
+                  <div className="space-y-8 border border-border p-6">
+                    <div>
+                      <p className="eyebrow text-primary">Model details</p>
+                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                        Choose the form that best describes your modelling profile. Measurements and appearance details are optional and are not displayed publicly by default.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label htmlFor="gender" className="mb-2 block text-sm">Gender</label>
+                      <select
+                        id="gender"
+                        name="gender"
+                        value={gender}
+                        onChange={(event) => setGender(event.target.value as typeof gender)}
+                        required
+                        aria-invalid={!!errors.gender}
+                        className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                      >
+                        <option value="">Select your gender</option>
+                        <option value="female">Female</option>
+                        <option value="male">Male</option>
+                        <option value="non_binary">Non-binary</option>
+                        <option value="other">Other / Prefer to self-describe</option>
+                      </select>
+                      {errors.gender && <p className="mt-2 text-xs text-destructive">{errors.gender}</p>}
+                    </div>
+
+                    {gender && (
+                      <>
+                        <div className="grid gap-8 sm:grid-cols-2">
+                          <AuthField id="height_cm" name="height_cm" label="Height (cm) — optional" type="number" inputMode="numeric" placeholder="e.g. 175" error={errors.height_cm} />
+                          <AuthField id="experience_years" name="experience_years" label="Modelling experience (years) — optional" type="number" inputMode="numeric" placeholder="e.g. 2" error={errors.experience_years} />
+                        </div>
+
+                        {gender === "female" && (
+                          <div className="space-y-6">
+                            <p className="text-sm font-medium">Female model details <span className="text-muted-foreground">(all optional)</span></p>
+                            <div className="grid gap-6 sm:grid-cols-3">
+                              <AuthField id="bust_cm" name="bust_cm" label="Bust (cm)" type="number" inputMode="numeric" error={errors.bust_cm} />
+                              <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
+                              <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
+                            </div>
+                          </div>
+                        )}
+
+                        {gender === "male" && (
+                          <div className="space-y-6">
+                            <p className="text-sm font-medium">Male model details <span className="text-muted-foreground">(all optional)</span></p>
+                            <div className="grid gap-6 sm:grid-cols-3">
+                              <AuthField id="chest_cm" name="chest_cm" label="Chest (cm)" type="number" inputMode="numeric" error={errors.chest_cm} />
+                              <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
+                              <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
+                            </div>
+                          </div>
+                        )}
+
+                        {(gender === "non_binary" || gender === "other") && (
+                          <div className="space-y-6">
+                            <p className="text-sm font-medium">Additional model details <span className="text-muted-foreground">(all optional)</span></p>
+                            <div className="grid gap-6 sm:grid-cols-2">
+                              <AuthField id="bust_cm" name="bust_cm" label="Bust measurement (cm)" type="number" inputMode="numeric" error={errors.bust_cm} />
+                              <AuthField id="chest_cm" name="chest_cm" label="Chest measurement (cm)" type="number" inputMode="numeric" error={errors.chest_cm} />
+                              <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
+                              <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="grid gap-8 sm:grid-cols-3">
+                          <AuthField id="clothing_size" name="clothing_size" label="Clothing / dress size — optional" error={errors.clothing_size} />
+                          <AuthField id="hair_colour" name="hair_colour" label="Hair colour — optional" error={errors.hair_colour} />
+                          <AuthField id="eye_colour" name="eye_colour" label="Eye colour — optional" error={errors.eye_colour} />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
 
                 <div className="grid gap-8 sm:grid-cols-2">
                   <AuthField
