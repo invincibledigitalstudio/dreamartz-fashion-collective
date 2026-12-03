@@ -35,8 +35,8 @@ export const getPublicModelDirectory = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<PublicModelCard[]> => {
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     const serverUrl = process.env["SUPABASE_URL"];
-    const browserUrl = process.env["VITE_SUPABASE_URL"] ?? serverUrl;
     if (!key || !serverUrl) throw new Error("The DREAMARTZ database connection is not configured.");
+    const browserUrl = process.env["VITE_SUPABASE_URL"] ?? serverUrl;
 
     const db = createClient(serverUrl, key, {
       auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
