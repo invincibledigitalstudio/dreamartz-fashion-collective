@@ -60,7 +60,7 @@ function AdminToolsPage() {
   const permissions = useQuery({
     queryKey: ["admin-tools-permissions"],
     queryFn: async () => {
-      const keys = ["manage_members", "view_private_contacts", "review_chats", "view_audit_logs"] as const;
+      const keys = ["access_admin", "manage_members", "view_private_contacts", "review_chats", "view_audit_logs"] as const;
       const checks = await Promise.all(keys.map(async (permission) => {
         const { data, error } = await db.rpc("has_admin_permission", { _permission: permission });
         if (error) throw error;
@@ -230,7 +230,7 @@ function AdminToolsPage() {
     return <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44"><p className="text-sm text-muted-foreground">Checking administrator permissions…</p></section>;
   }
 
-  if (permissions.isError || !tabs.some((item) => item.allowed)) {
+  if (permissions.isError || permissions.data?.access_admin !== true || !tabs.some((item) => item.allowed)) {
     return <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44"><p className="eyebrow text-primary">Restricted area</p><h1 className="mt-5 text-5xl">Admin <em className="text-gold-gradient">tools.</em></h1><p role="alert" className="mt-6 border border-border p-5 text-sm text-muted-foreground">Your administrator account does not have permission to use these tools, or your MFA session needs to be refreshed.</p></section>;
   }
 
@@ -344,7 +344,7 @@ function AdminToolsPage() {
               <input type="email" required value={adminEmail} onChange={(event) => setAdminEmail(event.target.value)} placeholder="Exact confirmed account email" className="h-12 min-w-0 flex-1 border border-border bg-background px-4 text-sm" />
               <Button type="submit" variant="couture" disabled={findCandidate.isPending || adminUsers.isLoading || adminUsers.isError}>Find account</Button>
             </form>
-            {candidate && <div className="mt-6 border-t border-border pt-5"><p className="font-medium">{candidate.full_name || "DREAMARTZ account"}</p><p className="mt-1 text-xs text-muted-foreground">{candidate.email} · {candidate.account_type?.replace("_"," ") || "Account"}</p>{candidate.is_super_admin ? <p className="mt-4 text-sm text-primary">This is the protected Super Administrator account. Its permissions cannot be changed or revoked here.</p> : <><div className="mt-5 grid gap-3 sm:grid-cols-2">{ADMIN_PERMISSIONS.map(([key,label]) => <label key={key} className="flex items-start gap-3 text-sm"><input type="checkbox" checked={selectedPermissions.includes(key)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current,key] : current.filter((value) => value !== key))} className="mt-1" /><span>{label}</span></label>)}</div><div className="mt-5 flex flex-wrap gap-3"><Button variant="luxe" disabled={saveAdminPermissions.isPending || selectedPermissions.length===0 || candidate.is_super_admin} onClick={() => saveAdminPermissions.mutate()}>{candidate.is_admin ? "Save permissions" : "Grant administrator access"}</Button><Button variant="quiet" onClick={() => setCandidate(null)}>Cancel</Button></div></>}</div>}
+            {candidate && <div className="mt-6 border-t border-border pt-5"><p className="font-medium">{candidate.full_name || "DREAMARTZ account"}</p><p className="mt-1 text-xs text-muted-foreground">{candidate.email} · {candidate.account_type?.replace("_"," ") || "Account"}</p>{candidate.is_super_admin ? <p className="mt-4 text-sm text-primary">This is the protected Super Administrator account. Its permissions cannot be changed or revoked here.</p> : <><div className="mt-5 grid gap-3 sm:grid-cols-2">{ADMIN_PERMISSIONS.map(([key,label]) => <label key={key} className="flex items-start gap-3 text-sm"><input type="checkbox" checked={selectedPermissions.includes(key)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current,key] : current.filter((value) => value !== key))} className="mt-1" /><span>{label}</span></label>)}</div><div className="mt-5 flex flex-wrap gap-3"><Button variant="luxe" disabled={saveAdminPermissions.isPending || selectedPermissions.length===0 || !selectedPermissions.includes("access_admin") || candidate.is_super_admin} onClick={() => saveAdminPermissions.mutate()}>{candidate.is_admin ? "Save permissions" : "Grant administrator access"}</Button><Button variant="quiet" onClick={() => setCandidate(null)}>Cancel</Button></div></>}</div>}
           </div>
           <h3 className="mt-10 font-display text-2xl">Current administrators</h3>
           {adminUsers.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading administrators…</p>}
