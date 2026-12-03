@@ -850,6 +850,7 @@ RETURNS TABLE (
   email text,
   full_name text,
   account_type text,
+  model_approval_status text,
   premium_active boolean,
   premium_status text,
   premium_source text,
@@ -864,11 +865,12 @@ BEGIN
   INSERT INTO public.admin_audit_logs(admin_id,action,target_type,metadata)
   VALUES(auth.uid(),'member_directory_viewed','profiles',jsonb_build_object('search',left(COALESCE(_search,''),100),'limit',_limit));
   RETURN QUERY
-  SELECT p.id,u.email,p.full_name,p.account_type::text,
+  SELECT p.id,u.email,p.full_name,p.account_type::text,m.approval_status,
     COALESCE(latest.status='active' AND latest.starts_at<=now() AND latest.ends_at>now(),false),
     CASE WHEN latest.status='active' AND latest.ends_at<=now() THEN 'expired' ELSE latest.status END,latest.source,latest.ends_at
   FROM public.profiles p
   JOIN auth.users u ON u.id=p.id
+  LEFT JOIN public.model_profiles m ON m.id=p.id
   LEFT JOIN LATERAL (
     SELECT pm.status,pm.source,pm.starts_at,pm.ends_at
     FROM public.premium_memberships pm
@@ -892,7 +894,7 @@ BEGIN
   IF _months < 1 OR _months > 24 THEN RAISE EXCEPTION 'INVALID_PREMIUM_DURATION' USING ERRCODE = '22023'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.profiles p JOIN public.model_profiles m ON m.id=p.id
-    WHERE p.id=_user_id AND p.account_type='model'
+    WHERE p.id=_user_id AND p.account_type='model' AND m.approval_status='approved'
   ) THEN
     RAISE EXCEPTION 'MODEL_ACCOUNT_REQUIRED' USING ERRCODE = '22023';
   END IF;
