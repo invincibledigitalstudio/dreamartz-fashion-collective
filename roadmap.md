@@ -5,3 +5,4 @@
 - [x] Step 1: model photo storage, model profile editor, public model profile page
 - [ ] Automatic photo optimisation (WebP, thumbnails, metadata removal) for portfolio and profile photographs
 - [ ] Remove sample models (Anya Rao, Kabir Malhotra, Riya Menon, Kofi Mensha) from Discover and the rest of the site; show empty state with Model sign-up button
+- [ ] Model gender + optional measurements at registration (blocked: needs register-member/registration_tokens/country work from the security-registration-approval branch)
