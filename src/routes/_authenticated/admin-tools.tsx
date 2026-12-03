@@ -21,7 +21,7 @@ const ADMIN_PERMISSIONS = [
 
 type AdminTab = "members" | "contacts" | "chats" | "audit" | "admins";
 type Member = {
-  user_id: string; email: string; full_name: string; account_type: string | null;
+  user_id: string; email: string; full_name: string; account_type: string | null; model_approval_status: string | null;
   premium_active: boolean; premium_status: string | null; premium_source: string | null; premium_ends_at: string | null;
 };
 type ModelContactRow = {
@@ -274,14 +274,14 @@ function AdminToolsPage() {
                   <div className="mt-4 flex shrink-0 flex-wrap items-center gap-2 md:mt-0">
                     {member.premium_active && member.premium_source === "manual" ? (
                       <Button variant="couture" size="sm" disabled={revokePremium.isPending} onClick={() => revokePremium.mutate(member.user_id)}>Revoke manual Premium</Button>
-                    ) : !member.premium_active ? (
+                    ) : !member.premium_active && member.model_approval_status === "approved" ? (
                       <>
                         <select aria-label="Premium duration" value={premiumMonths} onChange={(event) => setPremiumMonths(event.target.value)} className="h-10 border border-border bg-background px-2 text-xs">
                           <option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option>
                         </select>
                         <Button variant="luxe" size="sm" disabled={grantPremium.isPending} onClick={() => grantPremium.mutate({ userId: member.user_id, months: Number(premiumMonths) })}>Grant Premium</Button>
                       </>
-                    ) : <span className="text-xs text-muted-foreground">Founding / paid membership managed separately</span>}
+                    ) : !member.premium_active ? <span className="text-xs text-muted-foreground">Premium can be granted after model approval</span> : <span className="text-xs text-muted-foreground">Founding / paid membership managed separately</span>}
                   </div>
                 )}
               </article>
