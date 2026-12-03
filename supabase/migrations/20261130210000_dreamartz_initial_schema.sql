@@ -806,6 +806,192 @@ CREATE POLICY "Members delete own media files" ON storage.objects
   FOR DELETE TO authenticated
   USING (bucket_id='model-photos' AND (storage.foldername(name))[1]=auth.uid()::text);
 
+
+-- Member-facing Premium status. A Founding Member badge is permanent even after the
+-- complimentary two-month Premium period expires; Premium itself is time-limited.
+CREATE OR REPLACE FUNCTION public.get_my_premium_status()
+RETURNS TABLE (
+  is_active boolean,
+  is_founding_member boolean,
+  membership_status text,
+  source text,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  auto_renew boolean
+)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $my_premium_status$
+  SELECT
+    COALESCE(latest.status = 'active' AND latest.starts_at <= now() AND latest.ends_at > now(), false),
+    EXISTS (
+      SELECT 1 FROM public.premium_memberships founding
+      WHERE founding.user_id = auth.uid() AND founding.source = 'founding_trial'
+    ),
+    latest.status,
+    latest.source,
+    latest.starts_at,
+    latest.ends_at,
+    COALESCE(latest.auto_renew, false)
+  FROM (SELECT auth.uid() AS user_id) current_user
+  LEFT JOIN LATERAL (
+    SELECT pm.status,pm.source,pm.starts_at,pm.ends_at,pm.auto_renew
+    FROM public.premium_memberships pm
+    WHERE pm.user_id = current_user.user_id
+    ORDER BY pm.created_at DESC
+    LIMIT 1
+  ) latest ON true
+  WHERE current_user.user_id IS NOT NULL;
+$my_premium_status$;
+
+-- Administrative member directory. Email is only returned to an administrator
+-- with manage_members permission; phone and WhatsApp fields are never included.
+CREATE OR REPLACE FUNCTION public.admin_get_members(_search text DEFAULT NULL,_limit integer DEFAULT 100)
+RETURNS TABLE (
+  user_id uuid,
+  email text,
+  full_name text,
+  account_type text,
+  premium_active boolean,
+  premium_status text,
+  premium_source text,
+  premium_ends_at timestamptz
+)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $admin_get_members$
+BEGIN
+  IF NOT public.has_admin_permission('manage_members') THEN
+    RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF _limit < 1 OR _limit > 200 THEN RAISE EXCEPTION 'INVALID_PAGE_SIZE' USING ERRCODE = '22023'; END IF;
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,metadata)
+  VALUES(auth.uid(),'member_directory_viewed','profiles',jsonb_build_object('search',left(COALESCE(_search,''),100),'limit',_limit));
+  RETURN QUERY
+  SELECT p.id,u.email,p.full_name,p.account_type::text,
+    COALESCE(latest.status='active' AND latest.starts_at<=now() AND latest.ends_at>now(),false),
+    latest.status,latest.source,latest.ends_at
+  FROM public.profiles p
+  JOIN auth.users u ON u.id=p.id
+  LEFT JOIN LATERAL (
+    SELECT pm.status,pm.source,pm.starts_at,pm.ends_at
+    FROM public.premium_memberships pm
+    WHERE pm.user_id=p.id
+    ORDER BY pm.created_at DESC LIMIT 1
+  ) latest ON true
+  WHERE NULLIF(trim(_search),'') IS NULL
+    OR p.full_name ILIKE '%'||left(trim(_search),100)||'%'
+    OR u.email ILIKE '%'||left(trim(_search),100)||'%'
+  ORDER BY p.full_name ASC
+  LIMIT _limit;
+END;
+$admin_get_members$;
+
+CREATE OR REPLACE FUNCTION public.admin_grant_manual_premium(_user_id uuid,_months integer DEFAULT 1)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $admin_grant_manual_premium$
+BEGIN
+  IF NOT public.has_admin_permission('manage_members') THEN
+    RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF _months < 1 OR _months > 24 THEN RAISE EXCEPTION 'INVALID_PREMIUM_DURATION' USING ERRCODE = '22023'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles p JOIN public.model_profiles m ON m.id=p.id
+    WHERE p.id=_user_id AND p.account_type='model'
+  ) THEN
+    RAISE EXCEPTION 'MODEL_ACCOUNT_REQUIRED' USING ERRCODE = '22023';
+  END IF;
+  IF public.has_active_premium(_user_id) THEN
+    RAISE EXCEPTION 'ACTIVE_PREMIUM_ALREADY_EXISTS' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.premium_memberships(user_id,status,source,starts_at,ends_at,auto_renew,created_by)
+  VALUES(_user_id,'active','manual',now(),now()+make_interval(months => _months),false,auth.uid());
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,target_id,metadata)
+  VALUES(auth.uid(),'manual_premium_granted','premium_membership',_user_id::text,jsonb_build_object('months',_months));
+END;
+$admin_grant_manual_premium$;
+
+CREATE OR REPLACE FUNCTION public.admin_revoke_manual_premium(_user_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $admin_revoke_manual_premium$
+DECLARE v_membership_id uuid;
+BEGIN
+  IF NOT public.has_admin_permission('manage_members') THEN
+    RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  SELECT pm.id INTO v_membership_id
+  FROM public.premium_memberships pm
+  WHERE pm.user_id=_user_id AND pm.source='manual' AND pm.status='active'
+    AND pm.starts_at<=now() AND pm.ends_at>now()
+  ORDER BY pm.created_at DESC LIMIT 1;
+  IF v_membership_id IS NULL THEN RAISE EXCEPTION 'ACTIVE_MANUAL_PREMIUM_NOT_FOUND' USING ERRCODE = 'P0002'; END IF;
+  UPDATE public.premium_memberships SET status='cancelled' WHERE id=v_membership_id;
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,target_id)
+  VALUES(auth.uid(),'manual_premium_revoked','premium_membership',_user_id::text);
+END;
+$admin_revoke_manual_premium$;
+
+-- Contact lookup directory returns no private contact fields. Those are fetched
+-- separately only after an administrator explicitly opens a model's contact card.
+CREATE OR REPLACE FUNCTION public.admin_get_model_contact_directory(_search text DEFAULT NULL,_limit integer DEFAULT 100)
+RETURNS TABLE(model_id uuid,full_name text,city text,state text,country text,approval_status text,is_public boolean)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $admin_contact_directory$
+BEGIN
+  IF NOT public.has_admin_permission('view_private_contacts') THEN
+    RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF _limit < 1 OR _limit > 200 THEN RAISE EXCEPTION 'INVALID_PAGE_SIZE' USING ERRCODE = '22023'; END IF;
+  RETURN QUERY
+  SELECT m.id,p.full_name,p.city,p.state,p.country,m.approval_status,m.is_public
+  FROM public.model_profiles m JOIN public.profiles p ON p.id=m.id
+  WHERE NULLIF(trim(_search),'') IS NULL
+    OR p.full_name ILIKE '%'||left(trim(_search),100)||'%'
+    OR COALESCE(p.city,'') ILIKE '%'||left(trim(_search),100)||'%'
+    OR COALESCE(p.state,'') ILIKE '%'||left(trim(_search),100)||'%'
+  ORDER BY p.full_name ASC LIMIT _limit;
+END;
+$admin_contact_directory$;
+
+-- MFA-gated Super Admin tools. The database, not the UI, enforces this restriction.
+CREATE OR REPLACE FUNCTION public.is_super_admin_mfa()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $is_super_admin_mfa$
+  SELECT COALESCE(auth.jwt()->>'aal','aal1')='aal2' AND EXISTS (
+    SELECT 1 FROM public.admin_users a WHERE a.user_id=auth.uid() AND a.is_super_admin
+  );
+$is_super_admin_mfa$;
+
+CREATE OR REPLACE FUNCTION public.admin_get_admin_users()
+RETURNS TABLE(user_id uuid,email text,permissions text[],is_super_admin boolean,created_at timestamptz)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $admin_get_admin_users$
+BEGIN
+  IF NOT public.is_super_admin_mfa() THEN RAISE EXCEPTION 'SUPER_ADMIN_REQUIRED' USING ERRCODE = '42501'; END IF;
+  RETURN QUERY
+  SELECT a.user_id,u.email,a.permissions,a.is_super_admin,a.created_at
+  FROM public.admin_users a JOIN auth.users u ON u.id=a.user_id
+  ORDER BY a.is_super_admin DESC,a.created_at ASC;
+END;
+$admin_get_admin_users$;
+
+CREATE OR REPLACE FUNCTION public.admin_find_user_by_email(_email text)
+RETURNS TABLE(user_id uuid,email text,full_name text,account_type text,is_admin boolean)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $admin_find_user_by_email$
+BEGIN
+  IF NOT public.is_super_admin_mfa() THEN RAISE EXCEPTION 'SUPER_ADMIN_REQUIRED' USING ERRCODE = '42501'; END IF;
+  IF NULLIF(trim(_email),'') IS NULL OR char_length(_email)>254 THEN
+    RAISE EXCEPTION 'INVALID_EMAIL' USING ERRCODE = '22023';
+  END IF;
+  RETURN QUERY
+  SELECT u.id,u.email,p.full_name,p.account_type::text,EXISTS(
+    SELECT 1 FROM public.admin_users a WHERE a.user_id=u.id
+  )
+  FROM auth.users u LEFT JOIN public.profiles p ON p.id=u.id
+  WHERE lower(u.email)=lower(trim(_email)) AND u.email_confirmed_at IS NOT NULL;
+END;
+$admin_find_user_by_email$;
+
+
+REVOKE ALL ON FUNCTION public.get_my_premium_status() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_get_members(text,integer) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_grant_manual_premium(uuid,integer) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_revoke_manual_premium(uuid) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_get_model_contact_directory(text,integer) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.is_super_admin_mfa() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_get_admin_users() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.admin_find_user_by_email(text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.is_registered_member(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.log_account_deletion() FROM PUBLIC,anon,authenticated;
@@ -836,6 +1022,14 @@ REVOKE ALL ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) FROM 
 REVOKE ALL ON FUNCTION public.get_private_model_contact(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.my_model_file_count() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.can_upload_model_file() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_premium_status() TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.admin_get_members(text,integer) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.admin_grant_manual_premium(uuid,integer) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.admin_revoke_manual_premium(uuid) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.admin_get_model_contact_directory(text,integer) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.is_super_admin_mfa() TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.admin_get_admin_users() TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.admin_find_user_by_email(text) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.is_model_account(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.is_registered_member(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_deleted_account_history(integer) TO authenticated,service_role;
