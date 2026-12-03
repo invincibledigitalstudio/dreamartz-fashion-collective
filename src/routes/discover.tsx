@@ -7,9 +7,9 @@ export const Route = createFileRoute("/discover")({
   head: () => ({
     meta: [
       { title: "Discover Talent — DREAMARTZ" },
-      { name: "description", content: "Search models, photographers, makeup artists and stylists by role, city and look." },
+      { name: "description", content: "Discover women, men and non-binary models, photographers, makeup artists and stylists by role, city and look." },
       { property: "og:title", content: "Discover Talent — DREAMARTZ" },
-      { property: "og:description", content: "Search fashion talent by role, city and look on DREAMARTZ." },
+      { property: "og:description", content: "Discover fashion talent of every gender by role, city and look on DREAMARTZ." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/discover")({
   component: DiscoverPage,
 });
 
-const FILTERS = ["All", "Models", "Photographers", "Makeup Artists", "Stylists", "Agencies"];
+const FILTERS = ["All", "Models", "Female Models", "Male Models", "Non-binary Models", "Photographers", "Makeup Artists", "Stylists", "Agencies"];
 
 function DiscoverPage() {
   return (
@@ -26,10 +26,10 @@ function DiscoverPage() {
         eyebrow="Discover"
         title={
           <>
-            Find the <em className="text-gold-gradient">face</em> of your story.
+            Find the <em className="text-gold-gradient">talent</em> for your story.
           </>
         }
-        intro="Search models and creative professionals across India. Full search and filters are coming soon."
+        intro="Discover female, male and non-binary models across runway, editorial, commercial, fitness, grooming and ethnic fashion, alongside creative professionals across India. Full search and filters are coming soon."
       />
       <section className="container-luxe py-16 md:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
