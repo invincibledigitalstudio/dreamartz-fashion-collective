@@ -78,11 +78,12 @@ function AdminDashboard() {
 
   const modules = [
     { title: "Model approvals", description: "Review submitted model profiles and make approval decisions.", icon: ClipboardCheck, href: "/admin-approvals", active: approvalPermission.data === true, tag: "Available" },
-    { title: "Members", description: "Review member accounts, roles and account activity.", icon: Users, active: false, tag: "In development" },
+    { title: "Members & Premium", description: "Search member accounts and manage eligible model Premium access.", icon: Users, href: "/admin-tools", active: true, tag: "Available" },
     { title: "Casting & projects", description: "Oversee casting calls, submissions and project activity.", icon: FolderKanban, active: false, tag: "In development" },
     { title: "Enquiries", description: "Manage account issues, complaints, suggestions and support requests.", icon: MessageSquareText, active: false, tag: "In development" },
     { title: "Reports & moderation", description: "Review reports and moderate comments and inappropriate content.", icon: Flag, active: false, tag: "In development" },
-    { title: "Admin & security", description: "Manage administrator permissions, MFA and audit history.", icon: ShieldCheck, active: false, tag: "Restricted setup" },
+    { title: "Private contacts, chat & audit", description: "Use permission-controlled contact lookup, chat review and audit history.", icon: ShieldCheck, href: "/admin-tools", active: true, tag: "Permission-controlled" },
+    { title: "Administrator permissions", description: "Super Admin only: add administrators, assign permissions and revoke access.", icon: Settings2, href: "/admin-tools", active: true, tag: "MFA required" },
   ];
 
   const pendingCount = approvals.data?.filter((item) => item.approval_status === "pending").length;
