@@ -25,6 +25,7 @@ import { Route as AuthenticatedAdminApprovalsRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCastingBriefRouteImport } from './routes/_authenticated/casting-brief'
 import { Route as AuthenticatedModelProfileRouteImport } from './routes/_authenticated/model-profile'
+import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as ModelsModelIdRouteImport } from './routes/models.$modelId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -108,6 +109,11 @@ const AuthenticatedModelProfileRoute =
     path: '/model-profile',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMessagesRoute = AuthenticatedMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ModelsModelIdRoute = ModelsModelIdRouteImport.update({
   id: '/models/$modelId',
   path: '/models/$modelId',
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AuthenticatedAccountRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
+  '/messages': typeof AuthenticatedMessagesRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRoutesByTo {
@@ -166,6 +173,7 @@ export interface FileRoutesById {
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/_authenticated/model-profile': typeof AuthenticatedModelProfileRoute
+  '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRouteTypes {
@@ -220,6 +228,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account'
     | '/_authenticated/casting-brief'
     | '/_authenticated/model-profile'
+    | '/_authenticated/messages'
     | '/models/$modelId'
   fileRoutesById: FileRoutesById
 }
@@ -352,6 +361,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedModelProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/messages': {
+      id: '/_authenticated/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof AuthenticatedMessagesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/models/$modelId': {
       id: '/models/$modelId'
       path: '/models/$modelId'
@@ -368,6 +384,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedCastingBriefRoute: typeof AuthenticatedCastingBriefRoute
   AuthenticatedModelProfileRoute: typeof AuthenticatedModelProfileRoute
+  AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -376,6 +393,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedCastingBriefRoute: AuthenticatedCastingBriefRoute,
   AuthenticatedModelProfileRoute: AuthenticatedModelProfileRoute,
+  AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
