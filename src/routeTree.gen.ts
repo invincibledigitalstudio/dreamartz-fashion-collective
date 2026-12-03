@@ -175,6 +175,8 @@ export interface FileRoutesByTo {
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
   '/messages': typeof AuthenticatedMessagesRoute
+  '/admin-tools': typeof AuthenticatedAdminToolsRoute
+  '/premium': typeof PremiumRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRoutesById {
@@ -240,6 +242,8 @@ export interface FileRouteTypes {
     | '/casting-brief'
     | '/model-profile'
     | '/messages'
+    | '/admin-tools'
+    | '/premium'
     | '/models/$modelId'
   id:
     | '__root__'
