@@ -26,6 +26,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedCastingBriefRouteImport } from './routes/_authenticated/casting-brief'
 import { Route as AuthenticatedModelProfileRouteImport } from './routes/_authenticated/model-profile'
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
+import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as ModelsModelIdRouteImport } from './routes/models.$modelId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -114,6 +115,11 @@ const AuthenticatedMessagesRoute = AuthenticatedMessagesRouteImport.update({
   path: '/messages',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedInboxRoute = AuthenticatedInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ModelsModelIdRoute = ModelsModelIdRouteImport.update({
   id: '/models/$modelId',
   path: '/models/$modelId',
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
   '/messages': typeof AuthenticatedMessagesRoute
+  '/inbox': typeof AuthenticatedInboxRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRoutesByTo {
@@ -175,6 +182,7 @@ export interface FileRoutesById {
   '/_authenticated/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/_authenticated/model-profile': typeof AuthenticatedModelProfileRoute
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
+  '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRouteTypes {
@@ -196,6 +204,7 @@ export interface FileRouteTypes {
     | '/casting-brief'
     | '/model-profile'
     | '/messages'
+    | '/inbox'
     | '/models/$modelId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/_authenticated/casting-brief'
     | '/_authenticated/model-profile'
     | '/_authenticated/messages'
+    | '/_authenticated/inbox'
     | '/models/$modelId'
   fileRoutesById: FileRoutesById
 }
@@ -371,6 +381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMessagesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/inbox': {
+      id: '/_authenticated/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AuthenticatedInboxRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/models/$modelId': {
       id: '/models/$modelId'
       path: '/models/$modelId'
@@ -388,6 +405,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCastingBriefRoute: typeof AuthenticatedCastingBriefRoute
   AuthenticatedModelProfileRoute: typeof AuthenticatedModelProfileRoute
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
+  AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -397,6 +415,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCastingBriefRoute: AuthenticatedCastingBriefRoute,
   AuthenticatedModelProfileRoute: AuthenticatedModelProfileRoute,
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
+  AuthenticatedInboxRoute: AuthenticatedInboxRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
