@@ -5,7 +5,7 @@ The external Supabase project is the database source of truth for DREAMARTZ. New
 ## Current bootstrap
 
 - `20261130210000_dreamartz_initial_schema.sql` creates the initial application schema for a fresh, empty public schema.
-- It includes secure registration tokens, private model contact storage, approval workflow, administrator permissions, audit logging, Premium memberships, founding trials, portfolio entitlements, and server-enforced chat limits.
+- It includes secure registration tokens, private model and agency contact storage, approval workflow, administrator permissions, audit logging, Premium memberships, founding trials, portfolio entitlements, and server-enforced chat limits.
 - Regular models receive 7 portfolio photos; active Premium models receive 20.
 - The storage file cap is 16 files for Regular members and 42 for Premium members (original + thumbnail for each portfolio image, plus avatar + avatar thumbnail).
 - The first 20 models approved through the review function receive a 2-month complimentary founding trial. It does not auto-renew.
@@ -29,7 +29,7 @@ The authenticated `/admin-tools` page provides permission-scoped sections for:
 - Administrator audit events and retained account-deletion history.
 - Super Admin-only administrator lookup, permission assignment and access revocation. Super Admin tools require AAL2/TOTP and cannot modify or remove the Super Admin account.
 
-The model account page displays current Premium status, expiry and permanent Founding Member recognition. The public `/premium` page explains the membership benefits. Premium checkout/payment processing is not implemented; the current admin grant is a non-renewing courtesy grant, not a payment transaction.
+Model and agency account pages allow owners to update their private phone and WhatsApp numbers. The model account page displays current Premium status, expiry and permanent Founding Member recognition. The public `/premium` page explains the membership benefits. Premium checkout/payment processing is not implemented; the current admin grant is a non-renewing courtesy grant, not a payment transaction.
 
 ## Important deployment boundary
 
