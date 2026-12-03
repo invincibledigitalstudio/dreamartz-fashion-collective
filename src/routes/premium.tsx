@@ -20,7 +20,7 @@ function PremiumPage() {
         <p className="eyebrow text-primary">For models on DREAMARTZ</p>
         <div className="mt-7 max-w-4xl">
           <h1 className="text-5xl leading-[1.02] md:text-8xl">More room to <em className="text-gold-gradient">be seen.</em></h1>
-          <p className="mt-7 max-w-2xl text-base leading-relaxed text-muted-foreground">DREAMARTZ Premium is designed to help models present a richer portfolio, connect without daily chat limits and receive greater visibility across the platform.</p>
+          <p className="mt-7 max-w-2xl text-base leading-relaxed text-muted-foreground">DREAMARTZ Premium is open to approved models of every gender. It helps members present a richer portfolio, connect without daily chat limits and receive greater visibility across the platform.</p>
         </div>
         <div className="mt-12 grid gap-px border border-border bg-border md:grid-cols-2">
           <article className="bg-card p-7 md:p-10">
@@ -41,7 +41,7 @@ function PremiumPage() {
           <article className="bg-card p-7 md:p-10">
             <Sparkles className="size-6 text-primary" strokeWidth={1.3} />
             <h2 className="mt-6 font-display text-3xl">Founding recognition</h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">The first 20 models approved through the DREAMARTZ review process receive a complimentary two-month Premium trial and permanent Founding Member recognition.</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">The first 20 eligible models approved through the DREAMARTZ review process — regardless of gender — receive a complimentary two-month Premium trial and permanent Founding Member recognition.</p>
           </article>
         </div>
         <div className="mt-12 max-w-3xl border border-primary/40 bg-card p-6 md:p-8">
