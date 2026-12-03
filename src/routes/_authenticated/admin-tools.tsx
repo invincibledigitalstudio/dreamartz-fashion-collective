@@ -25,7 +25,7 @@ type Member = {
   premium_active: boolean; premium_status: string | null; premium_source: string | null; premium_ends_at: string | null;
 };
 type ModelContactRow = {
-  model_id: string; full_name: string; city: string | null; state: string | null;
+  model_id: string; full_name: string; account_type: string; city: string | null; state: string | null;
   country: string; approval_status: string; is_public: boolean;
 };
 type PrivateContact = { model_id: string; contact_phone: string | null; whatsapp_number: string | null };
@@ -293,8 +293,8 @@ function AdminToolsPage() {
 
       {tab === "contacts" && activeTabAllowed && (
         <div className="mt-8">
-          <h2 className="font-display text-3xl">Private model contacts</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Contact details are hidden until you open a specific model record. Every reveal is recorded in the audit log.</p>
+          <h2 className="font-display text-3xl">Private model & agency contacts</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Contact details for model and agency accounts are hidden until you open a specific member record. Every reveal is recorded in the audit log.</p>
           <input value={contactSearch} onChange={(event) => setContactSearch(event.target.value)} placeholder="Search model name, city or state" className="mt-6 h-12 w-full max-w-xl border border-border bg-background px-4 text-sm" />
           {contactDirectory.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading model directory…</p>}
           {contactDirectory.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Model directory could not be loaded. Check the private-contact permission and database migration.</p>}
@@ -302,7 +302,7 @@ function AdminToolsPage() {
             {contactDirectory.data?.map((model) => (
               <article key={model.model_id} className="border border-border bg-card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div><h3 className="font-display text-xl">{model.full_name}</h3><p className="mt-1 text-xs text-muted-foreground">{[model.city,model.state,model.country].filter(Boolean).join(", ")}</p><p className="mt-2 text-[0.65rem] uppercase tracking-wider text-muted-foreground">{model.approval_status.replace("_"," ")} · {model.is_public ? "Public profile" : "Private profile"}</p></div>
+                  <div><h3 className="font-display text-xl">{model.full_name}</h3><p className="mt-1 text-xs text-muted-foreground">{model.account_type.replace("_"," ")} · {[model.city,model.state,model.country].filter(Boolean).join(", ")}</p><p className="mt-2 text-[0.65rem] uppercase tracking-wider text-muted-foreground">{model.account_type === "model" ? `${model.approval_status.replace("_"," ")} · ${model.is_public ? "Public profile" : "Private profile"}` : "Agency account"}</p></div>
                   <Button variant="couture" size="sm" disabled={contactDetails.isFetching} onClick={() => setSelectedModel(model.model_id)}>Reveal private contacts</Button>
                 </div>
                 {selectedModel === model.model_id && (
