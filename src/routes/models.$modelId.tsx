@@ -12,7 +12,8 @@ const publicModelQuery = (modelId: string) =>
   queryOptions({
     queryKey: ["public-model", modelId],
     queryFn: () => getPublicModelProfile({ data: { modelId } }),
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 
 export const Route = createFileRoute("/models/$modelId")({
