@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Menu, ShieldCheck } from "lucide-react";
+import { Menu, MessageCircle, ShieldCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -63,6 +63,7 @@ export function SiteHeader() {
         <div className={cn("hidden items-center gap-4 transition-opacity md:flex", !ready && "opacity-0")}>
           {session ? (
             <>
+              <Button asChild variant="quiet" size="sm"><Link to="/inbox"><MessageCircle className="mr-2 size-4" />Messages</Link></Button>
               {adminAccess.data === true && <Button asChild variant="quiet" size="sm"><Link to="/admin"><ShieldCheck className="mr-2 size-4" />Admin</Link></Button>}
               <Button variant="quiet" size="sm" onClick={() => void signOut()}>
                 Sign out
@@ -105,6 +106,11 @@ export function SiteHeader() {
               <div className="mt-auto flex flex-col gap-3">
                 {session ? (
                   <>
+                    <SheetClose asChild>
+                      <Button asChild variant="couture" size="xl">
+                        <Link to="/inbox"><MessageCircle className="mr-2 size-4" />Messages</Link>
+                      </Button>
+                    </SheetClose>
                     {adminAccess.data === true && (
                       <SheetClose asChild>
                         <Button asChild variant="couture" size="xl">
