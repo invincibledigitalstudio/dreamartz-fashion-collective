@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Globe, Instagram, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe, Instagram, MapPin, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getPublicModelProfile, type PublicModelProfile } from "@/lib/model-profile.functions";
 import { genderLabel, isWebLink } from "@/lib/model-profile";
+import { useAuth } from "@/hooks/use-auth";
 
 const publicModelQuery = (modelId: string) =>
   queryOptions({
@@ -72,6 +73,7 @@ function ProfileError() {
 function ModelProfilePage() {
   const { modelId } = Route.useParams();
   const { data: profile } = useSuspenseQuery(publicModelQuery(modelId));
+  const { session, ready } = useAuth();
   if (!profile) return <ProfileUnavailable />;
 
   const location = [profile.city, profile.country].filter(Boolean).join(", ");
@@ -114,6 +116,21 @@ function ModelProfilePage() {
               <p className="mt-6 flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-muted-foreground">
                 <MapPin className="size-4 text-primary" strokeWidth={1.25} /> {location}
               </p>
+            )}
+            {ready && session?.user.id !== modelId && (
+              <div className="mt-8">
+                <Button asChild variant="luxe" size="xl">
+                  {session ? (
+                    <Link to="/messages" search={{ with: modelId }}>
+                      <MessageCircle className="mr-2 size-4" /> Chat with {profile.full_name.split(/\s+/)[0]}
+                    </Link>
+                  ) : (
+                    <Link to="/login" search={{ redirect: `/models/${modelId}` }}>
+                      <MessageCircle className="mr-2 size-4" /> Sign in to connect
+                    </Link>
+                  )}
+                </Button>
+              </div>
             )}
             {facts.length > 0 && (
               <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-border pt-8 sm:grid-cols-4">
