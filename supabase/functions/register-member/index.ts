@@ -29,9 +29,10 @@ function cleanString(value: unknown, max: number): string | null {
   return result.length > 0 && result.length <= max ? result : null;
 }
 
-function validIndianMobile(value: unknown): value is string {
-  return typeof value === "string" &&
-    /^(?:\+91[\s-]?)?[6-9]\d{9}$/.test(value.trim());
+function normalizeInternationalPhone(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().replace(/[\\s().-]/g, "");
+  return /^\\+[1-9]\\d{7,14}$/.test(normalized) ? normalized : null;
 }
 
 Deno.serve(async (request: Request) => {
@@ -62,12 +63,8 @@ Deno.serve(async (request: Request) => {
   const city = cleanString(payload.city, 80);
   const state = cleanString(payload.state, 80);
   const country = cleanString(payload.country, 80);
-  const contactPhone = typeof payload.contact_phone === "string"
-    ? payload.contact_phone.trim()
-    : "";
-  const whatsappNumber = typeof payload.whatsapp_number === "string"
-    ? payload.whatsapp_number.trim()
-    : "";
+  const contactPhone = normalizeInternationalPhone(payload.contact_phone) ?? "";
+  const whatsappNumber = normalizeInternationalPhone(payload.whatsapp_number) ?? "";
 
   if (
     !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -83,9 +80,9 @@ Deno.serve(async (request: Request) => {
 
   if (
     (accountType === "model" || accountType === "agency") &&
-    (!validIndianMobile(contactPhone) || !validIndianMobile(whatsappNumber))
+    (!contactPhone || !whatsappNumber)
   ) {
-    return json(400, { error: "Valid contact and WhatsApp numbers are required for model and agency accounts." });
+    return json(400, { error: "Enter both phone numbers in international format, including + and the country calling code." });
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
