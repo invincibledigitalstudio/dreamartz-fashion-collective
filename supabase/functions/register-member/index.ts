@@ -31,8 +31,8 @@ function cleanString(value: unknown, max: number): string | null {
 
 function normalizeInternationalPhone(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const normalized = value.trim().replace(/[\\s().-]/g, "");
-  return /^\\+[1-9]\\d{7,14}$/.test(normalized) ? normalized : null;
+  const normalized = value.trim().replace(/[\s().-]/g, "");
+  return /^\+[1-9]\d{7,14}$/.test(normalized) ? normalized : null;
 }
 
 Deno.serve(async (request: Request) => {
