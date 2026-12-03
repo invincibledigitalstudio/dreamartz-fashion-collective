@@ -29,17 +29,17 @@ export function PublicModelSection({
     <section className={cn("py-20 md:py-28", className)}>
       <div className="container-luxe">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <div>
+          <div>
           <p className="eyebrow text-primary">{premium ? "Featured talent" : "Fresh faces"}</p>
           <h2 className="mt-4 text-4xl leading-tight md:text-6xl">
             {premium ? <>Premium <em className="text-gold-gradient">models.</em></> : <>Meet the <em className="text-primary">newest faces.</em></>}
           </h2>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">{intro}</p>
         </div>
-        <Link to="/discover" className="eyebrow inline-flex items-center gap-2 text-primary hover:underline">
-          Discover all models <ArrowUpRight className="size-4" />
-        </Link>
-      </div>
+          <Link to="/discover" className="eyebrow inline-flex items-center gap-2 text-primary hover:underline">
+            Discover all models <ArrowUpRight className="size-4" />
+          </Link>
+        </div>
 
         {isPending ? (
         <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
