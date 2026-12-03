@@ -32,13 +32,10 @@ export const passwordSchema = z
   .regex(/[A-Za-z]/, "Include at least one letter")
   .regex(/[0-9]/, "Include at least one number");
 
-const indianMobileSchema = z
+const internationalPhoneSchema = z
   .string()
   .trim()
-  .regex(
-    /^(?:\+91[\s-]?)?[6-9]\d{9}$/,
-    "Enter a valid 10-digit Indian mobile number"
-  );
+  .regex(/^\+[1-9]\d{7,14}$/, "Enter the full international number, including + and country calling code (for example, +919876543210)");
 
 const baseProfileSchema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
@@ -49,7 +46,7 @@ const baseProfileSchema = z.object({
 
   city: z.string().trim().min(2, "Enter your city").max(80, "City is too long"),
 
-  state: z.string().trim().min(2, "Select your Indian state").max(80, "State is too long"),
+  state: z.string().trim().min(2, "Enter your state, province or region").max(80, "State is too long"),
 
   country: z.string().trim().min(2, "Enter your country").max(80, "Country is too long"),
 
@@ -69,11 +66,11 @@ const validateModelPhoneDetails = (
         path: ["contact_phone"],
         message: "Contact phone number is required for models and agencies",
       });
-    } else if (!indianMobileSchema.safeParse(data.contact_phone).success) {
+    } else if (!internationalPhoneSchema.safeParse(data.contact_phone).success) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["contact_phone"],
-        message: "Enter a valid 10-digit Indian mobile number",
+        message: "Enter a valid international number with + and country calling code",
       });
     }
 
@@ -83,11 +80,11 @@ const validateModelPhoneDetails = (
         path: ["whatsapp_number"],
         message: "WhatsApp number is required for models and agencies",
       });
-    } else if (!indianMobileSchema.safeParse(data.whatsapp_number).success) {
+    } else if (!internationalPhoneSchema.safeParse(data.whatsapp_number).success) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["whatsapp_number"],
-        message: "Enter a valid 10-digit Indian mobile number",
+        message: "Enter a valid international number with + and country calling code",
       });
     }
   }
