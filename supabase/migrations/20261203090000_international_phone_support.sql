@@ -6,18 +6,18 @@ ALTER TABLE public.registration_tokens
   DROP CONSTRAINT IF EXISTS registration_whatsapp_format;
 ALTER TABLE public.registration_tokens
   ADD CONSTRAINT registration_phone_format CHECK (
-    contact_phone IS NULL OR contact_phone ~ '^\\+[1-9][0-9]{7,14}$' OR contact_phone ~ '^[6-9][0-9]{9}$'
+    contact_phone IS NULL OR contact_phone ~ '^\+[1-9][0-9]{7,14}$' OR contact_phone ~ '^[6-9][0-9]{9}$'
   ),
   ADD CONSTRAINT registration_whatsapp_format CHECK (
-    whatsapp_number IS NULL OR whatsapp_number ~ '^\\+[1-9][0-9]{7,14}$' OR whatsapp_number ~ '^[6-9][0-9]{9}$'
+    whatsapp_number IS NULL OR whatsapp_number ~ '^\+[1-9][0-9]{7,14}$' OR whatsapp_number ~ '^[6-9][0-9]{9}$'
   );
 
 ALTER TABLE public.model_private_contacts
   DROP CONSTRAINT IF EXISTS model_contact_phone_format,
   DROP CONSTRAINT IF EXISTS model_whatsapp_number_format;
 ALTER TABLE public.model_private_contacts
-  ADD CONSTRAINT model_contact_phone_format CHECK (contact_phone ~ '^\\+[1-9][0-9]{7,14}$' OR contact_phone ~ '^[6-9][0-9]{9}$'),
-  ADD CONSTRAINT model_whatsapp_number_format CHECK (whatsapp_number ~ '^\\+[1-9][0-9]{7,14}$' OR whatsapp_number ~ '^[6-9][0-9]{9}$');
+  ADD CONSTRAINT model_contact_phone_format CHECK (contact_phone ~ '^\+[1-9][0-9]{7,14}$' OR contact_phone ~ '^[6-9][0-9]{9}$'),
+  ADD CONSTRAINT model_whatsapp_number_format CHECK (whatsapp_number ~ '^\+[1-9][0-9]{7,14}$' OR whatsapp_number ~ '^[6-9][0-9]{9}$');
 
 CREATE OR REPLACE FUNCTION public.update_my_private_contact(_contact_phone text,_whatsapp_number text)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $update_my_private_contact$
@@ -30,7 +30,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'PRIVATE_CONTACT_ACCOUNT_REQUIRED' USING ERRCODE = '42501';
   END IF;
-  IF phone_value !~ '^\\+[1-9][0-9]{7,14}$' OR whatsapp_value !~ '^\\+[1-9][0-9]{7,14}$' THEN
+  IF phone_value !~ '^\+[1-9][0-9]{7,14}$' OR whatsapp_value !~ '^\+[1-9][0-9]{7,14}$' THEN
     RAISE EXCEPTION 'INVALID_PRIVATE_CONTACT_NUMBER' USING ERRCODE = '22023';
   END IF;
   INSERT INTO public.model_private_contacts(model_id,contact_phone,whatsapp_number)
