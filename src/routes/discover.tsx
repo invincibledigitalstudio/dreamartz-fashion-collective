@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
-import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
+import { PublicModelSection } from "@/components/site/PublicModelSection";
 
 export const Route = createFileRoute("/discover")({
   head: () => ({
@@ -55,8 +55,8 @@ function DiscoverPage() {
           </div>
         </div>
 
-        {/* No approved public model profiles are listed yet */}
-        <ModelsEmptyState className="mt-14" />
+        <PublicModelSection section="premium" className="mt-14" />
+        <PublicModelSection section="new" className="mt-20" />
 
 
       </section>
