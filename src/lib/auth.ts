@@ -45,12 +45,12 @@ const internationalPhoneSchema = z
 
 const optionalMeasurement = (min: number, max: number, label: string) =>
   z.string().trim().optional().default("").refine(
-    (value) => value === "" || (/^\\d{1,3}$/.test(value) && Number(value) >= min && Number(value) <= max),
+    (value) => value === "" || (/^\d{1,3}$/.test(value) && Number(value) >= min && Number(value) <= max),
     `Enter a valid ${label} between ${min} and ${max} cm`
   );
 
 const optionalYears = z.string().trim().optional().default("").refine(
-  (value) => value === "" || (/^\\d{1,2}$/.test(value) && Number(value) >= 0 && Number(value) <= 80),
+  (value) => value === "" || (/^\d{1,2}$/.test(value) && Number(value) >= 0 && Number(value) <= 80),
   "Enter a number of years between 0 and 80"
 );
 
