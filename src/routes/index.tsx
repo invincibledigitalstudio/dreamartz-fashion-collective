@@ -3,7 +3,7 @@ import { ArrowUpRight, BadgeCheck, Flag, ShieldCheck, Sparkles } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { CREATIVES, ROLES } from "@/lib/sample-data";
-import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
+import { Discover facesEmptyState } from "@/components/site/ModelsEmptyState";
 import { PublicModelSection } from "@/components/site/PublicModelSection";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
@@ -19,12 +19,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "A premium fashion and talent discovery platform connecting models, brands, agencies, photographers, makeup artists and stylists — starting in India.",
+          "An inclusive fashion and talent discovery platform for women, men and non-binary talent, brands, agencies and creative professionals — starting in India.",
       },
       { property: "og:title", content: "DREAMARTZ — Where Talent Meets Opportunity" },
       {
         property: "og:description",
-        content: "Connecting models, brands, agencies and fashion creatives. Starting in India, built for the world.",
+        content: "Connecting models of every gender, brands, agencies and fashion creatives. Starting in India, built for the world.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -76,8 +76,7 @@ function Hero() {
           meets <em className="text-gold-gradient">opportunity.</em>
         </h1>
         <p className="mt-8 max-w-xl animate-rise text-base leading-relaxed text-foreground/75 md:text-lg">
-          DREAMARTZ connects models, brands, agencies and creative professionals — photographers, makeup artists
-          and stylists — on one elegant platform built to get you seen, cast and booked.
+          DREAMARTZ brings women, men and non-binary models together with brands, agencies and creative professionals — photographers, makeup artists and stylists — on one platform built to get every talent seen, cast and booked.
         </p>
         <div className="mt-10 flex animate-rise flex-col gap-3 sm:flex-row">
           <Button asChild variant="luxe" size="xl">
@@ -183,10 +182,10 @@ function DiscoverModels() {
                 Faces the world <em>will know.</em>
               </>
             }
-            intro="Browse model portfolios by look, city and experience — from first-timers to runway regulars."
+            intro="Discover women’s, men’s and non-binary model portfolios across fashion, runway, commercial, fitness, grooming, editorial and ethnic-wear opportunities."
           />
           <Button asChild variant="ink" size="xl">
-            <Link to="/discover">Discover all models</Link>
+            <Link to="/discover">Discover all talent</Link>
           </Button>
         </div>
 
@@ -338,7 +337,7 @@ function HowItWorks() {
         }
       />
       <p className="mx-auto mt-6 max-w-xl text-center text-muted-foreground">
-        One simple journey for talent, brands, agencies and creative professionals.
+        One simple journey for talent of every gender, brands, agencies and creative professionals.
       </p>
       <div className="mt-20 grid gap-12 sm:grid-cols-2 md:gap-8 lg:grid-cols-4">
         {STEPS.map((s, i) => (
@@ -415,7 +414,7 @@ function FinalCta() {
     <section className="grid md:grid-cols-2">
       <CtaPanel
         eyebrow="For talent"
-        title="Be seen by the brands that matter."
+        title="For models of every gender — be seen by the brands that matter."
         cta="Join as talent"
         className="bg-background"
       />
