@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Globe, Instagram, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Globe, Instagram, MapPin, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getPublicModelProfile, type PublicModelProfile } from "@/lib/model-profile.functions";
 import { genderLabel, isWebLink } from "@/lib/model-profile";
+import { useAuth } from "@/hooks/use-auth";
 
 const publicModelQuery = (modelId: string) =>
   queryOptions({
     queryKey: ["public-model", modelId],
     queryFn: () => getPublicModelProfile({ data: { modelId } }),
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 
 export const Route = createFileRoute("/models/$modelId")({
@@ -72,6 +74,7 @@ function ProfileError() {
 function ModelProfilePage() {
   const { modelId } = Route.useParams();
   const { data: profile } = useSuspenseQuery(publicModelQuery(modelId));
+  const { session, ready } = useAuth();
   if (!profile) return <ProfileUnavailable />;
 
   const location = [profile.city, profile.country].filter(Boolean).join(", ");
@@ -108,12 +111,34 @@ function ModelProfilePage() {
             )}
           </div>
           <div>
-            <p className="eyebrow animate-rise text-primary">Model</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="eyebrow animate-rise text-primary">Model</p>
+              {profile.is_premium ? (
+                <span className="inline-flex items-center gap-1 bg-ink px-2 py-1 text-[0.58rem] uppercase tracking-wider text-gold"><Crown className="size-3" /> Premium</span>
+              ) : profile.is_founding_member ? (
+                <span className="bg-ink px-2 py-1 text-[0.58rem] uppercase tracking-wider text-gold">Founding member</span>
+              ) : null}
+            </div>
             <h1 className="mt-5 animate-rise text-5xl leading-[1] md:text-7xl lg:text-8xl">{profile.full_name || "DREAMARTZ model"}</h1>
             {location && (
               <p className="mt-6 flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-muted-foreground">
                 <MapPin className="size-4 text-primary" strokeWidth={1.25} /> {location}
               </p>
+            )}
+            {ready && session?.user.id !== modelId && (
+              <div className="mt-8">
+                <Button asChild variant="luxe" size="xl">
+                  {session ? (
+                    <Link to="/messages" search={{ with: modelId }}>
+                      <MessageCircle className="mr-2 size-4" /> Chat with {profile.full_name.split(/\s+/)[0]}
+                    </Link>
+                  ) : (
+                    <Link to="/login" search={{ redirect: `/models/${modelId}` }}>
+                      <MessageCircle className="mr-2 size-4" /> Sign in to connect
+                    </Link>
+                  )}
+                </Button>
+              </div>
             )}
             {facts.length > 0 && (
               <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-border pt-8 sm:grid-cols-4">

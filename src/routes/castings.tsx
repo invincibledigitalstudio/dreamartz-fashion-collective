@@ -1,8 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, Calendar, MapPin } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import { PageHero } from "@/components/site/PageHero";
-import { Button } from "@/components/ui/button";
-import { SAMPLE_CASTINGS } from "@/lib/sample-data";
 import runway from "@/assets/runway.jpg";
 
 export const Route = createFileRoute("/castings")({
@@ -33,24 +30,11 @@ function CastingsPage() {
         image={runway}
       />
       <section className="container-luxe py-16 md:py-24">
-        <div className="grid gap-6 md:grid-cols-2">
-          {SAMPLE_CASTINGS.map((c) => (
-            <article key={c.title} className="group flex flex-col border border-border bg-card p-8 transition-colors duration-500 hover:border-primary/60 md:p-10">
-              <div className="flex items-start justify-between gap-4">
-                <span className="eyebrow text-primary">{c.brand}</span>
-                <ArrowUpRight className="size-5 text-foreground/50 group-hover:text-primary" strokeWidth={1} />
-              </div>
-              <h2 className="mt-6 text-3xl md:text-4xl">{c.title}</h2>
-              <p className="mt-3 text-sm text-muted-foreground">{c.role}</p>
-              <div className="mt-8 flex flex-wrap gap-6 text-xs text-foreground/70">
-                <span className="flex items-center gap-2"><MapPin className="size-3.5 text-primary" strokeWidth={1.25} />{c.city}</span>
-                <span className="flex items-center gap-2"><Calendar className="size-3.5 text-primary" strokeWidth={1.25} />{c.date}</span>
-              </div>
-              <Button asChild variant="couture" size="lg" className="mt-10 self-start">
-                <Link to="/join">Join to apply</Link>
-              </Button>
-            </article>
-          ))}
+        <div className="mx-auto max-w-3xl border border-border bg-card px-6 py-16 text-center md:px-12 md:py-24">
+          <p className="font-display text-3xl leading-tight md:text-4xl">No casting calls are available yet.</p>
+          <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            We will list genuine opportunities here when registered brands and agencies publish them on DREAMARTZ.
+          </p>
         </div>
       </section>
     </>

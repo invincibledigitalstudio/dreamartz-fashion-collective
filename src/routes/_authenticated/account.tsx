@@ -1,25 +1,20 @@
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Crown } from "lucide-react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AuthField } from "@/components/site/AuthField";
 import { supabase } from "@/integrations/supabase/client";
 import { useSignOut } from "@/hooks/use-auth";
-import { ACCOUNT_TYPES, accountTypeLabel, firstError, type FieldErrors, profileSchema, type AccountType, type Profile } from "@/lib/auth";
+import { ACCOUNT_TYPES, accountTypeLabel, firstError, type FieldErrors, accountDetailsSchema, type AccountType, type Profile } from "@/lib/auth";
+import { COUNTRIES, INDIAN_STATES } from "@/lib/locations";
 
-const INDIAN_STATES = [
-  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
-  "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
-  "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
-  "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim",
-  "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand",
-  "West Bengal", "Andaman and Nicobar Islands", "Chandigarh",
-  "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
-  "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
-];
+const premiumDb = supabase as unknown as SupabaseClient;
+type PremiumStatus = { is_active: boolean; is_founding_member: boolean; membership_status: string | null; source: string | null; starts_at: string | null; ends_at: string | null; auto_renew: boolean };
 
 const profileQuery = (userId: string) =>
   queryOptions({
@@ -51,6 +46,94 @@ export const Route = createFileRoute("/_authenticated/account")({
   component: AccountPage,
 });
 
+function PremiumMembershipPanel({ userId }: { userId: string }) {
+  const membership = useQuery({
+    queryKey: ["my-premium-membership", userId],
+    queryFn: async () => {
+      const { data, error } = await premiumDb.rpc("get_my_premium_status");
+      if (error) throw error;
+      return ((data ?? []) as unknown as PremiumStatus[])[0] ?? null;
+    },
+    refetchInterval: 60_000,
+  });
+  const status = membership.data;
+  const date = status?.ends_at ? new Date(status.ends_at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : null;
+
+  return (
+    <section className="mt-10 max-w-2xl border border-border bg-card p-6 md:p-8">
+      <div className="flex items-center gap-3">
+        <Crown className="size-5 text-primary" />
+        <p className="eyebrow text-primary">Model membership</p>
+      </div>
+      <h2 className="mt-4 font-display text-3xl">Your Premium status.</h2>
+      {membership.isPending ? <p className="mt-4 text-sm text-muted-foreground">Checking your membership…</p> : membership.isError ? <p role="status" className="mt-4 text-sm text-muted-foreground">Membership details are not available until the DREAMARTZ membership database is configured.</p> : (
+        <>
+          <p className="mt-4 text-sm">{status?.is_active ? "Premium is active on your account." : "You currently have a Regular membership."}</p>
+          {status?.is_active && date && <p className="mt-2 text-sm text-muted-foreground">Your current Premium access ends on {date}. It does not renew automatically.</p>}
+          {status?.is_founding_member && <p className="mt-4 inline-flex border border-primary/40 px-3 py-2 text-xs uppercase tracking-wider text-primary">Founding Member status</p>}
+          <ul className="mt-5 space-y-2 text-sm text-muted-foreground">
+            <li>Regular portfolio: up to 7 photos</li>
+            <li>Active Premium portfolio: up to 20 photos</li>
+            <li>Active Premium: unlimited member chat</li>
+            <li>Active Premium: featured model visibility and Premium badge</li>
+          </ul>
+          <p className="mt-5 text-xs leading-relaxed text-muted-foreground">{status?.is_founding_member ? "Your Founding Member recognition remains on your profile after the complimentary trial ends." : "The first 20 models approved through DREAMARTZ receive a complimentary two-month Premium trial. The trial is awarded after approval and does not auto-renew."}</p>
+          <Button asChild variant="couture" size="lg" className="mt-6"><Link to="/premium">View Premium benefits</Link></Button>
+        </>
+      )}
+    </section>
+  );
+}
+
+function PrivateContactSettings({ userId }: { userId: string }) {
+  const queryClient = useQueryClient();
+  const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const contact = useQuery({
+    queryKey: ["my-private-contact", userId],
+    queryFn: async () => {
+      const { data, error } = await premiumDb.rpc("get_my_private_contact");
+      if (error) throw error;
+      return ((data ?? []) as unknown as { contact_phone: string; whatsapp_number: string }[])[0] ?? null;
+    },
+  });
+  useEffect(() => {
+    if (contact.data) {
+      setPhone(contact.data.contact_phone ?? "");
+      setWhatsapp(contact.data.whatsapp_number ?? "");
+    }
+  }, [contact.data]);
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await premiumDb.rpc("update_my_private_contact", {
+        _contact_phone: phone.trim(),
+        _whatsapp_number: whatsapp.trim(),
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Private contact details saved");
+      await queryClient.invalidateQueries({ queryKey: ["my-private-contact", userId] });
+    },
+    onError: (error) => toast.error(error.message || "Private contact details could not be saved."),
+  });
+  return (
+    <section className="mt-10 max-w-2xl border border-border bg-card p-6 md:p-8">
+      <p className="eyebrow text-primary">Private account details</p>
+      <h2 className="mt-4 font-display text-3xl">Contact & WhatsApp.</h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">These numbers are not shown on your public profile. Only authorised DREAMARTZ administrators with private-contact permission can view them, and each administrator lookup is recorded.</p>
+      {contact.isPending ? <p className="mt-5 text-sm text-muted-foreground">Loading your private contact details…</p> : contact.isError ? <p role="status" className="mt-5 text-sm text-muted-foreground">Your private contact details are not available yet. Please try again after the membership database is configured.</p> : (
+        <form className="mt-6 space-y-5" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
+          <div><label htmlFor="private-contact-phone" className="mb-2 block text-sm">Contact phone number</label><input id="private-contact-phone" type="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+919876543210" className="h-12 w-full border border-border bg-background px-4 text-sm" /></div>
+          <div><label htmlFor="private-contact-whatsapp" className="mb-2 block text-sm">WhatsApp number</label><input id="private-contact-whatsapp" type="tel" autoComplete="tel" required value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} placeholder="+91 98765 43210" className="h-12 w-full border border-border bg-background px-4 text-sm" /></div>
+          <p className="text-xs text-muted-foreground">Use international format with + and your country calling code (for example, +919876543210). Your contact details remain private.</p>
+          <Button type="submit" variant="luxe" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save private contact details"}</Button>
+        </form>
+      )}
+    </section>
+  );
+}
+
 function AccountPage() {
   const { user } = Route.useRouteContext();
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
@@ -58,6 +141,7 @@ function AccountPage() {
   const signOut = useSignOut();
 
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [country, setCountry] = useState(profile?.country ?? "India");
 
   const incomplete =
     !profile?.account_type ||
@@ -84,11 +168,12 @@ function AccountPage() {
 
       const { error } = await supabase
         .from("profiles")
-        .upsert(
+        .update(
           values.account_type
             ? { ...updateValues, account_type: values.account_type }
             : updateValues,
-        );
+        )
+        .eq("id", user.id);
 
       if (error) throw error;
     },
@@ -114,7 +199,7 @@ function AccountPage() {
         : form.get("account_type"),
     };
 
-    const parsed = profileSchema.safeParse({
+    const parsed = accountDetailsSchema.safeParse({
       ...values,
       account_type: profile?.account_type ?? values.account_type,
     });
@@ -159,6 +244,9 @@ function AccountPage() {
           </Button>
         </div>
       )}
+
+      {(profile?.account_type === "model" || profile?.account_type === "agency") && <PrivateContactSettings userId={user.id} />}
+      {profile?.account_type === "model" && <PremiumMembershipPanel userId={user.id} />}
 
       {profile?.account_type === "brand" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
@@ -219,35 +307,22 @@ function AccountPage() {
               defaultValue={profile?.city ?? ""}
               error={errors.city}
             />
-            <AuthField
-              id="country"
-              name="country"
-              label="Country"
-              defaultValue={profile?.country ?? "India"}
-              error={errors.country}
-            />
+            <div><label htmlFor="country" className="mb-2 block text-sm">Country</label><select id="country" name="country" value={country} onChange={(event) => setCountry(event.target.value)} required aria-invalid={!!errors.country} autoComplete="country-name" className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary">{COUNTRIES.map((name) => <option key={name} value={name}>{name}</option>)}</select>{errors.country && <p className="mt-2 text-xs text-destructive">{errors.country}</p>}</div>
           </div>
 
           <div>
             <label htmlFor="state" className="mb-2 block text-sm">
-              Indian State / Union Territory
+              {country === "India" ? "State / Union Territory" : "State / Province / Region"}
             </label>
-            <select
-              id="state"
-              name="state"
-              defaultValue={profile?.state ?? ""}
-              required
-              aria-invalid={!!errors.state}
-              className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-            >
-              <option value="" disabled>Select your state or union territory</option>
-              {INDIAN_STATES.map((state) => (
-                <option key={state} value={state}>{state}</option>
-              ))}
-            </select>
-            {errors.state && (
-              <p className="mt-2 text-xs text-destructive">{errors.state}</p>
+            {country === "India" ? (
+              <select id="state" name="state" defaultValue={profile?.state ?? ""} required aria-invalid={!!errors.state} className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary">
+                <option value="" disabled>Select your state or union territory</option>
+                {INDIAN_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
+              </select>
+            ) : (
+              <AuthField id="state" name="state" label="Enter your state, province or region" defaultValue={profile?.state ?? ""} error={errors.state} />
             )}
+            {errors.state && country === "India" && <p className="mt-2 text-xs text-destructive">{errors.state}</p>}
           </div>
         </div>
 

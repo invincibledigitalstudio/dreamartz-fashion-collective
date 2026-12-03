@@ -1,16 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
-import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
-import { SAMPLE_TALENT } from "@/lib/sample-data";
+import { PublicModelSection } from "@/components/site/PublicModelSection";
 
 export const Route = createFileRoute("/discover")({
   head: () => ({
     meta: [
       { title: "Discover Talent — DREAMARTZ" },
-      { name: "description", content: "Search models, photographers, makeup artists and stylists by role, city and look." },
+      { name: "description", content: "Discover women, men and non-binary models, photographers, makeup artists and stylists by role, city and look." },
       { property: "og:title", content: "Discover Talent — DREAMARTZ" },
-      { property: "og:description", content: "Search fashion talent by role, city and look on DREAMARTZ." },
+      { property: "og:description", content: "Discover fashion talent of every gender by role, city and look on DREAMARTZ." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -18,7 +17,7 @@ export const Route = createFileRoute("/discover")({
   component: DiscoverPage,
 });
 
-const FILTERS = ["All", "Models", "Photographers", "Makeup Artists", "Stylists", "Agencies"];
+const FILTERS = ["All", "Models", "Female Models", "Male Models", "Non-binary Models", "Photographers", "Makeup Artists", "Stylists", "Agencies"];
 
 function DiscoverPage() {
   return (
@@ -27,10 +26,10 @@ function DiscoverPage() {
         eyebrow="Discover"
         title={
           <>
-            Find the <em className="text-gold-gradient">face</em> of your story.
+            Find the <em className="text-gold-gradient">talent</em> for your story.
           </>
         }
-        intro="Search models and creative professionals across India. Full search and filters are coming soon."
+        intro="Discover female, male and non-binary models across runway, editorial, commercial, fitness, grooming and ethnic fashion, alongside creative professionals across India. Full search and filters are coming soon."
       />
       <section className="container-luxe py-16 md:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -56,29 +55,10 @@ function DiscoverPage() {
           </div>
         </div>
 
-        {/* No approved public model profiles are listed yet */}
-        <ModelsEmptyState className="mt-14" />
+        <PublicModelSection section="premium" className="mt-14" />
+        <PublicModelSection section="new" className="mt-20" />
 
-        <div className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-8">
-          {SAMPLE_TALENT.map((t) => (
-            <article key={t.name} className="group">
-              <div className="relative aspect-[3/4] overflow-hidden bg-card">
-                <img
-                  src={t.image}
-                  alt={`${t.name}, ${t.role}`}
-                  loading="lazy"
-                  width={768}
-                  height={1024}
-                  className="size-full object-cover transition-transform duration-1000 group-hover:scale-105"
-                />
-              </div>
-              <h2 className="mt-4 text-xl md:text-2xl">{t.name}</h2>
-              <p className="eyebrow mt-1 text-[0.6rem] text-muted-foreground">
-                {t.role} · {t.city}
-              </p>
-            </article>
-          ))}
-        </div>
+
       </section>
     </>
   );

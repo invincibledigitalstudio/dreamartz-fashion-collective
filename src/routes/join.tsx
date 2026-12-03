@@ -23,6 +23,7 @@ import {
   type AccountType,
 } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { COUNTRIES, INDIAN_STATES } from "@/lib/locations";
 
 export const Route = createFileRoute("/join")({
   validateSearch: (search: Record<string, unknown>): { type?: AccountType } => {
@@ -64,45 +65,6 @@ const ICONS: Record<AccountType, typeof Sparkles> = {
   stylist: Scissors,
 };
 
-const INDIAN_STATES = [
-  "Andhra Pradesh",
-  "Arunachal Pradesh",
-  "Assam",
-  "Bihar",
-  "Chhattisgarh",
-  "Goa",
-  "Gujarat",
-  "Haryana",
-  "Himachal Pradesh",
-  "Jharkhand",
-  "Karnataka",
-  "Kerala",
-  "Madhya Pradesh",
-  "Maharashtra",
-  "Manipur",
-  "Meghalaya",
-  "Mizoram",
-  "Nagaland",
-  "Odisha",
-  "Punjab",
-  "Rajasthan",
-  "Sikkim",
-  "Tamil Nadu",
-  "Telangana",
-  "Tripura",
-  "Uttar Pradesh",
-  "Uttarakhand",
-  "West Bengal",
-  "Andaman and Nicobar Islands",
-  "Chandigarh",
-  "Dadra and Nagar Haveli and Daman and Diu",
-  "Delhi",
-  "Jammu and Kashmir",
-  "Ladakh",
-  "Lakshadweep",
-  "Puducherry",
-];
-
 function JoinPage() {
   const { session } = useAuth();
   const { type: preselected } = Route.useSearch();
@@ -110,6 +72,7 @@ function JoinPage() {
   const [accountType, setAccountType] = useState<AccountType | null>(
     preselected ?? null
   );
+  const [country, setCountry] = useState("India");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -141,29 +104,34 @@ function JoinPage() {
     setErrors({});
     setBusy(true);
 
-    const { email, password, ...profile } = parsed.data;
+    const { email } = parsed.data;
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/login`,
-        data: profile,
-      },
-    });
+    try {
+      const { error } = await supabase.functions.invoke("register-member", {
+        body: parsed.data,
+      });
 
-    setBusy(false);
+      if (error) {
+        let message = "We couldn't complete registration. Please check your details and try again.";
+        try {
+          const context = (error as { context?: Response }).context;
+          if (context) {
+            const body = await context.clone().json() as { error?: string };
+            if (body.error && body.error.length < 240) message = body.error;
+          }
+        } catch {
+          // Keep the safe fallback message.
+        }
+        setFailure(message);
+        return;
+      }
 
-    if (error) {
-      setFailure(
-        error.message.toLowerCase().includes("password")
-          ? "That password is too common or has appeared in a data leak. Please choose another."
-          : "We couldn't create your account just now. Please try again."
-      );
-      return;
+      setSentTo(email);
+    } catch {
+      setFailure("Registration is temporarily unavailable. Please try again later.");
+    } finally {
+      setBusy(false);
     }
-
-    setSentTo(email);
   }
 
   return (
@@ -175,7 +143,7 @@ function JoinPage() {
             Choose your <em className="text-gold-gradient">stage.</em>
           </>
         }
-        intro="Select the account that fits you and create your profile. Always free to join."
+        intro="Select the account that fits you and create your profile. Free to join."
       />
 
       <section className="container-luxe py-16 md:py-24">
@@ -278,45 +246,62 @@ function JoinPage() {
                     error={errors.city}
                   />
 
-                  <AuthField
-                    id="country"
-                    name="country"
-                    label="Country"
-                    defaultValue="India"
-                    autoComplete="country-name"
-                    error={errors.country}
-                  />
+                  <div>
+                    <label htmlFor="country" className="mb-2 block text-sm">
+                      Country
+                    </label>
+                    <select
+                      id="country"
+                      name="country"
+                      value={country}
+                      onChange={(event) => setCountry(event.target.value)}
+                      required
+                      aria-invalid={!!errors.country}
+                      autoComplete="country-name"
+                      className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                    >
+                      {COUNTRIES.map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                    {errors.country && (
+                      <p className="mt-2 text-xs text-destructive">{errors.country}</p>
+                    )}
+                  </div>
                 </div>
 
                 <div>
                   <label htmlFor="state" className="mb-2 block text-sm">
-                    Indian State / Union Territory
+                    {country === "India" ? "State / Union Territory" : "State / Province / Region"}
                   </label>
-                  <select
-                    id="state"
-                    name="state"
-                    defaultValue=""
-                    required
-                    aria-invalid={!!errors.state}
-                    className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                  >
-                    <option value="" disabled>
-                      Select your state or union territory
-                    </option>
-                    {INDIAN_STATES.map((state) => (
-                      <option key={state} value={state}>
-                        {state}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.state && (
-                    <p className="mt-2 text-xs text-destructive">
-                      {errors.state}
-                    </p>
+                  {country === "India" ? (
+                    <select
+                      id="state"
+                      name="state"
+                      defaultValue=""
+                      required
+                      aria-invalid={!!errors.state}
+                      className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                    >
+                      <option value="" disabled>Select your state or union territory</option>
+                      {INDIAN_STATES.map((state) => (
+                        <option key={state} value={state}>{state}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <AuthField
+                      id="state"
+                      name="state"
+                      label="Enter your state, province or region"
+                      error={errors.state}
+                    />
+                  )}
+                  {errors.state && country === "India" && (
+                    <p className="mt-2 text-xs text-destructive">{errors.state}</p>
                   )}
                 </div>
 
-                {accountType === "model" && (
+                {(accountType === "model" || accountType === "agency") && (
                   <div className="space-y-8 border border-border p-6">
                     <div>
                       <p className="eyebrow text-primary">
@@ -326,25 +311,29 @@ function JoinPage() {
                         These details are collected for account administration
                         and will not be displayed on your public model profile.
                         Access will be restricted to specifically authorised
-                        administrators.
+                        administrators. Enter numbers in international format, starting with + and your country calling code.
                       </p>
                     </div>
 
                     <AuthField
                       id="contact_phone"
                       name="contact_phone"
-                      label="Contact Phone Number"
+                      label="Contact Phone Number (include country code)"
                       type="tel"
                       autoComplete="tel"
+                      placeholder="+919876543210"
+                      inputMode="tel"
                       error={errors.contact_phone}
                     />
 
                     <AuthField
                       id="whatsapp_number"
                       name="whatsapp_number"
-                      label="WhatsApp Number"
+                      label="WhatsApp Number (include country code)"
                       type="tel"
                       autoComplete="tel"
+                      placeholder="+919876543210"
+                      inputMode="tel"
                       error={errors.whatsapp_number}
                     />
                   </div>
