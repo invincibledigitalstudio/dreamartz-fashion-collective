@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 const NAV = [
   { to: "/discover", label: "Discover" },
   { to: "/castings", label: "Castings" },
+  { to: "/premium", label: "Premium" },
   { to: "/about", label: "About" },
 ] as const;
 
