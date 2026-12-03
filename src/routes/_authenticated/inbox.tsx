@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
@@ -16,7 +16,7 @@ type ChatMessage = {
   read_at: string | null;
 };
 
-const chatDb = supabase as unknown as ReturnType<typeof createClient>;
+const chatDb = supabase as unknown as SupabaseClient;
 
 export const Route = createFileRoute("/_authenticated/inbox")({
   head: () => ({
