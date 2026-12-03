@@ -73,7 +73,7 @@ export function PublicModelSection({
                     <div className="flex size-full items-center justify-center font-display text-5xl text-primary/70">{initials || "DA"}</div>
                   )}
                 </div>
-                {premium && <span className="absolute left-3 top-3 inline-flex items-center gap-1 bg-ink px-2 py-1 text-[0.58rem] uppercase tracking-wider text-gold"><Crown className="size-3" /> Premium</span>}
+                {model.is_premium ? <span className="absolute left-3 top-3 inline-flex items-center gap-1 bg-ink px-2 py-1 text-[0.58rem] uppercase tracking-wider text-gold"><Crown className="size-3" /> Premium</span> : model.is_founding_member ? <span className="absolute left-3 top-3 bg-ink px-2 py-1 text-[0.58rem] uppercase tracking-wider text-gold">Founding member</span> : null}
                 <div className="p-4 md:p-5">
                   <h3 className="truncate font-display text-xl md:text-2xl">{model.full_name}</h3>
                   <p className="mt-1 truncate text-xs text-muted-foreground">{[model.city, model.country].filter(Boolean).join(", ") || "India"}</p>
