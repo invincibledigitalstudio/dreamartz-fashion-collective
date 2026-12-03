@@ -16,7 +16,10 @@ export type PublicModelCard = {
   created_at: string | null;
 };
 
-type PublicModelRow = Omit<PublicModelCard, "avatar_url"> & {
+type PublicModelRow = Omit<PublicModelCard, "avatar_url" | "is_premium" | "is_founding_member" | "created_at"> & {
+  is_premium?: boolean;
+  is_founding_member?: boolean;
+  created_at?: string | null;
   avatar_path: string | null;
   avatar_thumb_path: string | null;
   instagram_url?: string | null;
