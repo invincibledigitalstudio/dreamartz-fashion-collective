@@ -67,6 +67,13 @@ export type Database = {
           avatar_path: string | null
           avatar_thumb_path: string | null
           bio: string
+          bust_cm: number | null
+          chest_cm: number | null
+          waist_cm: number | null
+          hips_cm: number | null
+          clothing_size: string | null
+          hair_colour: string | null
+          eye_colour: string | null
           birth_date: string | null
           categories: string[]
           created_at: string
@@ -91,6 +98,13 @@ export type Database = {
           avatar_path?: string | null
           avatar_thumb_path?: string | null
           bio?: string
+          bust_cm?: number | null
+          chest_cm?: number | null
+          waist_cm?: number | null
+          hips_cm?: number | null
+          clothing_size?: string | null
+          hair_colour?: string | null
+          eye_colour?: string | null
           birth_date?: string | null
           categories?: string[]
           created_at?: string
@@ -115,6 +129,13 @@ export type Database = {
           avatar_path?: string | null
           avatar_thumb_path?: string | null
           bio?: string
+          bust_cm?: number | null
+          chest_cm?: number | null
+          waist_cm?: number | null
+          hips_cm?: number | null
+          clothing_size?: string | null
+          hair_colour?: string | null
+          eye_colour?: string | null
           birth_date?: string | null
           categories?: string[]
           created_at?: string
