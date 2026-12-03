@@ -153,6 +153,7 @@ export interface FileRoutesByTo {
   '/account': typeof AuthenticatedAccountRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
+  '/messages': typeof AuthenticatedMessagesRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRoutesById {
@@ -194,6 +195,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/casting-brief'
     | '/model-profile'
+    | '/messages'
     | '/models/$modelId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -210,6 +212,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/casting-brief'
     | '/model-profile'
+    | '/messages'
     | '/models/$modelId'
   id:
     | '__root__'
