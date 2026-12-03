@@ -1,5 +1,5 @@
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -90,6 +90,55 @@ function PremiumMembershipPanel({ userId }: { userId: string }) {
           <p className="mt-5 text-xs leading-relaxed text-muted-foreground">{status?.is_founding_member ? "Your Founding Member recognition remains on your profile after the complimentary trial ends." : "The first 20 models approved through DREAMARTZ receive a complimentary two-month Premium trial. The trial is awarded after approval and does not auto-renew."}</p>
           <Button asChild variant="couture" size="lg" className="mt-6"><Link to="/premium">View Premium benefits</Link></Button>
         </>
+      )}
+    </section>
+  );
+}
+
+function PrivateContactSettings({ userId }: { userId: string }) {
+  const queryClient = useQueryClient();
+  const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const contact = useQuery({
+    queryKey: ["my-private-contact", userId],
+    queryFn: async () => {
+      const { data, error } = await premiumDb.rpc("get_my_private_contact");
+      if (error) throw error;
+      return ((data ?? []) as unknown as { contact_phone: string; whatsapp_number: string }[])[0] ?? null;
+    },
+  });
+  useEffect(() => {
+    if (contact.data) {
+      setPhone(contact.data.contact_phone ?? "");
+      setWhatsapp(contact.data.whatsapp_number ?? "");
+    }
+  }, [contact.data]);
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await premiumDb.rpc("update_my_private_contact", {
+        _contact_phone: phone.trim(),
+        _whatsapp_number: whatsapp.trim(),
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Private contact details saved");
+      await queryClient.invalidateQueries({ queryKey: ["my-private-contact", userId] });
+    },
+    onError: (error) => toast.error(error.message || "Private contact details could not be saved."),
+  });
+  return (
+    <section className="mt-10 max-w-2xl border border-border bg-card p-6 md:p-8">
+      <p className="eyebrow text-primary">Private account details</p>
+      <h2 className="mt-4 font-display text-3xl">Contact & WhatsApp.</h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">These numbers are not shown on your public profile. Only authorised DREAMARTZ administrators with private-contact permission can view them, and each administrator lookup is recorded.</p>
+      {contact.isPending ? <p className="mt-5 text-sm text-muted-foreground">Loading your private contact details…</p> : contact.isError ? <p role="status" className="mt-5 text-sm text-muted-foreground">Your private contact details are not available yet. Please try again after the membership database is configured.</p> : (
+        <form className="mt-6 space-y-5" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
+          <div><label htmlFor="private-contact-phone" className="mb-2 block text-sm">Contact phone number</label><input id="private-contact-phone" type="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+91 98765 43210" className="h-12 w-full border border-border bg-background px-4 text-sm" /></div>
+          <div><label htmlFor="private-contact-whatsapp" className="mb-2 block text-sm">WhatsApp number</label><input id="private-contact-whatsapp" type="tel" autoComplete="tel" required value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} placeholder="+91 98765 43210" className="h-12 w-full border border-border bg-background px-4 text-sm" /></div>
+          <p className="text-xs text-muted-foreground">Use a valid Indian mobile number. Your contact details remain private.</p>
+          <Button type="submit" variant="luxe" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save private contact details"}</Button>
+        </form>
       )}
     </section>
   );
@@ -205,6 +254,7 @@ function AccountPage() {
         </div>
       )}
 
+      {(profile?.account_type === "model" || profile?.account_type === "agency") && <PrivateContactSettings userId={user.id} />}
       {profile?.account_type === "model" && <PremiumMembershipPanel userId={user.id} />}
 
       {profile?.account_type === "brand" && (
