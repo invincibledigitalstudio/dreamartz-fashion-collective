@@ -20,6 +20,17 @@ All administrator RPCs require an authenticated AAL2 session (TOTP MFA). Super A
 
 Account deletion is recorded before the Auth identity is removed. Direct messages retain participant IDs and display-name snapshots so authorised administrators can review chat history after an account is deleted. Deleted-account history is available only through an MFA-gated administrator RPC.
 
+## Administration and Premium experience
+
+The authenticated `/admin-tools` page provides permission-scoped sections for:
+- Member directory and manual Premium grants for approved model profiles (1–24 months, no auto-renewal); active manual grants can be revoked.
+- Private model phone and WhatsApp lookup. The directory does not return contact details; an administrator must explicitly reveal one model's details, which writes an audit record.
+- Read-only review of recent chat messages through the audited administrator RPC.
+- Administrator audit events and retained account-deletion history.
+- Super Admin-only administrator lookup, permission assignment and access revocation. Super Admin tools require AAL2/TOTP and cannot modify or remove the Super Admin account.
+
+The model account page displays current Premium status, expiry and permanent Founding Member recognition. The public `/premium` page explains the membership benefits. Premium checkout/payment processing is not implemented; the current admin grant is a non-renewing courtesy grant, not a payment transaction.
+
 ## Important deployment boundary
 
 These files do not apply themselves to Supabase and do not deploy Edge Functions or the website. Before applying the migration, confirm the target project is the intended external DREAMARTZ project and that its public schema is empty. Apply the migration once, then provision the Super Administrator, deploy the `register-member` Edge Function with the required server secrets, regenerate Supabase TypeScript types, and run application tests. Do not run this bootstrap against an existing populated database.
