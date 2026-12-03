@@ -44,4 +44,4 @@ BEGIN
   FROM auth.users u
   WHERE u.id = v_user_id
   ON CONFLICT (id) DO NOTHING;
-END $;
+END $$;
