@@ -11,20 +11,10 @@ import { AuthField } from "@/components/site/AuthField";
 import { supabase } from "@/integrations/supabase/client";
 import { useSignOut } from "@/hooks/use-auth";
 import { ACCOUNT_TYPES, accountTypeLabel, firstError, type FieldErrors, accountDetailsSchema, type AccountType, type Profile } from "@/lib/auth";
+import { COUNTRIES, INDIAN_STATES } from "@/lib/locations";
 
 const premiumDb = supabase as unknown as SupabaseClient;
 type PremiumStatus = { is_active: boolean; is_founding_member: boolean; membership_status: string | null; source: string | null; starts_at: string | null; ends_at: string | null; auto_renew: boolean };
-
-const INDIAN_STATES = [
-  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
-  "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
-  "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
-  "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim",
-  "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand",
-  "West Bengal", "Andaman and Nicobar Islands", "Chandigarh",
-  "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
-  "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
-];
 
 const profileQuery = (userId: string) =>
   queryOptions({
@@ -134,9 +124,9 @@ function PrivateContactSettings({ userId }: { userId: string }) {
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">These numbers are not shown on your public profile. Only authorised DREAMARTZ administrators with private-contact permission can view them, and each administrator lookup is recorded.</p>
       {contact.isPending ? <p className="mt-5 text-sm text-muted-foreground">Loading your private contact details…</p> : contact.isError ? <p role="status" className="mt-5 text-sm text-muted-foreground">Your private contact details are not available yet. Please try again after the membership database is configured.</p> : (
         <form className="mt-6 space-y-5" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
-          <div><label htmlFor="private-contact-phone" className="mb-2 block text-sm">Contact phone number</label><input id="private-contact-phone" type="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+91 98765 43210" className="h-12 w-full border border-border bg-background px-4 text-sm" /></div>
+          <div><label htmlFor="private-contact-phone" className="mb-2 block text-sm">Contact phone number</label><input id="private-contact-phone" type="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+919876543210" className="h-12 w-full border border-border bg-background px-4 text-sm" /></div>
           <div><label htmlFor="private-contact-whatsapp" className="mb-2 block text-sm">WhatsApp number</label><input id="private-contact-whatsapp" type="tel" autoComplete="tel" required value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} placeholder="+91 98765 43210" className="h-12 w-full border border-border bg-background px-4 text-sm" /></div>
-          <p className="text-xs text-muted-foreground">Use a valid Indian mobile number. Your contact details remain private.</p>
+          <p className="text-xs text-muted-foreground">Use international format with + and your country calling code (for example, +919876543210). Your contact details remain private.</p>
           <Button type="submit" variant="luxe" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save private contact details"}</Button>
         </form>
       )}
@@ -151,6 +141,7 @@ function AccountPage() {
   const signOut = useSignOut();
 
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [country, setCountry] = useState(profile?.country ?? "India");
 
   const incomplete =
     !profile?.account_type ||
@@ -316,35 +307,22 @@ function AccountPage() {
               defaultValue={profile?.city ?? ""}
               error={errors.city}
             />
-            <AuthField
-              id="country"
-              name="country"
-              label="Country"
-              defaultValue={profile?.country ?? "India"}
-              error={errors.country}
-            />
+            <div><label htmlFor="country" className="mb-2 block text-sm">Country</label><select id="country" name="country" value={country} onChange={(event) => setCountry(event.target.value)} required aria-invalid={!!errors.country} autoComplete="country-name" className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary">{COUNTRIES.map((name) => <option key={name} value={name}>{name}</option>)}</select>{errors.country && <p className="mt-2 text-xs text-destructive">{errors.country}</p>}</div>
           </div>
 
           <div>
             <label htmlFor="state" className="mb-2 block text-sm">
-              Indian State / Union Territory
+              {country === "India" ? "State / Union Territory" : "State / Province / Region"}
             </label>
-            <select
-              id="state"
-              name="state"
-              defaultValue={profile?.state ?? ""}
-              required
-              aria-invalid={!!errors.state}
-              className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-            >
-              <option value="" disabled>Select your state or union territory</option>
-              {INDIAN_STATES.map((state) => (
-                <option key={state} value={state}>{state}</option>
-              ))}
-            </select>
-            {errors.state && (
-              <p className="mt-2 text-xs text-destructive">{errors.state}</p>
+            {country === "India" ? (
+              <select id="state" name="state" defaultValue={profile?.state ?? ""} required aria-invalid={!!errors.state} className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary">
+                <option value="" disabled>Select your state or union territory</option>
+                {INDIAN_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
+              </select>
+            ) : (
+              <AuthField id="state" name="state" label="Enter your state, province or region" defaultValue={profile?.state ?? ""} error={errors.state} />
             )}
+            {errors.state && country === "India" && <p className="mt-2 text-xs text-destructive">{errors.state}</p>}
           </div>
         </div>
 
