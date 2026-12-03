@@ -826,7 +826,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $my_premium_sta
       SELECT 1 FROM public.premium_memberships founding
       WHERE founding.user_id = auth.uid() AND founding.source = 'founding_trial'
     ),
-    latest.status,
+    CASE WHEN latest.status='active' AND latest.ends_at<=now() THEN 'expired' ELSE latest.status END,
     latest.source,
     latest.starts_at,
     latest.ends_at,
@@ -866,7 +866,7 @@ BEGIN
   RETURN QUERY
   SELECT p.id,u.email,p.full_name,p.account_type::text,
     COALESCE(latest.status='active' AND latest.starts_at<=now() AND latest.ends_at>now(),false),
-    latest.status,latest.source,latest.ends_at
+    CASE WHEN latest.status='active' AND latest.ends_at<=now() THEN 'expired' ELSE latest.status END,latest.source,latest.ends_at
   FROM public.profiles p
   JOIN auth.users u ON u.id=p.id
   LEFT JOIN LATERAL (
@@ -959,6 +959,7 @@ RETURNS TABLE(user_id uuid,email text,permissions text[],is_super_admin boolean,
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $admin_get_admin_users$
 BEGIN
   IF NOT public.is_super_admin_mfa() THEN RAISE EXCEPTION 'SUPER_ADMIN_REQUIRED' USING ERRCODE = '42501'; END IF;
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type) VALUES(auth.uid(),'admin_directory_viewed','admin_users');
   RETURN QUERY
   SELECT a.user_id,u.email,a.permissions,a.is_super_admin,a.created_at
   FROM public.admin_users a JOIN auth.users u ON u.id=a.user_id
@@ -974,6 +975,7 @@ BEGIN
   IF NULLIF(trim(_email),'') IS NULL OR char_length(_email)>254 THEN
     RAISE EXCEPTION 'INVALID_EMAIL' USING ERRCODE = '22023';
   END IF;
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,metadata) VALUES(auth.uid(),'admin_candidate_lookup','auth_user',jsonb_build_object('email',lower(trim(_email))));
   RETURN QUERY
   SELECT u.id,u.email,p.full_name,p.account_type::text,EXISTS(
     SELECT 1 FROM public.admin_users a WHERE a.user_id=u.id
