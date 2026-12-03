@@ -93,7 +93,7 @@ function JoinPage() {
       country: form.get("country"),
       contact_phone: form.get("contact_phone") ?? "",
       whatsapp_number: form.get("whatsapp_number") ?? "",
-      gender: accountType === "model" ? gender : undefined,
+      gender: accountType === "model" && gender ? gender : undefined,
       height_cm: form.get("height_cm") ?? "",
       bust_cm: form.get("bust_cm") ?? "",
       chest_cm: form.get("chest_cm") ?? "",
