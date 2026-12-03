@@ -26,6 +26,7 @@ export type Database = {
           thumb_path: string | null
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           caption?: string
           created_at?: string
@@ -79,6 +80,7 @@ export type Database = {
           updated_at: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           avatar_thumb_path?: string | null
@@ -139,6 +141,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type"] | null
           city?: string | null
@@ -185,7 +188,7 @@ export type Database = {
       }
       is_model_account: { Args: { _user_id: string }; Returns: boolean }
       is_public_model: { Args: { _model_id: string }; Returns: boolean }
-      my_model_file_count: { Args: never; Returns: number }
+      my_model_file_count: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {
       account_type:
