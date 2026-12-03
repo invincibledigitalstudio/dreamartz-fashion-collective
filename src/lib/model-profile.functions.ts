@@ -19,6 +19,8 @@ export type PublicModelProfile = {
   instagram_url: string | null;
   website_url: string | null;
   avatar_url: string | null;
+  is_premium: boolean;
+  is_founding_member: boolean;
   /** thumbUrl is for galleries; fullUrl is loaded only when a visitor opens the photo. */
   photos: { id: string; caption: string; thumbUrl: string; fullUrl: string; width: number | null; height: number | null }[];
 };
@@ -49,8 +51,9 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
 
     const { data: rows, error } = await db.rpc("get_public_model_profile", { _model_id: data.modelId });
     if (error) throw new Error("We couldn't load this profile right now.");
-    const profile = rows?.[0];
-    if (!profile) return null;
+    const profileRow = rows?.[0];
+    if (!profileRow) return null;
+    const profile = profileRow as typeof profileRow & { is_premium?: boolean; is_founding_member?: boolean };
 
     const { data: photos } = await db
       .from("model_photos")
@@ -87,6 +90,8 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       instagram_url: profile.instagram_url,
       website_url: profile.website_url,
       avatar_url: profile.avatar_path ? (urls.get(profile.avatar_path) ?? null) : null,
+      is_premium: profile.is_premium === true,
+      is_founding_member: profile.is_founding_member === true,
       photos: (photos ?? []).flatMap((p) => {
         const fullUrl = urls.get(p.storage_path);
         if (!fullUrl) return [];
