@@ -64,6 +64,33 @@ const ICONS: Record<AccountType, typeof Sparkles> = {
   stylist: Scissors,
 };
 
+const COUNTRIES = [
+  "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan",
+  "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi",
+  "Cabo Verde", "Cambodia", "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Congo", "Costa Rica", "Croatia", "Cuba", "Cyprus", "Czechia",
+  "Democratic Republic of the Congo", "Denmark", "Djibouti", "Dominica", "Dominican Republic",
+  "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia",
+  "Fiji", "Finland", "France",
+  "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana",
+  "Haiti", "Honduras", "Hungary",
+  "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Israel", "Italy", "Ivory Coast",
+  "Jamaica", "Japan", "Jordan",
+  "Kazakhstan", "Kenya", "Kiribati", "Kuwait", "Kyrgyzstan",
+  "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg",
+  "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar",
+  "Namibia", "Nauru", "Nepal", "Netherlands", "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia", "Norway",
+  "Oman",
+  "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal",
+  "Qatar",
+  "Romania", "Russia", "Rwanda",
+  "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Sweden", "Switzerland", "Syria",
+  "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Tuvalu",
+  "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "Uruguay", "Uzbekistan",
+  "Vanuatu", "Vatican City", "Venezuela", "Vietnam",
+  "Yemen",
+  "Zambia", "Zimbabwe",
+] as const;
+
 const INDIAN_STATES = [
   "Andhra Pradesh",
   "Arunachal Pradesh",
@@ -110,6 +137,7 @@ function JoinPage() {
   const [accountType, setAccountType] = useState<AccountType | null>(
     preselected ?? null
   );
+  const [country, setCountry] = useState("India");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -275,41 +303,58 @@ function JoinPage() {
                     error={errors.city}
                   />
 
-                  <AuthField
-                    id="country"
-                    name="country"
-                    label="Country"
-                    defaultValue="India"
-                    autoComplete="country-name"
-                    error={errors.country}
-                  />
+                  <div>
+                    <label htmlFor="country" className="mb-2 block text-sm">
+                      Country
+                    </label>
+                    <select
+                      id="country"
+                      name="country"
+                      value={country}
+                      onChange={(event) => setCountry(event.target.value)}
+                      required
+                      aria-invalid={!!errors.country}
+                      autoComplete="country-name"
+                      className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                    >
+                      {COUNTRIES.map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                    {errors.country && (
+                      <p className="mt-2 text-xs text-destructive">{errors.country}</p>
+                    )}
+                  </div>
                 </div>
 
                 <div>
                   <label htmlFor="state" className="mb-2 block text-sm">
-                    Indian State / Union Territory
+                    {country === "India" ? "State / Union Territory" : "State / Province / Region"}
                   </label>
-                  <select
-                    id="state"
-                    name="state"
-                    defaultValue=""
-                    required
-                    aria-invalid={!!errors.state}
-                    className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                  >
-                    <option value="" disabled>
-                      Select your state or union territory
-                    </option>
-                    {INDIAN_STATES.map((state) => (
-                      <option key={state} value={state}>
-                        {state}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.state && (
-                    <p className="mt-2 text-xs text-destructive">
-                      {errors.state}
-                    </p>
+                  {country === "India" ? (
+                    <select
+                      id="state"
+                      name="state"
+                      defaultValue=""
+                      required
+                      aria-invalid={!!errors.state}
+                      className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                    >
+                      <option value="" disabled>Select your state or union territory</option>
+                      {INDIAN_STATES.map((state) => (
+                        <option key={state} value={state}>{state}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <AuthField
+                      id="state"
+                      name="state"
+                      label="Enter your state, province or region"
+                      error={errors.state}
+                    />
+                  )}
+                  {errors.state && country === "India" && (
+                    <p className="mt-2 text-xs text-destructive">{errors.state}</p>
                   )}
                 </div>
 
