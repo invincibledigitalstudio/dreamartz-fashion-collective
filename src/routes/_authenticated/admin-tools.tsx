@@ -1,0 +1,357 @@
+import { useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+
+const db = supabase as unknown as SupabaseClient;
+const ADMIN_PERMISSIONS = [
+  ["access_admin", "Open the admin dashboard"],
+  ["approve_models", "Approve model profiles"],
+  ["review_chats", "Review platform chat history"],
+  ["view_private_contacts", "View private model contacts"],
+  ["manage_members", "Manage members and Premium access"],
+  ["manage_castings", "Manage castings and applications"],
+  ["manage_enquiries", "Manage support enquiries"],
+  ["moderate_content", "Moderate comments and reports"],
+  ["view_audit_logs", "View audit and deletion history"],
+] as const;
+
+type AdminTab = "members" | "contacts" | "chats" | "audit" | "admins";
+type Member = {
+  user_id: string; email: string; full_name: string; account_type: string | null;
+  premium_active: boolean; premium_status: string | null; premium_source: string | null; premium_ends_at: string | null;
+};
+type ModelContactRow = {
+  model_id: string; full_name: string; city: string | null; state: string | null;
+  country: string; approval_status: string; is_public: boolean;
+};
+type PrivateContact = { model_id: string; contact_phone: string | null; whatsapp_number: string | null };
+type ChatMessage = {
+  id: string; sender_id: string; recipient_id: string; sender_name_snapshot: string;
+  recipient_name_snapshot: string; body: string; created_at: string; read_at: string | null;
+};
+type AuditRow = { id: string; admin_id: string | null; action: string; target_type: string | null; target_id: string | null; metadata: Record<string, unknown>; created_at: string };
+type DeletedRow = { id: string; user_id: string; full_name_snapshot: string | null; account_type_snapshot: string | null; deleted_at: string };
+type AdminRow = { user_id: string; email: string; permissions: string[]; is_super_admin: boolean; created_at: string };
+type Candidate = { user_id: string; email: string; full_name: string | null; account_type: string | null; is_admin: boolean };
+
+const dateLabel = (value: string | null | undefined) =>
+  value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+
+export const Route = createFileRoute("/_authenticated/admin-tools")({
+  head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }] }),
+  component: AdminToolsPage,
+});
+
+function AdminToolsPage() {
+  const queryClient = useQueryClient();
+  const [tab, setTab] = useState<AdminTab>("members");
+  const [memberSearch, setMemberSearch] = useState("");
+  const [contactSearch, setContactSearch] = useState("");
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
+  const [adminEmail, setAdminEmail] = useState("");
+  const [candidate, setCandidate] = useState<Candidate | null>(null);
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>(["access_admin"]);
+  const [premiumMonths, setPremiumMonths] = useState("2");
+
+  const permissions = useQuery({
+    queryKey: ["admin-tools-permissions"],
+    queryFn: async () => {
+      const keys = ["manage_members", "view_private_contacts", "review_chats", "view_audit_logs"] as const;
+      const checks = await Promise.all(keys.map(async (permission) => {
+        const { data, error } = await db.rpc("has_admin_permission", { _permission: permission });
+        if (error) throw error;
+        return [permission, data === true] as const;
+      }));
+      const { data: superAdmin, error } = await db.rpc("is_super_admin_mfa");
+      if (error) throw error;
+      return { ...Object.fromEntries(checks), superAdmin: superAdmin === true } as Record<string, boolean>;
+    },
+    retry: false,
+  });
+
+  const members = useQuery({
+    queryKey: ["admin-managed-members", memberSearch],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_members", { _search: memberSearch.trim() || null, _limit: 100 });
+      if (error) throw error;
+      return (data ?? []) as unknown as Member[];
+    },
+    enabled: tab === "members" && permissions.data?.manage_members === true,
+    retry: false,
+  });
+
+  const grantPremium = useMutation({
+    mutationFn: async ({ userId, months }: { userId: string; months: number }) => {
+      const { error } = await db.rpc("admin_grant_manual_premium", { _user_id: userId, _months: months });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Manual Premium access granted");
+      await queryClient.invalidateQueries({ queryKey: ["admin-managed-members"] });
+    },
+    onError: (error) => toast.error(error.message || "Premium access could not be granted."),
+  });
+
+  const revokePremium = useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await db.rpc("admin_revoke_manual_premium", { _user_id: userId });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Manual Premium access revoked");
+      await queryClient.invalidateQueries({ queryKey: ["admin-managed-members"] });
+    },
+    onError: (error) => toast.error(error.message || "Premium access could not be revoked."),
+  });
+
+  const contactDirectory = useQuery({
+    queryKey: ["admin-private-contact-directory", contactSearch],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_model_contact_directory", { _search: contactSearch.trim() || null, _limit: 100 });
+      if (error) throw error;
+      return (data ?? []) as unknown as ModelContactRow[];
+    },
+    enabled: tab === "contacts" && permissions.data?.view_private_contacts === true,
+    retry: false,
+  });
+
+  const contactDetails = useQuery({
+    queryKey: ["admin-private-contact", selectedModel],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("get_private_model_contact", { _model_id: selectedModel! });
+      if (error) throw error;
+      return ((data ?? []) as unknown as PrivateContact[])[0] ?? null;
+    },
+    enabled: tab === "contacts" && !!selectedModel && permissions.data?.view_private_contacts === true,
+    retry: false,
+  });
+
+  const chats = useQuery({
+    queryKey: ["admin-chat-review"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("get_admin_chat_messages", { _limit: 100, _before: null });
+      if (error) throw error;
+      return (data ?? []) as unknown as ChatMessage[];
+    },
+    enabled: tab === "chats" && permissions.data?.review_chats === true,
+    retry: false,
+  });
+
+  const auditLogs = useQuery({
+    queryKey: ["admin-audit-history"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("get_admin_audit_logs", { _limit: 100, _before: null });
+      if (error) throw error;
+      return (data ?? []) as unknown as AuditRow[];
+    },
+    enabled: tab === "audit" && permissions.data?.view_audit_logs === true,
+    retry: false,
+  });
+
+  const deletedAccounts = useQuery({
+    queryKey: ["admin-deleted-account-history"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("get_deleted_account_history", { _limit: 100 });
+      if (error) throw error;
+      return (data ?? []) as unknown as DeletedRow[];
+    },
+    enabled: tab === "audit" && permissions.data?.view_audit_logs === true,
+    retry: false,
+  });
+
+  const adminUsers = useQuery({
+    queryKey: ["admin-user-directory"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_admin_users");
+      if (error) throw error;
+      return (data ?? []) as unknown as AdminRow[];
+    },
+    enabled: tab === "admins" && permissions.data?.superAdmin === true,
+    retry: false,
+  });
+
+  const findCandidate = useMutation({
+    mutationFn: async (email: string) => {
+      const { data, error } = await db.rpc("admin_find_user_by_email", { _email: email.trim() });
+      if (error) throw error;
+      return ((data ?? []) as unknown as Candidate[])[0] ?? null;
+    },
+    onSuccess: (result) => {
+      setCandidate(result);
+      setSelectedPermissions(result?.is_admin ? (adminUsers.data?.find((item) => item.user_id === result.user_id)?.permissions ?? []) : ["access_admin"]);
+      if (!result) toast.error("No confirmed DREAMARTZ account was found for that email.");
+    },
+    onError: (error) => toast.error(error.message || "Could not look up this account. Confirm your Super Admin MFA session."),
+  });
+
+  const saveAdminPermissions = useMutation({
+    mutationFn: async () => {
+      if (!candidate) throw new Error("Find a confirmed account first.");
+      const { error } = await db.rpc("set_admin_permissions", {
+        _target_user_id: candidate.user_id,
+        _permissions: selectedPermissions,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Administrator permissions saved");
+      setCandidate(null);
+      setAdminEmail("");
+      await queryClient.invalidateQueries({ queryKey: ["admin-user-directory"] });
+    },
+    onError: (error) => toast.error(error.message || "Administrator permissions could not be saved."),
+  });
+
+  const removeAdmin = useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await db.rpc("remove_admin_user", { _target_user_id: userId });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Administrator access removed");
+      await queryClient.invalidateQueries({ queryKey: ["admin-user-directory"] });
+    },
+    onError: (error) => toast.error(error.message || "Administrator access could not be removed."),
+  });
+
+  const tabs = useMemo(() => [
+    { id: "members" as const, label: "Members & Premium", allowed: permissions.data?.manage_members === true },
+    { id: "contacts" as const, label: "Private contacts", allowed: permissions.data?.view_private_contacts === true },
+    { id: "chats" as const, label: "Chat review", allowed: permissions.data?.review_chats === true },
+    { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.view_audit_logs === true },
+    { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.superAdmin === true },
+  ], [permissions.data]);
+
+  if (permissions.isLoading) {
+    return <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44"><p className="text-sm text-muted-foreground">Checking administrator permissions…</p></section>;
+  }
+
+  if (permissions.isError || !tabs.some((item) => item.allowed)) {
+    return <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44"><p className="eyebrow text-primary">Restricted area</p><h1 className="mt-5 text-5xl">Admin <em className="text-gold-gradient">tools.</em></h1><p role="alert" className="mt-6 border border-border p-5 text-sm text-muted-foreground">Your administrator account does not have permission to use these tools, or your MFA session needs to be refreshed.</p></section>;
+  }
+
+  const activeTabAllowed = tabs.find((item) => item.id === tab)?.allowed === true;
+
+  return (
+    <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44">
+      <p className="eyebrow text-primary">DREAMARTZ control room</p>
+      <h1 className="mt-5 text-5xl md:text-7xl">Admin <em className="text-gold-gradient">tools.</em></h1>
+      <p className="mt-5 max-w-2xl text-sm text-muted-foreground">Sensitive actions are checked by Supabase and recorded in the administrator audit log. Your permissions determine which sections are available.</p>
+
+      <div className="mt-10 flex flex-wrap gap-2 border-b border-border pb-4">
+        {tabs.map((item) => (
+          <button key={item.id} type="button" disabled={!item.allowed} onClick={() => { setTab(item.id); setSelectedModel(null); setCandidate(null); }} className={`border px-4 py-3 text-xs uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${tab === item.id ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {!activeTabAllowed ? (
+        <p className="mt-8 border border-border p-5 text-sm text-muted-foreground">This section requires a separate administrator permission. Contact the Super Administrator if access is needed.</p>
+      ) : null}
+
+      {tab === "members" && activeTabAllowed && (
+        <div className="mt-8">
+          <h2 className="font-display text-3xl">Members & Premium access</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Search registered accounts and manage courtesy Premium access for model accounts. Manual grants do not renew automatically and do not process payments.</p>
+          <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Search by name or email" className="mt-6 h-12 w-full max-w-xl border border-border bg-background px-4 text-sm" />
+          {members.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading member directory…</p>}
+          {members.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Member directory could not be loaded. Check the manage-members permission and database migration.</p>}
+          <div className="mt-6 space-y-3">
+            {members.data?.map((member) => (
+              <article key={member.user_id} className="border border-border bg-card p-5 md:flex md:items-center md:justify-between md:gap-6">
+                <div className="min-w-0">
+                  <h3 className="font-display text-xl">{member.full_name || "DREAMARTZ member"}</h3>
+                  <p className="mt-1 break-all text-xs text-muted-foreground">{member.email}</p>
+                  <p className="mt-2 text-xs uppercase tracking-wider text-muted-foreground">{member.account_type?.replace("_", " ") || "Administrator account"}</p>
+                  <p className="mt-2 text-sm">{member.premium_active ? <span className="text-primary">Premium active</span> : "Regular membership"}{member.premium_source ? ` · ${member.premium_source.replace("_", " ")}` : ""}{member.premium_ends_at ? ` · Ends ${dateLabel(member.premium_ends_at)}` : ""}</p>
+                </div>
+                {member.account_type === "model" && (
+                  <div className="mt-4 flex shrink-0 flex-wrap items-center gap-2 md:mt-0">
+                    {member.premium_active && member.premium_source === "manual" ? (
+                      <Button variant="couture" size="sm" disabled={revokePremium.isPending} onClick={() => revokePremium.mutate(member.user_id)}>Revoke manual Premium</Button>
+                    ) : !member.premium_active ? (
+                      <>
+                        <select aria-label="Premium duration" value={premiumMonths} onChange={(event) => setPremiumMonths(event.target.value)} className="h-10 border border-border bg-background px-2 text-xs">
+                          <option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option>
+                        </select>
+                        <Button variant="luxe" size="sm" disabled={grantPremium.isPending} onClick={() => grantPremium.mutate({ userId: member.user_id, months: Number(premiumMonths) })}>Grant Premium</Button>
+                      </>
+                    ) : <span className="text-xs text-muted-foreground">Founding / paid membership managed separately</span>}
+                  </div>
+                )}
+              </article>
+            ))}
+            {members.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">No matching member accounts.</p>}
+          </div>
+        </div>
+      )}
+
+      {tab === "contacts" && activeTabAllowed && (
+        <div className="mt-8">
+          <h2 className="font-display text-3xl">Private model contacts</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Contact details are hidden until you open a specific model record. Every reveal is recorded in the audit log.</p>
+          <input value={contactSearch} onChange={(event) => setContactSearch(event.target.value)} placeholder="Search model name, city or state" className="mt-6 h-12 w-full max-w-xl border border-border bg-background px-4 text-sm" />
+          {contactDirectory.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading model directory…</p>}
+          {contactDirectory.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Model directory could not be loaded. Check the private-contact permission and database migration.</p>}
+          <div className="mt-6 space-y-3">
+            {contactDirectory.data?.map((model) => (
+              <article key={model.model_id} className="border border-border bg-card p-5">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div><h3 className="font-display text-xl">{model.full_name}</h3><p className="mt-1 text-xs text-muted-foreground">{[model.city,model.state,model.country].filter(Boolean).join(", ")}</p><p className="mt-2 text-[0.65rem] uppercase tracking-wider text-muted-foreground">{model.approval_status.replace("_"," ")} · {model.is_public ? "Public profile" : "Private profile"}</p></div>
+                  <Button variant="couture" size="sm" disabled={contactDetails.isFetching} onClick={() => setSelectedModel(model.model_id)}>Reveal private contacts</Button>
+                </div>
+                {selectedModel === model.model_id && (
+                  <div className="mt-5 border-t border-border pt-4 text-sm">
+                    {contactDetails.isLoading ? <p className="text-muted-foreground">Retrieving contact details…</p> : contactDetails.isError ? <p role="alert">Contact details could not be retrieved.</p> : contactDetails.data ? <div className="grid gap-3 sm:grid-cols-2"><p>Phone: <span className="font-medium">{contactDetails.data.contact_phone || "Not provided"}</span></p><p>WhatsApp: <span className="font-medium">{contactDetails.data.whatsapp_number || "Not provided"}</span></p></div> : <p className="text-muted-foreground">No private contact details are stored for this model.</p>}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === "chats" && activeTabAllowed && (
+        <div className="mt-8">
+          <h2 className="font-display text-3xl">Chat history review</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Read-only access to recent platform messages for authorised moderation and safety review. Opening this history is audited.</p>
+          {chats.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading chat history…</p>}
+          {chats.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Chat history could not be loaded. Check the review-chats permission and database migration.</p>}
+          <div className="mt-6 space-y-3">{chats.data?.map((message) => <article key={message.id} className="border border-border bg-card p-5"><div className="flex flex-wrap justify-between gap-3 text-xs text-muted-foreground"><span>{message.sender_name_snapshot || "Deleted / unknown member"} → {message.recipient_name_snapshot || "Deleted / unknown member"}</span><time>{dateLabel(message.created_at)}</time></div><p className="mt-3 whitespace-pre-wrap text-sm">{message.body}</p></article>)}</div>
+          {chats.data?.length === 0 && <p className="mt-6 border border-border p-5 text-sm text-muted-foreground">No messages are available for review.</p>}
+        </div>
+      )}
+
+      {tab === "audit" && activeTabAllowed && (
+        <div className="mt-8 grid gap-12 xl:grid-cols-2">
+          <div><h2 className="font-display text-3xl">Administrator audit log</h2><p className="mt-2 text-sm text-muted-foreground">Recent sensitive actions performed by administrators.</p>{auditLogs.isLoading && <p className="mt-5 text-sm">Loading audit log…</p>}{auditLogs.isError && <p role="alert" className="mt-5 text-sm">Audit log could not be loaded.</p>}<div className="mt-5 space-y-3">{auditLogs.data?.map((item) => <article key={item.id} className="border border-border p-4"><p className="text-sm font-medium">{item.action.replaceAll("_"," ")}</p><p className="mt-1 text-xs text-muted-foreground">{item.target_type || "Platform"}{item.target_id ? ` · ${item.target_id}` : ""}</p><time className="mt-2 block text-xs text-muted-foreground">{dateLabel(item.created_at)}</time><p className="mt-2 break-words text-[0.7rem] text-muted-foreground">{JSON.stringify(item.metadata || {})}</p></article>)}</div></div>
+          <div><h2 className="font-display text-3xl">Deleted account history</h2><p className="mt-2 text-sm text-muted-foreground">Limited account-deletion records retained for platform safety and accountability.</p>{deletedAccounts.isLoading && <p className="mt-5 text-sm">Loading deletion history…</p>}{deletedAccounts.isError && <p role="alert" className="mt-5 text-sm">Deletion history could not be loaded.</p>}<div className="mt-5 space-y-3">{deletedAccounts.data?.map((item) => <article key={item.id} className="border border-border p-4"><p className="text-sm font-medium">{item.full_name_snapshot || "Name unavailable"}</p><p className="mt-1 text-xs text-muted-foreground">{item.account_type_snapshot || "Account type unavailable"} · {item.user_id}</p><time className="mt-2 block text-xs text-muted-foreground">{dateLabel(item.deleted_at)}</time></article>)}</div></div>
+        </div>
+      )}
+
+      {tab === "admins" && activeTabAllowed && (
+        <div className="mt-8">
+          <h2 className="font-display text-3xl">Administrator permissions</h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Only the Super Administrator with an MFA-verified session can add administrators, change their permissions or revoke their access. The Super Administrator account is protected.</p>
+          <div className="mt-8 border border-border bg-card p-5 md:p-7">
+            <h3 className="font-display text-2xl">Add or update an administrator</h3>
+            <form className="mt-4 flex max-w-2xl flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setCandidate(null); findCandidate.mutate(adminEmail); }}>
+              <input type="email" required value={adminEmail} onChange={(event) => setAdminEmail(event.target.value)} placeholder="Exact confirmed account email" className="h-12 min-w-0 flex-1 border border-border bg-background px-4 text-sm" />
+              <Button type="submit" variant="couture" disabled={findCandidate.isPending}>Find account</Button>
+            </form>
+            {candidate && <div className="mt-6 border-t border-border pt-5"><p className="font-medium">{candidate.full_name || "DREAMARTZ account"}</p><p className="mt-1 text-xs text-muted-foreground">{candidate.email} · {candidate.account_type?.replace("_"," ") || "Account"}</p><div className="mt-5 grid gap-3 sm:grid-cols-2">{ADMIN_PERMISSIONS.map(([key,label]) => <label key={key} className="flex items-start gap-3 text-sm"><input type="checkbox" checked={selectedPermissions.includes(key)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current,key] : current.filter((value) => value !== key))} className="mt-1" /><span>{label}</span></label>)}</div><div className="mt-5 flex flex-wrap gap-3"><Button variant="luxe" disabled={saveAdminPermissions.isPending || selectedPermissions.length===0} onClick={() => saveAdminPermissions.mutate()}>{candidate.is_admin ? "Save permissions" : "Grant administrator access"}</Button><Button variant="quiet" onClick={() => setCandidate(null)}>Cancel</Button></div></div>}
+          </div>
+          <h3 className="mt-10 font-display text-2xl">Current administrators</h3>
+          {adminUsers.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading administrators…</p>}
+          {adminUsers.isError && <p role="alert" className="mt-4 text-sm">Administrator list could not be loaded. Refresh your MFA verification.</p>}
+          <div className="mt-4 space-y-3">{adminUsers.data?.map((admin) => <article key={admin.user_id} className="flex flex-col justify-between gap-4 border border-border p-5 sm:flex-row sm:items-center"><div><p className="font-medium">{admin.email}</p><p className="mt-1 text-xs text-muted-foreground">{admin.is_super_admin ? "Super Administrator — protected" : `${admin.permissions.length} permission(s)`} · Added {dateLabel(admin.created_at)}</p><p className="mt-2 text-xs text-muted-foreground">{admin.permissions.map((permission) => permission.replaceAll("_"," ")).join(" · ")}</p></div>{!admin.is_super_admin && <Button variant="couture" size="sm" disabled={removeAdmin.isPending} onClick={() => { if (window.confirm(`Remove administrator access for ${admin.email}?`)) removeAdmin.mutate(admin.user_id); }}>Revoke access</Button>}</article>)}</div>
+        </div>
+      )}
+    </section>
+  );
+}
