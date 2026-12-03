@@ -5,12 +5,12 @@ import stylist from "@/assets/stylist-atelier.jpg";
 // These are platform account categories, not member profiles.
 // Real people and businesses appear only after they join DREAMARTZ.
 export const ROLES = [
-  { title: "Models", body: "Aspiring and established faces building portfolios that get seen." },
+  { title: "Models", body: "Women, men and non-binary talent across runway, editorial, commercial, fitness, grooming and fashion campaigns." },
   { title: "Brands", body: "Fashion and beauty houses casting their next campaign." },
   { title: "Agencies", body: "Represent rosters and scout new faces across the country." },
   { title: "Photographers", body: "Showcase editorial work and collaborate on shoots." },
-  { title: "Makeup Artists", body: "Bring your craft to runways, sets and campaigns." },
-  { title: "Stylists", body: "Connect with talent and brands for every look you create." },
+  { title: "Makeup Artists", body: "Create beauty, grooming and camera-ready looks for models of every gender." },
+  { title: "Stylists", body: "Style womenswear, menswear and inclusive fashion stories for talent and brands." },
 ] as const;
 
 // Illustrative category imagery only. These are not member profiles.
