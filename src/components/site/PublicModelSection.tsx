@@ -28,7 +28,7 @@ export function PublicModelSection({
   return (
     <section className={cn("py-20 md:py-28", className)}>
       <div className="container-luxe">
-      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div>
           <p className="eyebrow text-primary">{premium ? "Featured talent" : "Fresh faces"}</p>
           <h2 className="mt-4 text-4xl leading-tight md:text-6xl">
@@ -41,7 +41,7 @@ export function PublicModelSection({
         </Link>
       </div>
 
-      {isPending ? (
+        {isPending ? (
         <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="aspect-[3/4] animate-pulse bg-card" />
@@ -58,7 +58,7 @@ export function PublicModelSection({
       ) : (
         <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {data.slice(0, 8).map((model) => {
-            const initials = model.full_name.split(/\\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+            const initials = model.full_name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
             return (
               <Link
                 key={model.id}
@@ -83,7 +83,7 @@ export function PublicModelSection({
             );
           })}
         </div>
-      )}
+        )}
       </div>
     </section>
   );
