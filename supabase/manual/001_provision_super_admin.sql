@@ -7,7 +7,7 @@ DECLARE v_user_id uuid;
 BEGIN
   SELECT id INTO v_user_id
   FROM auth.users
-  WHERE lower(email) = lower('REPLACE_WITH_VERIFIED_SUPER_ADMIN_EMAIL');
+  WHERE lower(email) = lower('nitinkmr69@gmail.com');
 
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Super Administrator Auth user was not found. Check the email and create/confirm the Auth user first.';

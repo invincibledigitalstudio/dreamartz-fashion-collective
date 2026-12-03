@@ -7,6 +7,7 @@ import { Discover facesEmptyState } from "@/components/site/ModelsEmptyState";
 import { PublicModelSection } from "@/components/site/PublicModelSection";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
+import maleModel from "@/assets/male-model-editorial.jpg";
 import runway from "@/assets/runway.jpg";
 import backstage from "@/assets/backstage-makeup.jpg";
 import photographer from "@/assets/photographer.jpg";
@@ -189,7 +190,25 @@ function DiscoverModels() {
           </Button>
         </div>
 
-        <ModelsEmptyState tone="ivory" className="mt-16" />
+        <div className="mt-16 grid items-stretch gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+          <ModelsEmptyState tone="ivory" className="mt-0" />
+          <div className="group relative min-h-[28rem] overflow-hidden bg-ink md:min-h-[34rem]">
+            <img
+              src={maleModel}
+              alt="Male fashion model in a charcoal tailored suit"
+              loading="lazy"
+              width={480}
+              height={480}
+              className="absolute inset-0 size-full object-cover object-[center_28%] transition-transform duration-1000 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-linear-to-t from-ink/90 via-ink/10 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-6 text-ivory md:p-8">
+              <p className="eyebrow text-gold">Men's talent</p>
+              <h3 className="mt-3 max-w-sm font-display text-3xl md:text-4xl">A bigger stage for every face.</h3>
+              <p className="mt-3 max-w-sm text-sm text-ivory/80">Discover and showcase male models alongside women and non-binary talent.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
