@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, MessageCircle, Send } from "lucide-react";
@@ -23,7 +23,7 @@ type ChatMessage = {
 
 // The migration adds the messages table. Keep this client untyped until database
 // types are regenerated from the applied external Supabase schema.
-const chatDb = supabase as unknown as ReturnType<typeof createClient>;
+const chatDb = supabase as unknown as SupabaseClient;
 
 export const Route = createFileRoute("/_authenticated/messages")({
   validateSearch: z.object({ with: z.string().uuid() }),
