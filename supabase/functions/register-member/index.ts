@@ -65,6 +65,18 @@ Deno.serve(async (request: Request) => {
   const country = cleanString(payload.country, 80);
   const contactPhone = normalizeInternationalPhone(payload.contact_phone) ?? "";
   const whatsappNumber = normalizeInternationalPhone(payload.whatsapp_number) ?? "";
+  const gender = payload.gender;
+  const height = optionalInteger(payload.height_cm, 100, 230);
+  const bust = optionalInteger(payload.bust_cm, 40, 180);
+  const chest = optionalInteger(payload.chest_cm, 40, 180);
+  const waist = optionalInteger(payload.waist_cm, 35, 160);
+  const hips = optionalInteger(payload.hips_cm, 50, 180);
+  const experience = optionalInteger(payload.experience_years, 0, 80);
+  const clothingSize = optionalText(payload.clothing_size, 30);
+  const hairColour = optionalText(payload.hair_colour, 50);
+  const eyeColour = optionalText(payload.eye_colour, 50);
+  const hasModelDetails = [payload.gender, payload.height_cm, payload.bust_cm, payload.chest_cm, payload.waist_cm, payload.hips_cm, payload.clothing_size, payload.hair_colour, payload.eye_colour, payload.experience_years]
+    .some((value) => value !== undefined && value !== null && value !== "");
 
   if (
     !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -84,6 +96,21 @@ Deno.serve(async (request: Request) => {
   ) {
     return json(400, { error: "Enter both phone numbers in international format, including + and the country calling code." });
   }
+  if (accountType === "model") {
+    if (!["female", "male", "non_binary", "other"].includes(String(gender))) {
+      return json(400, { error: "Select a valid gender for your model profile." });
+    }
+    if (![height, bust, chest, waist, hips, experience].every((field) => field.valid) ||
+        !clothingSize.valid || !hairColour.valid || !eyeColour.valid) {
+      return json(400, { error: "Please check the optional model measurements and profile details." });
+    }
+    if ((gender === "female" && chest.value !== null) || (gender === "male" && bust.value !== null)) {
+      return json(400, { error: "The submitted model details do not match the selected form." });
+    }
+  } else if (hasModelDetails) {
+    return json(400, { error: "Model-specific details can only be submitted for model accounts." });
+  }
+
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -111,6 +138,16 @@ Deno.serve(async (request: Request) => {
     country,
     contact_phone: accountType === "model" || accountType === "agency" ? contactPhone : null,
     whatsapp_number: accountType === "model" || accountType === "agency" ? whatsappNumber : null,
+    gender: accountType === "model" ? gender : null,
+    height_cm: accountType === "model" ? height.value : null,
+    bust_cm: accountType === "model" ? bust.value : null,
+    chest_cm: accountType === "model" ? chest.value : null,
+    waist_cm: accountType === "model" ? waist.value : null,
+    hips_cm: accountType === "model" ? hips.value : null,
+    clothing_size: accountType === "model" ? clothingSize.value : null,
+    hair_colour: accountType === "model" ? hairColour.value : null,
+    eye_colour: accountType === "model" ? eyeColour.value : null,
+    experience_years: accountType === "model" ? experience.value : null,
   });
 
   if (tokenError) {
