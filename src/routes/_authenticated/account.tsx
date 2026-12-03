@@ -62,7 +62,7 @@ function AccountPage() {
   const incomplete =
     !profile?.account_type ||
     !profile?.city ||
-    !profile?.state ||
+    !(profile as { state?: string | null } | null)?.state ||
     !profile?.full_name;
 
   const save = useMutation({
@@ -85,9 +85,10 @@ function AccountPage() {
       const { error } = await supabase
         .from("profiles")
         .upsert(
-          values.account_type
+          // `state` comes from the pending account-security database change (0005), which isn't in the generated types yet
+          (values.account_type
             ? { ...updateValues, account_type: values.account_type }
-            : updateValues,
+            : updateValues) as never,
         );
 
       if (error) throw error;
@@ -235,7 +236,7 @@ function AccountPage() {
             <select
               id="state"
               name="state"
-              defaultValue={profile?.state ?? ""}
+              defaultValue={(profile as { state?: string | null } | null)?.state ?? ""}
               required
               aria-invalid={!!errors.state}
               className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
