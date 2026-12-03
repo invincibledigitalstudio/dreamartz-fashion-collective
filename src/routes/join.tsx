@@ -313,7 +313,7 @@ function JoinPage() {
                   )}
                 </div>
 
-                {accountType === "model" && (
+                {(accountType === "model" || accountType === "agency") && (
                   <div className="space-y-8 border border-border p-6">
                     <div>
                       <p className="eyebrow text-primary">
