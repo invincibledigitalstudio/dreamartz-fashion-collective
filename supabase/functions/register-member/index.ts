@@ -82,10 +82,10 @@ Deno.serve(async (request: Request) => {
   }
 
   if (
-    accountType === "model" &&
+    (accountType === "model" || accountType === "agency") &&
     (!validIndianMobile(contactPhone) || !validIndianMobile(whatsappNumber))
   ) {
-    return json(400, { error: "Valid contact and WhatsApp numbers are required for model accounts." });
+    return json(400, { error: "Valid contact and WhatsApp numbers are required for model and agency accounts." });
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -112,8 +112,8 @@ Deno.serve(async (request: Request) => {
     city,
     state,
     country,
-    contact_phone: accountType === "model" ? contactPhone : null,
-    whatsapp_number: accountType === "model" ? whatsappNumber : null,
+    contact_phone: accountType === "model" || accountType === "agency" ? contactPhone : null,
+    whatsapp_number: accountType === "model" || accountType === "agency" ? whatsappNumber : null,
   });
 
   if (tokenError) {
