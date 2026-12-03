@@ -24,7 +24,7 @@ Account deletion is recorded before the Auth identity is removed. Direct message
 
 The authenticated `/admin-tools` page provides permission-scoped sections for:
 - Member directory and manual Premium grants for approved model profiles (1–24 months, no auto-renewal); active manual grants can be revoked.
-- Private model phone and WhatsApp lookup. The directory does not return contact details; an administrator must explicitly reveal one model's details, which writes an audit record.
+- Private model phone and WhatsApp lookup. The directory does not return contact details; an administrator must explicitly reveal one model or agency member's details, which writes an audit record.
 - Read-only review of recent chat messages through the audited administrator RPC.
 - Administrator audit events and retained account-deletion history.
 - Super Admin-only administrator lookup, permission assignment and access revocation. Super Admin tools require AAL2/TOTP and cannot modify or remove the Super Admin account.
