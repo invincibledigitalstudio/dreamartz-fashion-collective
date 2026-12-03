@@ -7,7 +7,8 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { getPublicModelProfile } from "@/lib/model-profile.functions";
+
+type ChatPartner = { id: string; full_name: string; account_type: string | null; city: string | null; country: string };
 
 type ChatMessage = {
   id: string;
@@ -31,9 +32,9 @@ export const Route = createFileRoute("/_authenticated/messages")({
     if (!recipientId || !z.string().uuid().safeParse(recipientId).success || recipientId === context.user.id) {
       throw redirect({ to: "/discover" });
     }
-    const recipient = await getPublicModelProfile({ data: { modelId: recipientId } });
-    if (!recipient) throw redirect({ to: "/discover" });
-    return { recipient };
+    const { data, error } = await chatDb.rpc("get_chat_partner", { _member_id: recipientId });
+    if (error || !data?.[0]) throw redirect({ to: "/inbox" });
+    return { recipient: data[0] as ChatPartner };
   },
   head: () => ({
     meta: [
@@ -99,15 +100,15 @@ function MessagesPage() {
 
   return (
     <section className="container-luxe min-h-[80vh] pb-24 pt-32 md:pt-40">
-      <Link to="/models/$modelId" params={{ modelId: recipient.id }} className="eyebrow inline-flex items-center gap-2 text-primary hover:underline">
-        <ArrowLeft className="size-3" /> Back to profile
+      <Link to="/inbox" className="eyebrow inline-flex items-center gap-2 text-primary hover:underline">
+        <ArrowLeft className="size-3" /> Back to messages
       </Link>
       <div className="mt-8 flex items-center gap-4 border-b border-border pb-6">
         <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-card text-primary">
           <MessageCircle className="size-5" />
         </div>
         <div>
-          <p className="eyebrow text-primary">Private conversation</p>
+          <p className="eyebrow text-primary">{recipient.account_type ? recipient.account_type.replace("_", " ") : "Member"} · Private conversation</p>
           <h1 className="mt-1 font-display text-3xl">{recipient.full_name}</h1>
           <p className="mt-1 text-xs text-muted-foreground">{[recipient.city, recipient.country].filter(Boolean).join(", ")}</p>
         </div>
