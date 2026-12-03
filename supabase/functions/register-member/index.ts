@@ -35,6 +35,20 @@ function normalizeInternationalPhone(value: unknown): string | null {
   return /^\+[1-9]\d{7,14}$/.test(normalized) ? normalized : null;
 }
 
+function optionalInteger(value: unknown, min: number, max: number): { value: number | null; valid: boolean } {
+  if (value === undefined || value === null || value === "") return { value: null, valid: true };
+  const parsed = typeof value === "number" ? value : Number(value);
+  const valid = Number.isInteger(parsed) && parsed >= min && parsed <= max;
+  return { value: valid ? parsed : null, valid };
+}
+
+function optionalText(value: unknown, max: number): { value: string | null; valid: boolean } {
+  if (value === undefined || value === null || value === "") return { value: null, valid: true };
+  if (typeof value !== "string") return { value: null, valid: false };
+  const cleaned = value.trim();
+  return { value: cleaned || null, valid: cleaned.length <= max };
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
