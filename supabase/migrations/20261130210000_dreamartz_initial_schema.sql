@@ -297,11 +297,11 @@ $$;
 CREATE OR REPLACE FUNCTION public.get_premium_models()
 RETURNS TABLE (
   id uuid, full_name text, city text, country text, bio text,
-  categories text[], skills text[], avatar_path text,
+  categories text[], skills text[], avatar_path text, avatar_thumb_path text,
   instagram_url text, website_url text, premium_ends_at timestamptz
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT m.id,p.full_name,p.city,p.country,m.bio,m.categories,m.skills,m.avatar_path,
+  SELECT m.id,p.full_name,p.city,p.country,m.bio,m.categories,m.skills,m.avatar_path,m.avatar_thumb_path,
     m.instagram_url,m.website_url,active_membership.ends_at
   FROM public.model_profiles m
   JOIN public.profiles p ON p.id = m.id
@@ -316,7 +316,25 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WHERE p.account_type = 'model' AND m.is_public = true
     AND m.approval_status = 'approved'
   ORDER BY m.created_at DESC;
-$$;
+$;
+
+CREATE OR REPLACE FUNCTION public.get_public_models()
+RETURNS TABLE (
+  id uuid, full_name text, city text, country text, bio text,
+  categories text[], skills text[], avatar_path text, avatar_thumb_path text,
+  instagram_url text, website_url text, is_premium boolean, created_at timestamptz
+)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
+  SELECT m.id,p.full_name,p.city,p.country,m.bio,m.categories,m.skills,
+    m.avatar_path,m.avatar_thumb_path,m.instagram_url,m.website_url,
+    public.has_active_premium(m.id),m.created_at
+  FROM public.model_profiles m
+  JOIN public.profiles p ON p.id=m.id
+  WHERE p.account_type='model' AND m.is_public=true
+    AND m.approval_status='approved'
+  ORDER BY m.created_at DESC
+  LIMIT 24;
+$;
 
 CREATE POLICY "Models view own profile" ON public.model_profiles
   FOR SELECT TO authenticated USING (auth.uid() = id);
@@ -784,6 +802,7 @@ REVOKE ALL ON FUNCTION public.has_active_premium(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.has_admin_permission(text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.get_public_model_profile(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_premium_models() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_public_models() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_model_approval_queue() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.review_model_profile(uuid,text,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) FROM PUBLIC,anon;
@@ -801,6 +820,7 @@ GRANT EXECUTE ON FUNCTION public.has_active_premium(uuid) TO authenticated,servi
 GRANT EXECUTE ON FUNCTION public.has_admin_permission(text) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_public_model_profile(uuid) TO anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_premium_models() TO anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.get_public_models() TO anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_model_approval_queue() TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.review_model_profile(uuid,text,text) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) TO authenticated,service_role;
