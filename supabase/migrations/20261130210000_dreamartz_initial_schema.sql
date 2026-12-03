@@ -339,6 +339,29 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $public_models$
   LIMIT 24;
 $public_models$;
 
+CREATE OR REPLACE FUNCTION public.get_chat_partner(_member_id uuid)
+RETURNS TABLE(id uuid, full_name text, account_type text, city text, country text)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $chat_partner$
+BEGIN
+  IF auth.uid() IS NULL OR _member_id IS NULL OR _member_id = auth.uid() THEN
+    RETURN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = _member_id) THEN
+    RETURN;
+  END IF;
+  IF NOT public.is_public_model(_member_id::text) AND NOT EXISTS (
+    SELECT 1 FROM public.messages m
+    WHERE (m.sender_id = auth.uid() AND m.recipient_id = _member_id)
+       OR (m.sender_id = _member_id AND m.recipient_id = auth.uid())
+  ) THEN
+    RETURN;
+  END IF;
+  RETURN QUERY
+    SELECT p.id,p.full_name,p.account_type::text,p.city,p.country
+    FROM public.profiles p WHERE p.id = _member_id;
+END;
+$chat_partner$;
+
 CREATE POLICY "Models view own profile" ON public.model_profiles
   FOR SELECT TO authenticated USING (auth.uid() = id);
 CREATE POLICY "Models create own profile" ON public.model_profiles
@@ -806,6 +829,7 @@ REVOKE ALL ON FUNCTION public.has_admin_permission(text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.get_public_model_profile(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_premium_models() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_public_models() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_chat_partner(uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.get_model_approval_queue() FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.review_model_profile(uuid,text,text) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) FROM PUBLIC,anon;
@@ -824,6 +848,7 @@ GRANT EXECUTE ON FUNCTION public.has_admin_permission(text) TO authenticated,ser
 GRANT EXECUTE ON FUNCTION public.get_public_model_profile(uuid) TO anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_premium_models() TO anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_public_models() TO anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.get_chat_partner(uuid) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_model_approval_queue() TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.review_model_profile(uuid,text,text) TO authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_admin_chat_messages(integer,timestamptz) TO authenticated,service_role;
