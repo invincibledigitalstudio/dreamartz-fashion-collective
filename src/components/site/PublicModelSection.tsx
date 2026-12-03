@@ -23,8 +23,8 @@ export function PublicModelSection({
   });
 
   const intro = premium
-    ? "Discover approved models with an active DREAMARTZ Premium membership."
-    : "Meet the newest approved models joining the DREAMARTZ community.";
+    ? "Discover approved women, men and non-binary models with an active DREAMARTZ Premium membership."
+    : "Meet the newest women, men and non-binary models joining the DREAMARTZ community.";
 
   return (
     <section className={cn("py-20 md:py-28", className)}>
@@ -35,11 +35,11 @@ export function PublicModelSection({
             <h2 className="mt-4 text-4xl leading-tight md:text-6xl">
               {premium ? (
                 <>
-                  Premium <em className="text-gold-gradient">models.</em>
+                  Premium <em className="text-gold-gradient">talent.</em>
                 </>
               ) : (
                 <>
-                  Meet the <em className="text-primary">newest faces.</em>
+                  Meet the <em className="text-primary">newest talent.</em>
                 </>
               )}
             </h2>
