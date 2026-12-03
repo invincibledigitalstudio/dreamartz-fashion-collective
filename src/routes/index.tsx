@@ -3,7 +3,7 @@ import { ArrowUpRight, BadgeCheck, Flag, ShieldCheck, Sparkles } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { CREATIVES, ROLES } from "@/lib/sample-data";
-import { Discover facesEmptyState } from "@/components/site/ModelsEmptyState";
+import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
 import { PublicModelSection } from "@/components/site/PublicModelSection";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
