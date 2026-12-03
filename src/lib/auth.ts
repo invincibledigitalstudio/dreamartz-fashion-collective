@@ -35,10 +35,10 @@ export const passwordSchema = z
 const internationalPhoneSchema = z
   .string()
   .trim()
-  .transform((value) => value.replace(/[\\s().-]/g, ""))
+  .transform((value) => value.replace(/[\s().-]/g, ""))
   .pipe(
     z.string().regex(
-      /^\\+[1-9]\\d{7,14}$/,
+      /^\+[1-9]\d{7,14}$/,
       "Enter the full international number, including + and country calling code (for example, +919876543210)"
     )
   );
