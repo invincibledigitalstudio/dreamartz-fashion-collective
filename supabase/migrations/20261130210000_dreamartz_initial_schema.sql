@@ -721,6 +721,9 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'SUPER_ADMIN_PROTECTED' USING ERRCODE = '42501';
   END IF;
+  IF NOT ('access_admin' = ANY(v_permissions)) THEN
+    RAISE EXCEPTION 'ADMIN_ACCESS_PERMISSION_REQUIRED' USING ERRCODE = '22023';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM unnest(v_permissions) p
     WHERE p NOT IN ('access_admin','approve_models','review_chats','view_private_contacts',
