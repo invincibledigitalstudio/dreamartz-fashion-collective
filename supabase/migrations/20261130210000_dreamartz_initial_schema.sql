@@ -970,7 +970,7 @@ END;
 $admin_get_admin_users$;
 
 CREATE OR REPLACE FUNCTION public.admin_find_user_by_email(_email text)
-RETURNS TABLE(user_id uuid,email text,full_name text,account_type text,is_admin boolean)
+RETURNS TABLE(user_id uuid,email text,full_name text,account_type text,is_admin boolean,is_super_admin boolean)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $admin_find_user_by_email$
 BEGIN
   IF NOT public.is_super_admin_mfa() THEN RAISE EXCEPTION 'SUPER_ADMIN_REQUIRED' USING ERRCODE = '42501'; END IF;
@@ -981,7 +981,7 @@ BEGIN
   RETURN QUERY
   SELECT u.id,u.email,p.full_name,p.account_type::text,EXISTS(
     SELECT 1 FROM public.admin_users a WHERE a.user_id=u.id
-  )
+  ),COALESCE((SELECT a.is_super_admin FROM public.admin_users a WHERE a.user_id=u.id),false)
   FROM auth.users u LEFT JOIN public.profiles p ON p.id=u.id
   WHERE lower(u.email)=lower(trim(_email)) AND u.email_confirmed_at IS NOT NULL;
 END;
