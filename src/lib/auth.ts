@@ -35,7 +35,13 @@ export const passwordSchema = z
 const internationalPhoneSchema = z
   .string()
   .trim()
-  .regex(/^\+[1-9]\d{7,14}$/, "Enter the full international number, including + and country calling code (for example, +919876543210)");
+  .transform((value) => value.replace(/[\\s().-]/g, ""))
+  .pipe(
+    z.string().regex(
+      /^\\+[1-9]\\d{7,14}$/,
+      "Enter the full international number, including + and country calling code (for example, +919876543210)"
+    )
+  );
 
 const baseProfileSchema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
