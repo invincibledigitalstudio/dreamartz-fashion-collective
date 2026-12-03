@@ -18,6 +18,7 @@ export function PublicModelSection({
     queryKey: ["public-model-directory", section],
     queryFn: () => getPublicModelDirectory({ data: { section } }),
     staleTime: 60_000,
+    refetchInterval: 60_000,
     retry: 1,
   });
 
