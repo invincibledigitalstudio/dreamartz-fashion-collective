@@ -147,7 +147,7 @@ function MessagesPage() {
       {limitReached && (
         <div role="status" className="mt-5 border border-primary/40 p-5">
           <p className="font-display text-2xl">You’ve reached today’s message limit.</p>
-          <p className="mt-2 text-sm text-muted-foreground">Regular members can send 10 messages per day. Premium members can chat without a daily limit.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Upgrade to Premium for unlimited chat. Premium checkout is not active yet, but your daily limit will reset tomorrow.</p>
           <Link to="/account" className="mt-3 inline-block text-sm text-primary underline-offset-4 hover:underline">View your account</Link>
         </div>
       )}
