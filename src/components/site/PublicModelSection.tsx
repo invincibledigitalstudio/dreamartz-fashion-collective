@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Crown, Sparkles } from "lucide-react";
+import { ArrowUpRight, Crown } from "lucide-react";
 import { getPublicModelDirectory } from "@/lib/public-models.functions";
 import { cn } from "@/lib/utils";
 
@@ -21,13 +21,13 @@ export function PublicModelSection({
     retry: 1,
   });
 
-  const title = premium ? "Premium models" : "New joinees";
   const intro = premium
     ? "Discover approved models with an active DREAMARTZ Premium membership."
     : "Meet the newest approved models joining the DREAMARTZ community.";
 
   return (
-    <section className={cn("container-luxe py-20 md:py-28", className)}>
+    <section className={cn("py-20 md:py-28", className)}>
+      <div className="container-luxe">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div>
           <p className="eyebrow text-primary">{premium ? "Featured talent" : "Fresh faces"}</p>
@@ -43,7 +43,7 @@ export function PublicModelSection({
 
       {isPending ? (
         <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {Array.from({ length: premium ? 4 : 4 }).map((_, index) => (
+          {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="aspect-[3/4] animate-pulse bg-card" />
           ))}
         </div>
@@ -57,7 +57,7 @@ export function PublicModelSection({
         </p>
       ) : (
         <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {data.slice(0, premium ? 8 : 8).map((model) => {
+          {data.slice(0, 8).map((model) => {
             const initials = model.full_name.split(/\\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
             return (
               <Link
@@ -84,6 +84,7 @@ export function PublicModelSection({
           })}
         </div>
       )}
+      </div>
     </section>
   );
 }
