@@ -301,7 +301,7 @@ RETURNS TABLE (
   categories text[], skills text[], avatar_path text, avatar_thumb_path text,
   instagram_url text, website_url text, premium_ends_at timestamptz
 )
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $premium_models$
   SELECT m.id,p.full_name,p.city,p.country,m.bio,m.categories,m.skills,m.avatar_path,m.avatar_thumb_path,
     m.instagram_url,m.website_url,active_membership.ends_at
   FROM public.model_profiles m
@@ -317,7 +317,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WHERE p.account_type = 'model' AND m.is_public = true
     AND m.approval_status = 'approved'
   ORDER BY m.created_at DESC;
-$;
+$premium_models$;
 
 CREATE OR REPLACE FUNCTION public.get_public_models()
 RETURNS TABLE (
