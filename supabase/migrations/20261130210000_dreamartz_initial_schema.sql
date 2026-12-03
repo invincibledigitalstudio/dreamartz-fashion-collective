@@ -831,15 +831,15 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $my_premium_sta
     latest.starts_at,
     latest.ends_at,
     COALESCE(latest.auto_renew, false)
-  FROM (SELECT auth.uid() AS user_id) current_user
+  FROM (SELECT auth.uid() AS user_id) viewer
   LEFT JOIN LATERAL (
     SELECT pm.status,pm.source,pm.starts_at,pm.ends_at,pm.auto_renew
     FROM public.premium_memberships pm
-    WHERE pm.user_id = current_user.user_id
+    WHERE pm.user_id = viewer.user_id
     ORDER BY pm.created_at DESC
     LIMIT 1
   ) latest ON true
-  WHERE current_user.user_id IS NOT NULL;
+  WHERE viewer.user_id IS NOT NULL;
 $my_premium_status$;
 
 -- Administrative member directory. Email is only returned to an administrator
