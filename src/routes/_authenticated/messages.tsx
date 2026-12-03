@@ -26,9 +26,9 @@ const chatDb = supabase as unknown as ReturnType<typeof createClient>;
 
 export const Route = createFileRoute("/_authenticated/messages")({
   validateSearch: z.object({ with: z.string().uuid() }),
-  loader: async ({ location }) => {
+  loader: async ({ location, context }) => {
     const recipientId = new URLSearchParams(location.searchStr).get("with");
-    if (!recipientId || !z.string().uuid().safeParse(recipientId).success) {
+    if (!recipientId || !z.string().uuid().safeParse(recipientId).success || recipientId === context.user.id) {
       throw redirect({ to: "/discover" });
     }
     const recipient = await getPublicModelProfile({ data: { modelId: recipientId } });
