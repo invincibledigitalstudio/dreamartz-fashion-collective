@@ -37,7 +37,7 @@ function normalizeInternationalPhone(value: unknown): string | null {
 
 function optionalInteger(value: unknown, min: number, max: number): { value: number | null; valid: boolean } {
   if (value === undefined || value === null || value === "") return { value: null, valid: true };
-  if (typeof value === "string" && !/^\\d{1,3}$/.test(value.trim())) return { value: null, valid: false };
+  if (typeof value === "string" && !/^\d{1,3}$/.test(value.trim())) return { value: null, valid: false };
   const parsed = typeof value === "number" ? value : Number(value);
   const valid = Number.isInteger(parsed) && parsed >= min && parsed <= max;
   return { value: valid ? parsed : null, valid };
