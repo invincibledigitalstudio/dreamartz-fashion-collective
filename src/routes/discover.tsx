@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
-import { SAMPLE_TALENT } from "@/lib/sample-data";
 
 export const Route = createFileRoute("/discover")({
   head: () => ({
@@ -59,26 +58,7 @@ function DiscoverPage() {
         {/* No approved public model profiles are listed yet */}
         <ModelsEmptyState className="mt-14" />
 
-        <div className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-8">
-          {SAMPLE_TALENT.map((t) => (
-            <article key={t.name} className="group">
-              <div className="relative aspect-[3/4] overflow-hidden bg-card">
-                <img
-                  src={t.image}
-                  alt={`${t.name}, ${t.role}`}
-                  loading="lazy"
-                  width={768}
-                  height={1024}
-                  className="size-full object-cover transition-transform duration-1000 group-hover:scale-105"
-                />
-              </div>
-              <h2 className="mt-4 text-xl md:text-2xl">{t.name}</h2>
-              <p className="eyebrow mt-1 text-[0.6rem] text-muted-foreground">
-                {t.role} · {t.city}
-              </p>
-            </article>
-          ))}
-        </div>
+        <p className="mt-8 text-center text-xs leading-relaxed text-muted-foreground">Only approved public profiles will appear here. No placeholder talent profiles are displayed.</p>
       </section>
     </>
   );
