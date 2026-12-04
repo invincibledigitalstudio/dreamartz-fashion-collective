@@ -49,11 +49,6 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
-          {adminLinkVisible && (
-            <Link to="/admin" className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.1em] text-primary transition-colors hover:text-foreground">
-              <ShieldCheck className="size-4" /> Admin
-            </Link>
-          )}
         </nav>
 
         <div className={cn("hidden items-center gap-3 transition-opacity xl:flex", !ready && "opacity-0")}>
@@ -78,6 +73,12 @@ export function SiteHeader() {
           )}
         </div>
 
+        {adminLinkVisible && (
+          <Link to="/admin" aria-label="Open Admin Panel" title="Admin Panel" className="mr-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-primary transition-colors hover:text-foreground">
+            <ShieldCheck className="size-5" /> <span className="hidden sm:inline">Admin Panel</span>
+          </Link>
+        )}
+
         <Sheet>
           <SheetTrigger asChild>
             <Button variant="quiet" size="icon" className="text-foreground xl:hidden" aria-label="Open menu">
@@ -95,13 +96,6 @@ export function SiteHeader() {
                     </Link>
                   </SheetClose>
                 ))}
-                {adminLinkVisible && (
-                  <SheetClose asChild>
-                    <Link to="/admin" className="inline-flex items-center gap-3 font-display text-3xl text-primary transition-colors hover:text-foreground">
-                      <ShieldCheck className="size-6" /> Admin
-                    </Link>
-                  </SheetClose>
-                )}
               </nav>
               <div className="gold-rule my-10" />
               <div className="mt-auto flex flex-col gap-3">
@@ -138,11 +132,11 @@ export function SiteHeader() {
         </Sheet>
       </div>
     </header>
-    {session && (
+    (
       <Link
-        to="/chat"
-        aria-label="Open chat"
-        title="Chat"
+        to={session ? "/chat" : "/login"}
+        aria-label={session ? "Open chat" : "Sign in to chat"}
+        title={session ? "Chat" : "Sign in to chat"}
         className="fixed bottom-6 right-6 z-[60] flex size-14 items-center justify-center rounded-full border border-primary/60 bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       >
         <MessageCircle className="size-6" strokeWidth={1.8} />
