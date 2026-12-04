@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { Menu, ShieldCheck } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Wordmark } from "./Wordmark";
@@ -19,6 +21,7 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const { session, ready } = useAuth();
   const signOut = useSignOut();
+  const adminLinkVisible = Boolean(session);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -48,6 +51,11 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
+          {adminLinkVisible && (
+            <Link to="/admin" className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.1em] text-primary transition-colors hover:text-foreground">
+              <ShieldCheck className="size-4" /> Admin
+            </Link>
+          )}
         </nav>
 
         <div className={cn("hidden items-center gap-3 transition-opacity xl:flex", !ready && "opacity-0")}>
@@ -89,6 +97,13 @@ export function SiteHeader() {
                     </Link>
                   </SheetClose>
                 ))}
+                {adminLinkVisible && (
+                  <SheetClose asChild>
+                    <Link to="/admin" className="inline-flex items-center gap-3 font-display text-3xl text-primary transition-colors hover:text-foreground">
+                      <ShieldCheck className="size-6" /> Admin
+                    </Link>
+                  </SheetClose>
+                )}
               </nav>
               <div className="gold-rule my-10" />
               <div className="mt-auto flex flex-col gap-3">
