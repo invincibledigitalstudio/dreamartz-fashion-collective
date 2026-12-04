@@ -1,7 +1,7 @@
 
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -54,16 +54,27 @@ export const Route = createFileRoute("/_authenticated/account")({
 function AccountPage() {
   const { user } = Route.useRouteContext();
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
+  const adminPermission = useQuery({
+    queryKey: ["account-admin-permission", user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("has_admin_permission", { _permission: "access_admin" });
+      if (error) throw error;
+      return data === true;
+    },
+    retry: false,
+  });
   const queryClient = useQueryClient();
   const signOut = useSignOut();
 
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const incomplete =
-    !profile?.account_type ||
-    !profile?.city ||
-    !(profile as { state?: string | null } | null)?.state ||
-    !profile?.full_name;
+    !adminPermission.data && (
+      !profile?.account_type ||
+      !profile?.city ||
+      !(profile as { state?: string | null } | null)?.state ||
+      !profile?.full_name
+    );
 
   const save = useMutation({
     mutationFn: async (values: {
@@ -144,10 +155,28 @@ function AccountPage() {
       </h1>
 
       <p className="mt-6 text-sm text-muted-foreground">
-        {user.email} · {accountTypeLabel(profile?.account_type)}
+        {user.email} · {adminPermission.data ? "Super Admin" : accountTypeLabel(profile?.account_type)}
       </p>
 
-      {profile?.account_type === "model" && (
+      {adminPermission.data === true && (
+        <div className="mt-10 max-w-2xl border border-primary/40 bg-card p-6">
+          <p className="eyebrow text-primary">Super Admin account</p>
+          <h2 className="mt-3 font-display text-2xl">Your administrator account is ready.</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            You do not need to choose a member account type or complete a model, brand or creative profile.
+            Open the secure Admin Panel to continue. Authenticator verification may be required.
+          </p>
+          <Button asChild variant="luxe" size="lg" className="mt-5">
+            <Link to="/admin">Open Admin Dashboard</Link>
+          </Button>
+        </div>
+      )}
+
+      {adminPermission.isLoading && (
+        <p className="mt-8 text-sm text-muted-foreground">Checking account permissions…</p>
+      )}
+
+      {adminPermission.data !== true && profile?.account_type === "model" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
           <div>
             <p className="font-display text-2xl">Model profile</p>
@@ -161,7 +190,7 @@ function AccountPage() {
         </div>
       )}
 
-      {profile?.account_type === "brand" && (
+      {adminPermission.data !== true && profile?.account_type === "brand" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
           <div>
             <p className="font-display text-2xl">Casting brief writer</p>
@@ -175,13 +204,13 @@ function AccountPage() {
         </div>
       )}
 
-      {incomplete && (
+      {!adminPermission.isLoading && adminPermission.data !== true && incomplete && (
         <p role="status" className="mt-10 max-w-2xl border border-primary/40 p-4 text-sm text-foreground/80">
           Complete your profile so you can continue setting up your DREAMARTZ account.
         </p>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="mt-14 max-w-2xl">
+      {adminPermission.data !== true && <form onSubmit={handleSubmit} noValidate className="mt-14 max-w-2xl">
         <div className="space-y-8">
           <AuthField
             id="full_name"
@@ -260,7 +289,7 @@ function AccountPage() {
             Sign out
           </Button>
         </div>
-      </form>
+      </form>}
     </section>
   );
 }
