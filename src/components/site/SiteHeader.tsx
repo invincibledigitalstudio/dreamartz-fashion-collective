@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { Menu, MessageCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Wordmark } from "./Wordmark";
@@ -11,7 +11,6 @@ const NAV = [
   { to: "/discover", label: "Discover" },
   { to: "/premium-models", label: "Premium Models" },
   { to: "/castings", label: "Castings" },
-  { to: "/chat", label: "Chat" },
   { to: "/about", label: "About" },
 ] as const;
 
@@ -19,6 +18,7 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const { session, ready } = useAuth();
   const signOut = useSignOut();
+  const adminLinkVisible = Boolean(session);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -28,6 +28,7 @@ export function SiteHeader() {
   }, []);
 
   return (
+    <>
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-50 transition-all duration-500",
@@ -48,6 +49,11 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
+          {adminLinkVisible && (
+            <Link to="/admin" className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.1em] text-primary transition-colors hover:text-foreground">
+              <ShieldCheck className="size-4" /> Admin
+            </Link>
+          )}
         </nav>
 
         <div className={cn("hidden items-center gap-3 transition-opacity xl:flex", !ready && "opacity-0")}>
@@ -89,6 +95,13 @@ export function SiteHeader() {
                     </Link>
                   </SheetClose>
                 ))}
+                {adminLinkVisible && (
+                  <SheetClose asChild>
+                    <Link to="/admin" className="inline-flex items-center gap-3 font-display text-3xl text-primary transition-colors hover:text-foreground">
+                      <ShieldCheck className="size-6" /> Admin
+                    </Link>
+                  </SheetClose>
+                )}
               </nav>
               <div className="gold-rule my-10" />
               <div className="mt-auto flex flex-col gap-3">
@@ -125,5 +138,16 @@ export function SiteHeader() {
         </Sheet>
       </div>
     </header>
+    {session && (
+      <Link
+        to="/chat"
+        aria-label="Open chat"
+        title="Chat"
+        className="fixed bottom-6 right-6 z-[60] flex size-14 items-center justify-center rounded-full border border-primary/60 bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      >
+        <MessageCircle className="size-6" strokeWidth={1.8} />
+      </Link>
+    )}
+    </>
   );
 }

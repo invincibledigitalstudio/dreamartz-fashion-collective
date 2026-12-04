@@ -22,6 +22,9 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAdminApprovalsRouteImport } from './routes/_authenticated/admin-approvals'
+import { Route as AuthenticatedAdminToolsRouteImport } from './routes/_authenticated/admin-tools'
 import { Route as AuthenticatedCastingBriefRouteImport } from './routes/_authenticated/casting-brief'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedModelProfileRouteImport } from './routes/_authenticated/model-profile'
@@ -91,6 +94,9 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({ id: '/admin', path: '/admin', getParentRoute: () => AuthenticatedRouteRoute } as any)
+const AuthenticatedAdminApprovalsRoute = AuthenticatedAdminApprovalsRouteImport.update({ id: '/admin-approvals', path: '/admin-approvals', getParentRoute: () => AuthenticatedRouteRoute } as any)
+const AuthenticatedAdminToolsRoute = AuthenticatedAdminToolsRouteImport.update({ id: '/admin-tools', path: '/admin-tools', getParentRoute: () => AuthenticatedRouteRoute } as any)
 const AuthenticatedCastingBriefRoute =
   AuthenticatedCastingBriefRouteImport.update({
     id: '/casting-brief',
@@ -127,6 +133,9 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/admin-approvals': typeof AuthenticatedAdminApprovalsRoute
+  '/admin-tools': typeof AuthenticatedAdminToolsRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/chat': typeof AuthenticatedChatRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
@@ -165,6 +174,9 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/admin-approvals': typeof AuthenticatedAdminApprovalsRoute
+  '/_authenticated/admin-tools': typeof AuthenticatedAdminToolsRoute
   '/_authenticated/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/model-profile': typeof AuthenticatedModelProfileRoute
@@ -185,6 +197,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/account'
+    | '/admin'
+    | '/admin-approvals'
+    | '/admin-tools'
     | '/casting-brief'
     | '/chat'
     | '/model-profile'
@@ -203,6 +218,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/account'
+    | '/admin'
+    | '/admin-approvals'
+    | '/admin-tools'
     | '/casting-brief'
     | '/chat'
     | '/model-profile'
@@ -222,6 +240,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/_authenticated/account'
+    | '/_authenticated/admin'
+    | '/_authenticated/admin-approvals'
+    | '/_authenticated/admin-tools'
     | '/_authenticated/casting-brief'
     | '/_authenticated/chat'
     | '/_authenticated/model-profile'
@@ -330,6 +351,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': { id: '/_authenticated/admin', path: '/admin', fullPath: '/admin', preLoaderRoute: typeof AuthenticatedAdminRouteImport, parentRoute: typeof AuthenticatedRouteRouteImport }
+    '/_authenticated/admin-approvals': { id: '/_authenticated/admin-approvals', path: '/admin-approvals', fullPath: '/admin-approvals', preLoaderRoute: typeof AuthenticatedAdminApprovalsRouteImport, parentRoute: typeof AuthenticatedRouteRouteImport }
+    '/_authenticated/admin-tools': { id: '/_authenticated/admin-tools', path: '/admin-tools', fullPath: '/admin-tools', preLoaderRoute: typeof AuthenticatedAdminToolsRouteImport, parentRoute: typeof AuthenticatedRouteRouteImport }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRouteImport
+    }
+    '/_authenticated/admin-approvals': {
+      id: '/_authenticated/admin-approvals'
+      path: '/admin-approvals'
+      fullPath: '/admin-approvals'
+      preLoaderRoute: typeof AuthenticatedAdminApprovalsRouteImport
+      parentRoute: typeof AuthenticatedRouteRouteImport
+    }
+    '/_authenticated/admin-tools': {
+      id: '/_authenticated/admin-tools'
+      path: '/admin-tools'
+      fullPath: '/admin-tools'
+      preLoaderRoute: typeof AuthenticatedAdminToolsRouteImport
+      parentRoute: typeof AuthenticatedRouteRouteImport
+    }
     '/_authenticated/account': {
       id: '/_authenticated/account'
       path: '/account'
@@ -369,6 +414,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAdminApprovalsRoute: typeof AuthenticatedAdminApprovalsRoute
+  AuthenticatedAdminToolsRoute: typeof AuthenticatedAdminToolsRoute
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedCastingBriefRoute: typeof AuthenticatedCastingBriefRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
@@ -376,6 +424,9 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAdminApprovalsRoute: AuthenticatedAdminApprovalsRoute,
+  AuthenticatedAdminToolsRoute: AuthenticatedAdminToolsRoute,
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedCastingBriefRoute: AuthenticatedCastingBriefRoute,
   AuthenticatedChatRoute: AuthenticatedChatRoute,
