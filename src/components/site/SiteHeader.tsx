@@ -132,8 +132,7 @@ export function SiteHeader() {
         </Sheet>
       </div>
     </header>
-    (
-      <Link
+    <Link
         to={session ? "/chat" : "/login"}
         aria-label={session ? "Open chat" : "Sign in to chat"}
         title={session ? "Chat" : "Sign in to chat"}
@@ -141,7 +140,6 @@ export function SiteHeader() {
       >
         <MessageCircle className="size-6" strokeWidth={1.8} />
       </Link>
-    )}
     </>
   );
 }
