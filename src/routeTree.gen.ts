@@ -354,6 +354,27 @@ declare module '@tanstack/react-router' {
     '/_authenticated/admin': { id: '/_authenticated/admin', path: '/admin', fullPath: '/admin', preLoaderRoute: typeof AuthenticatedAdminRouteImport, parentRoute: typeof AuthenticatedRouteRouteImport }
     '/_authenticated/admin-approvals': { id: '/_authenticated/admin-approvals', path: '/admin-approvals', fullPath: '/admin-approvals', preLoaderRoute: typeof AuthenticatedAdminApprovalsRouteImport, parentRoute: typeof AuthenticatedRouteRouteImport }
     '/_authenticated/admin-tools': { id: '/_authenticated/admin-tools', path: '/admin-tools', fullPath: '/admin-tools', preLoaderRoute: typeof AuthenticatedAdminToolsRouteImport, parentRoute: typeof AuthenticatedRouteRouteImport }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRouteImport
+    }
+    '/_authenticated/admin-approvals': {
+      id: '/_authenticated/admin-approvals'
+      path: '/admin-approvals'
+      fullPath: '/admin-approvals'
+      preLoaderRoute: typeof AuthenticatedAdminApprovalsRouteImport
+      parentRoute: typeof AuthenticatedRouteRouteImport
+    }
+    '/_authenticated/admin-tools': {
+      id: '/_authenticated/admin-tools'
+      path: '/admin-tools'
+      fullPath: '/admin-tools'
+      preLoaderRoute: typeof AuthenticatedAdminToolsRouteImport
+      parentRoute: typeof AuthenticatedRouteRouteImport
+    }
     '/_authenticated/account': {
       id: '/_authenticated/account'
       path: '/account'
