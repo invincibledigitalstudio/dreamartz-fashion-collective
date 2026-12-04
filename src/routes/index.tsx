@@ -89,7 +89,7 @@ function Hero() {
           {[
             ["Models", "Discover faces"],
             ["Castings", "Apply in a tap"],
-            ["Free", "Always free to join"],
+            ["Free", "Free to join"],
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="font-display text-2xl md:text-3xl">{k}</dt>
@@ -383,7 +383,7 @@ const TRUST = [
   { icon: BadgeCheck, title: "Verified profiles", body: "Identity and portfolio checks for talent, brands and agencies." },
   { icon: ShieldCheck, title: "Active moderation", body: "A dedicated team keeps content professional and respectful." },
   { icon: Flag, title: "Report anything", body: "Flag suspicious castings or messages — we review every report." },
-  { icon: Sparkles, title: "Always free to join", body: "Create a profile, apply and connect without paying a rupee." },
+  { icon: Sparkles, title: "Free to join", body: "Create a profile and connect with the fashion community." },
 ];
 
 function Trust() {
