@@ -136,9 +136,6 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/admin-approvals': typeof AuthenticatedAdminApprovalsRoute
   '/admin-tools': typeof AuthenticatedAdminToolsRoute
-  '/admin': typeof AuthenticatedAdminRoute
-  '/admin-approvals': typeof AuthenticatedAdminApprovalsRoute
-  '/admin-tools': typeof AuthenticatedAdminToolsRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/chat': typeof AuthenticatedChatRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
@@ -203,9 +200,6 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin-approvals'
     | '/admin-tools'
-    | '/admin'
-    | '/admin-approvals'
-    | '/admin-tools'
     | '/casting-brief'
     | '/chat'
     | '/model-profile'
@@ -224,6 +218,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/account'
+    | '/admin'
+    | '/admin-approvals'
+    | '/admin-tools'
     | '/casting-brief'
     | '/chat'
     | '/model-profile'
