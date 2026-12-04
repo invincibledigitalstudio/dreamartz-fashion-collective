@@ -26,7 +26,6 @@ export type Database = {
           thumb_path: string | null
           width: number | null
         }
-        ComputedFields: never
         Insert: {
           caption?: string
           created_at?: string
@@ -61,9 +60,20 @@ export type Database = {
       }
       model_profiles: {
         Row: {
+          approval_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          review_note: string | null
           avatar_path: string | null
           avatar_thumb_path: string | null
           bio: string
+          bust_cm: number | null
+          chest_cm: number | null
+          waist_cm: number | null
+          hips_cm: number | null
+          clothing_size: string | null
+          hair_colour: string | null
+          eye_colour: string | null
           birth_date: string | null
           categories: string[]
           created_at: string
@@ -80,11 +90,21 @@ export type Database = {
           updated_at: string
           website_url: string | null
         }
-        ComputedFields: never
         Insert: {
+          approval_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          review_note?: string | null
           avatar_path?: string | null
           avatar_thumb_path?: string | null
           bio?: string
+          bust_cm?: number | null
+          chest_cm?: number | null
+          waist_cm?: number | null
+          hips_cm?: number | null
+          clothing_size?: string | null
+          hair_colour?: string | null
+          eye_colour?: string | null
           birth_date?: string | null
           categories?: string[]
           created_at?: string
@@ -102,9 +122,20 @@ export type Database = {
           website_url?: string | null
         }
         Update: {
+          approval_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          review_note?: string | null
           avatar_path?: string | null
           avatar_thumb_path?: string | null
           bio?: string
+          bust_cm?: number | null
+          chest_cm?: number | null
+          waist_cm?: number | null
+          hips_cm?: number | null
+          clothing_size?: string | null
+          hair_colour?: string | null
+          eye_colour?: string | null
           birth_date?: string | null
           categories?: string[]
           created_at?: string
@@ -139,9 +170,9 @@ export type Database = {
           created_at: string
           full_name: string
           id: string
+          state: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type"] | null
           city?: string | null
@@ -149,6 +180,7 @@ export type Database = {
           created_at?: string
           full_name?: string
           id: string
+          state?: string | null
           updated_at?: string
         }
         Update: {
@@ -158,6 +190,7 @@ export type Database = {
           created_at?: string
           full_name?: string
           id?: string
+          state?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -167,6 +200,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_model_approval_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          model_id: string
+          full_name: string
+          city: string | null
+          state: string | null
+          country: string
+          bio: string
+          categories: string[]
+          skills: string[]
+          avatar_path: string | null
+          approval_status: string
+          submitted_at: string
+        }[]
+      }
+      has_admin_permission: { Args: { _permission: string }; Returns: boolean }
+      review_model_profile: {
+        Args: { _model_id: string; _decision: string; _note?: string | null }
+        Returns: undefined
+      }
       get_public_model_profile: {
         Args: { _model_id: string }
         Returns: {
@@ -188,7 +242,7 @@ export type Database = {
       }
       is_model_account: { Args: { _user_id: string }; Returns: boolean }
       is_public_model: { Args: { _model_id: string }; Returns: boolean }
-      my_model_file_count: { Args: Record<PropertyKey, never>; Returns: number }
+      my_model_file_count: { Args: never; Returns: number }
     }
     Enums: {
       account_type:

@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -33,13 +32,30 @@ export const passwordSchema = z
   .regex(/[A-Za-z]/, "Include at least one letter")
   .regex(/[0-9]/, "Include at least one number");
 
-const indianMobileSchema = z
+const internationalPhoneSchema = z
   .string()
   .trim()
-  .regex(
-    /^(?:\+91[\s-]?)?[6-9]\d{9}$/,
-    "Enter a valid 10-digit Indian mobile number"
+  .transform((value) => value.replace(/[\s().-]/g, ""))
+  .pipe(
+    z.string().regex(
+      /^\+[1-9]\d{7,14}$/,
+      "Enter the full international number, including + and country calling code (for example, +919876543210)"
+    )
   );
+
+const optionalMeasurement = (min: number, max: number, label: string) =>
+  z.string().trim().optional().default("").refine(
+    (value) => value === "" || (/^\d{1,3}$/.test(value) && Number(value) >= min && Number(value) <= max),
+    `Enter a valid ${label} between ${min} and ${max} cm`
+  );
+
+const optionalYears = z.string().trim().optional().default("").refine(
+  (value) => value === "" || (/^\d{1,2}$/.test(value) && Number(value) >= 0 && Number(value) <= 80),
+  "Enter a number of years between 0 and 80"
+);
+
+const optionalModelText = (max: number, label: string) =>
+  z.string().trim().max(max, `${label} is too long`).optional().default("");
 
 const baseProfileSchema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
@@ -50,7 +66,7 @@ const baseProfileSchema = z.object({
 
   city: z.string().trim().min(2, "Enter your city").max(80, "City is too long"),
 
-  state: z.string().trim().min(2, "Select your Indian state").max(80, "State is too long"),
+  state: z.string().trim().min(2, "Enter your state, province or region").max(80, "State is too long"),
 
   country: z.string().trim().min(2, "Enter your country").max(80, "Country is too long"),
 
@@ -63,18 +79,18 @@ const validateModelPhoneDetails = (
   data: z.infer<typeof baseProfileSchema>,
   ctx: z.RefinementCtx
 ) => {
-  if (data.account_type === "model") {
+  if (data.account_type === "model" || data.account_type === "agency") {
     if (!data.contact_phone) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["contact_phone"],
-        message: "Contact phone number is required",
+        message: "Contact phone number is required for models and agencies",
       });
-    } else if (!indianMobileSchema.safeParse(data.contact_phone).success) {
+    } else if (!internationalPhoneSchema.safeParse(data.contact_phone).success) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["contact_phone"],
-        message: "Enter a valid 10-digit Indian mobile number",
+        message: "Enter a valid international number with + and country calling code",
       });
     }
 
@@ -82,13 +98,13 @@ const validateModelPhoneDetails = (
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["whatsapp_number"],
-        message: "WhatsApp number is required",
+        message: "WhatsApp number is required for models and agencies",
       });
-    } else if (!indianMobileSchema.safeParse(data.whatsapp_number).success) {
+    } else if (!internationalPhoneSchema.safeParse(data.whatsapp_number).success) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["whatsapp_number"],
-        message: "Enter a valid 10-digit Indian mobile number",
+        message: "Enter a valid international number with + and country calling code",
       });
     }
   }
@@ -98,12 +114,48 @@ const validateModelPhoneDetails = (
 // which cannot be extended with .extend().
 export const profileSchema = baseProfileSchema.superRefine(validateModelPhoneDetails);
 
+// Account editing validates public profile details only; private model contact
+// numbers are not part of this form and must not be required here.
+export const accountDetailsSchema = baseProfileSchema.pick({
+  full_name: true,
+  account_type: true,
+  city: true,
+  state: true,
+  country: true,
+});
+
 export const signUpSchema = baseProfileSchema
   .extend({
     email: emailSchema,
     password: passwordSchema,
+    gender: z.enum(["female", "male", "non_binary", "other"]).optional(),
+    height_cm: optionalMeasurement(100, 230, "height"),
+    bust_cm: optionalMeasurement(40, 180, "bust"),
+    chest_cm: optionalMeasurement(40, 180, "chest"),
+    waist_cm: optionalMeasurement(35, 160, "waist"),
+    hips_cm: optionalMeasurement(50, 180, "hip"),
+    clothing_size: optionalModelText(30, "Clothing size"),
+    hair_colour: optionalModelText(50, "Hair colour"),
+    eye_colour: optionalModelText(50, "Eye colour"),
+    experience_years: optionalYears,
   })
-  .superRefine(validateModelPhoneDetails);
+  .superRefine((data, ctx) => {
+    validateModelPhoneDetails(data, ctx);
+    if (data.account_type === "model" && !data.gender) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["gender"],
+        message: "Select your gender",
+      });
+    }
+    if (data.account_type !== "model" && data.gender) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["gender"],
+        message: "Gender details are only collected for model accounts",
+      });
+    }
+  });
 
 export const signInSchema = z.object({
   email: emailSchema,
@@ -113,7 +165,8 @@ export const signInSchema = z.object({
 /** Only allow same-site paths as a post-sign-in destination. */
 export function safeRedirect(value: unknown, fallback = "/account"): string {
   if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\"))
+    return fallback;
   return value;
 }
 
@@ -125,6 +178,16 @@ export type FieldErrors = {
   country?: string;
   contact_phone?: string;
   whatsapp_number?: string;
+  gender?: string;
+  height_cm?: string;
+  bust_cm?: string;
+  chest_cm?: string;
+  waist_cm?: string;
+  hips_cm?: string;
+  clothing_size?: string;
+  hair_colour?: string;
+  eye_colour?: string;
+  experience_years?: string;
   email?: string;
   password?: string;
   form?: string;
