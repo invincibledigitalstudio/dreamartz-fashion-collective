@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Wordmark } from "./Wordmark";
 import { Button } from "@/components/ui/button";
+import { AppInstall } from "./AppInstall";
 
 export function SiteFooter() {
   return (
@@ -21,12 +22,15 @@ export function SiteFooter() {
             The international fashion and talent discovery platform — connecting models, brands, agencies and
             creative professionals. Starting in India, built for the world.
           </p>
+          <AppInstall />
         </div>
 
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-4 md:col-span-8">
           <FooterCol title="Platform">
             <Link to="/">Home</Link>
             <Link to="/discover">Discover</Link>
+            <Link to="/premium-models">Premium Models</Link>
+            <Link to="/chat">Chat</Link>
             <Link to="/castings">Castings</Link>
             <Link to="/join">Join</Link>
             <Link to="/login">Sign in</Link>

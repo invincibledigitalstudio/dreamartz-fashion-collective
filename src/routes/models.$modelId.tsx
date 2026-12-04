@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getPublicModelProfile, type PublicModelProfile } from "@/lib/model-profile.functions";
 import { genderLabel, isWebLink } from "@/lib/model-profile";
+import { ProfileInteractions } from "@/components/site/ProfileInteractions";
 
 const publicModelQuery = (modelId: string) =>
   queryOptions({
@@ -143,6 +144,7 @@ function ModelProfilePage() {
                 )}
               </div>
             )}
+            <ProfileInteractions />
           </div>
         </div>
       </section>

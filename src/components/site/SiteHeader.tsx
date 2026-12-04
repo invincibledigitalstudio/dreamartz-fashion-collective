@@ -9,7 +9,9 @@ import { useAuth, useSignOut } from "@/hooks/use-auth";
 
 const NAV = [
   { to: "/discover", label: "Discover" },
+  { to: "/premium-models", label: "Premium Models" },
   { to: "/castings", label: "Castings" },
+  { to: "/chat", label: "Chat" },
   { to: "/about", label: "About" },
 ] as const;
 
@@ -35,12 +37,12 @@ export function SiteHeader() {
       <div className="container-luxe flex h-16 items-center justify-between md:h-20">
         <Wordmark />
 
-        <nav className="hidden items-center gap-10 md:flex" aria-label="Main">
+        <nav className="hidden items-center gap-6 xl:flex" aria-label="Main">
           {NAV.map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="eyebrow text-foreground/75 transition-colors hover:text-primary"
+              className="text-xs uppercase tracking-[0.1em] text-foreground/75 transition-colors hover:text-primary"
               activeProps={{ className: "text-primary" }}
             >
               {item.label}
@@ -48,7 +50,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className={cn("hidden items-center gap-4 transition-opacity md:flex", !ready && "opacity-0")}>
+        <div className={cn("hidden items-center gap-3 transition-opacity xl:flex", !ready && "opacity-0")}>
           {session ? (
             <>
               <Button variant="quiet" size="sm" onClick={() => void signOut()}>
@@ -72,17 +74,17 @@ export function SiteHeader() {
 
         <Sheet>
           <SheetTrigger asChild>
-            <button className="p-2 text-foreground md:hidden" aria-label="Open menu">
+            <Button variant="quiet" size="icon" className="text-foreground xl:hidden" aria-label="Open menu">
               <Menu className="size-6" strokeWidth={1.25} />
-            </button>
+            </Button>
           </SheetTrigger>
-          <SheetContent side="right" className="w-full border-border bg-background sm:max-w-sm">
+          <SheetContent side="right" className="w-full overflow-y-auto border-border bg-background sm:max-w-sm">
             <SheetTitle className="sr-only">Menu</SheetTitle>
-            <div className="flex h-full flex-col px-6 pb-10 pt-16">
-              <nav className="flex flex-col gap-6" aria-label="Mobile">
+            <div className="flex min-h-full flex-col px-6 pb-10 pt-12">
+              <nav className="flex flex-col gap-5" aria-label="Mobile">
                 {NAV.map((item) => (
                   <SheetClose asChild key={item.to}>
-                    <Link to={item.to} className="font-display text-4xl transition-colors hover:text-primary">
+                    <Link to={item.to} className="font-display text-3xl transition-colors hover:text-primary">
                       {item.label}
                     </Link>
                   </SheetClose>

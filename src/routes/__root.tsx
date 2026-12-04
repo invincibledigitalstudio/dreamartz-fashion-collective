@@ -16,6 +16,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/hooks/use-auth";
+import touchIcon from "@/assets/dreamartz-icon-180.png.asset.json";
 
 function NotFoundComponent() {
   return (
@@ -87,6 +88,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "DREAMARTZ — Fashion & Talent Discovery" },
       { name: "description", content: "DREAMARTZ connects models, brands, agencies and fashion creatives." },
       { name: "author", content: "DREAMARTZ" },
+      { name: "theme-color", content: "#101010" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black" },
+      { name: "apple-mobile-web-app-title", content: "DREAMARTZ" },
       { property: "og:title", content: "DREAMARTZ — Fashion & Talent Discovery" },
       { property: "og:description", content: "DREAMARTZ connects models, brands, agencies and fashion creatives." },
       { property: "og:type", content: "website" },
@@ -98,6 +103,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: touchIcon.url, sizes: "180x180" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

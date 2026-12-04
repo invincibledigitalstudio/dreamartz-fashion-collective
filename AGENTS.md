@@ -39,3 +39,6 @@ use the editor.
 - Model portfolio files live in a private storage bucket in `<userId>/` folders; visitors read public profiles only via the `get_public_model_profile` database function plus short-lived signed links, never the raw profile table — keeps hidden profiles, hidden fields and birth dates private.
 - Model profile form rules (bio, height, links, photo type/size, ordering) live in `src/lib/model-profile.ts`, shared by the editor and tests.
 - Portfolio photo count limits are enforced by a database trigger on model photos as well as in the editor — the client check alone can be bypassed.
+- Premium discovery fails closed until a trusted approval and active-membership backend exists; public visibility alone never proves eligibility.
+- Messaging and profile reactions remain read-only preparation states until authenticated storage, authorization and moderation exist — avoids fake sends and unsafe writes.
+- Register the generated app worker only through register-app-worker.ts; cache only allowlisted visitor-independent editorial HTML and hashed static assets, never member/API/auth responses — protects private data and previews.

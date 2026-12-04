@@ -17,11 +17,13 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PremiumModelsRouteImport } from './routes/premium-models'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedCastingBriefRouteImport } from './routes/_authenticated/casting-brief'
+import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedModelProfileRouteImport } from './routes/_authenticated/model-profile'
 import { Route as ModelsModelIdRouteImport } from './routes/models.$modelId'
 
@@ -64,6 +66,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PremiumModelsRoute = PremiumModelsRouteImport.update({
+  id: '/premium-models',
+  path: '/premium-models',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -90,6 +97,11 @@ const AuthenticatedCastingBriefRoute =
     path: '/casting-brief',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedModelProfileRoute =
   AuthenticatedModelProfileRouteImport.update({
     id: '/model-profile',
@@ -110,11 +122,13 @@ export interface FileRoutesByFullPath {
   '/discover': typeof DiscoverRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/premium-models': typeof PremiumModelsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
+  '/chat': typeof AuthenticatedChatRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
@@ -126,11 +140,13 @@ export interface FileRoutesByTo {
   '/discover': typeof DiscoverRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/premium-models': typeof PremiumModelsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
+  '/chat': typeof AuthenticatedChatRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
@@ -144,11 +160,13 @@ export interface FileRoutesById {
   '/discover': typeof DiscoverRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/premium-models': typeof PremiumModelsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/casting-brief': typeof AuthenticatedCastingBriefRoute
+  '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/model-profile': typeof AuthenticatedModelProfileRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
@@ -162,11 +180,13 @@ export interface FileRouteTypes {
     | '/discover'
     | '/join'
     | '/login'
+    | '/premium-models'
     | '/privacy'
     | '/reset-password'
     | '/terms'
     | '/account'
     | '/casting-brief'
+    | '/chat'
     | '/model-profile'
     | '/models/$modelId'
   fileRoutesByTo: FileRoutesByTo
@@ -178,11 +198,13 @@ export interface FileRouteTypes {
     | '/discover'
     | '/join'
     | '/login'
+    | '/premium-models'
     | '/privacy'
     | '/reset-password'
     | '/terms'
     | '/account'
     | '/casting-brief'
+    | '/chat'
     | '/model-profile'
     | '/models/$modelId'
   id:
@@ -195,11 +217,13 @@ export interface FileRouteTypes {
     | '/discover'
     | '/join'
     | '/login'
+    | '/premium-models'
     | '/privacy'
     | '/reset-password'
     | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/casting-brief'
+    | '/_authenticated/chat'
     | '/_authenticated/model-profile'
     | '/models/$modelId'
   fileRoutesById: FileRoutesById
@@ -213,6 +237,7 @@ export interface RootRouteChildren {
   DiscoverRoute: typeof DiscoverRoute
   JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
+  PremiumModelsRoute: typeof PremiumModelsRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
@@ -277,6 +302,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/premium-models': {
+      id: '/premium-models'
+      path: '/premium-models'
+      fullPath: '/premium-models'
+      preLoaderRoute: typeof PremiumModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -312,6 +344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCastingBriefRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/chat': {
+      id: '/_authenticated/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof AuthenticatedChatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/model-profile': {
       id: '/_authenticated/model-profile'
       path: '/model-profile'
@@ -332,12 +371,14 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedCastingBriefRoute: typeof AuthenticatedCastingBriefRoute
+  AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedModelProfileRoute: typeof AuthenticatedModelProfileRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedCastingBriefRoute: AuthenticatedCastingBriefRoute,
+  AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedModelProfileRoute: AuthenticatedModelProfileRoute,
 }
 
@@ -353,6 +394,7 @@ const rootRouteChildren: RootRouteChildren = {
   DiscoverRoute: DiscoverRoute,
   JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
+  PremiumModelsRoute: PremiumModelsRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
