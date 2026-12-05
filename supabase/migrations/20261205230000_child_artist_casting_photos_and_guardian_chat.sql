@@ -174,7 +174,7 @@ BEGIN
  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,target_id,metadata)
  VALUES(auth.uid(),'child_artist_profile_reviewed','child_artist_profile',_child_id::text,jsonb_build_object('decision',_decision));
 END;
-$;
+$child_review$;
 
 CREATE OR REPLACE FUNCTION public.admin_review_child_photo(_photo_id uuid,_decision text)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
