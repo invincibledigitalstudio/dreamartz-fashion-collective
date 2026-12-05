@@ -1,3 +1,7 @@
+-- Ensure the private registration token carries the model's date of birth.
+ALTER TABLE public.registration_tokens
+  ADD COLUMN IF NOT EXISTS birth_date date;
+
 -- Require a verified date of birth for every new Model registration.
 -- Existing pending registration tokens are not rewritten; NOT VALID preserves them
 -- while enforcing the rule for all new registrations immediately.
