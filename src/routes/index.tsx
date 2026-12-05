@@ -202,25 +202,34 @@ function Roles() {
 }
 
 function DiscoverModels() {
+  const models = useQuery({
+    queryKey: ["home-discover-models"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("get_public_models");
+      if (error) throw error;
+      const rows = (data ?? []) as HomePremiumModel[];
+      const paths = rows.slice(0,3).flatMap((model) => model.avatar_thumb_path ? [model.avatar_thumb_path] : model.avatar_path ? [model.avatar_path] : []);
+      const signed = new Map<string,string>();
+      if (paths.length) {
+        const { data: urls } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths,3600);
+        for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path,item.signedUrl);
+      }
+      return rows.slice(0,3).map((model) => ({...model,avatar_url:model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) ?? null : model.avatar_path ? signed.get(model.avatar_path) ?? null : null}));
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
   return (
     <section className="section-ivory py-24 md:py-36">
       <div className="container-luxe">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
-          <SectionHeading
-            eyebrow="Discover models"
-            title={
-              <>
-                Faces the world <em>will know.</em>
-              </>
-            }
-            intro="Browse model portfolios by look, city and experience — from first-timers to runway regulars."
-          />
-          <Button asChild variant="ink" size="xl">
-            <Link to="/discover">Discover all models</Link>
-          </Button>
+          <SectionHeading eyebrow="Discover models" title={<>Faces the world <em>will know.</em></>} intro="Browse approved model portfolios by look, city and experience — from first-timers to runway regulars." />
+          <Button asChild variant="ink" size="xl"><Link to="/discover">Discover all models</Link></Button>
         </div>
-
-        <ModelsEmptyState tone="ivory" className="mt-16" />
+        {models.isLoading && <p className="mt-16 text-sm text-muted-foreground">Loading approved models…</p>}
+        {models.isError && <p className="mt-16 text-sm text-muted-foreground">Model profiles are temporarily unavailable.</p>}
+        {models.data && models.data.length > 0 && <div className="mt-16 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">{models.data.map((model) => <Link key={model.id} to="/models/$modelId" params={{modelId:model.id}} className="group block"><div className="aspect-[3/4] overflow-hidden bg-card">{model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.slice(0,1)}</div>}</div><h3 className="mt-4 font-display text-2xl">{model.full_name}</h3>{model.city && <p className="mt-2 text-xs text-muted-foreground">{model.city}, {model.country}</p>}</Link>)}</div>}
+        {models.data?.length === 0 && <p className="mt-16 border border-border p-6 text-sm text-muted-foreground">Approved model profiles will appear here. No placeholder talent profiles are displayed.</p>}
       </div>
     </section>
   );
