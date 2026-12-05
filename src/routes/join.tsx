@@ -89,6 +89,7 @@ function JoinPage() {
 
     const parsed = signUpSchema.safeParse({
       full_name: form.get("full_name"),
+      date_of_birth: form.get("date_of_birth"),
       account_type: accountType ?? undefined,
       city: form.get("city"),
       state: form.get("state"),
@@ -259,6 +260,25 @@ function JoinPage() {
                   autoComplete="name"
                   error={errors.full_name}
                 />
+
+                <div className="space-y-2">
+                  <label htmlFor="date_of_birth" className="block text-sm">
+                    Date of birth <span className="text-destructive">*</span>
+                  </label>
+                  <input
+                    id="date_of_birth"
+                    name="date_of_birth"
+                    type="date"
+                    required
+                    max={new Date().toISOString().slice(0, 10)}
+                    aria-invalid={!!errors.date_of_birth}
+                    className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                  />
+                  {errors.date_of_birth && <p className="text-xs text-destructive">{errors.date_of_birth}</p>}
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Your date of birth is private and will not appear on your public profile. Individual accounts are for people aged 18 or above. For a child artist, a parent or legal guardian must create the account and manage the child profile.
+                  </p>
+                </div>
 
                 {accountType === "model" && (
                   <div className="space-y-8 border border-border p-6">

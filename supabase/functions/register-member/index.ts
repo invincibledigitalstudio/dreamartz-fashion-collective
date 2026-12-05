@@ -75,6 +75,9 @@ Deno.serve(async (request: Request) => {
   const email = cleanString(payload.email, 255)?.toLowerCase();
   const password = typeof payload.password === "string" ? payload.password : "";
   const fullName = cleanString(payload.full_name, 120);
+  const birthDate = typeof payload.date_of_birth === "string" && /^\d{4}-\d{2}-\d{2}$/.test(payload.date_of_birth)
+    ? payload.date_of_birth
+    : null;
   const accountType = payload.account_type;
   const city = cleanString(payload.city, 80);
   const state = cleanString(payload.state, 80);
@@ -94,16 +97,40 @@ Deno.serve(async (request: Request) => {
   const hasModelDetails = [payload.gender, payload.height_cm, payload.bust_cm, payload.chest_cm, payload.waist_cm, payload.hips_cm, payload.clothing_size, payload.hair_colour, payload.eye_colour, payload.experience_years]
     .some((value) => value !== undefined && value !== null && value !== "");
 
+  const birthDateParts = birthDate?.split("-").map(Number);
+  const parsedBirthDate = birthDateParts
+    ? new Date(Date.UTC(birthDateParts[0], birthDateParts[1] - 1, birthDateParts[2]))
+    : null;
+  const birthDateValid = !!(birthDateParts && parsedBirthDate &&
+    parsedBirthDate.getUTCFullYear() === birthDateParts[0] &&
+    parsedBirthDate.getUTCMonth() === birthDateParts[1] - 1 &&
+    parsedBirthDate.getUTCDate() === birthDateParts[2] &&
+    parsedBirthDate <= new Date());
+  let age = -1;
+  if (birthDateValid && birthDateParts) {
+    const now = new Date();
+    age = now.getUTCFullYear() - birthDateParts[0];
+    if (now.getUTCMonth() + 1 < birthDateParts[1] ||
+      (now.getUTCMonth() + 1 === birthDateParts[1] && now.getUTCDate() < birthDateParts[2])) age--;
+  }
+
   if (
     !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     password.length < 8 || password.length > 72 ||
     !/[A-Za-z]/.test(password) || !/[0-9]/.test(password) ||
     !fullName || fullName.length < 2 ||
+    !birthDateValid || age < 18 ||
     !accountTypes.includes(accountType as typeof accountTypes[number]) ||
     !city || city.length < 2 || !state || state.length < 2 ||
     !country || country.length < 2
   ) {
-    return json(400, { error: "Please check the registration details." });
+    return json(400, {
+      error: !birthDateValid
+        ? "Enter a valid date of birth."
+        : age < 18
+          ? "Individual accounts are for people aged 18 or above. A parent or legal guardian must register and manage a child artist profile."
+          : "Please check the registration details.",
+    });
   }
 
   if (
@@ -148,6 +175,7 @@ Deno.serve(async (request: Request) => {
     token_id: token,
     email,
     full_name: fullName,
+    birth_date: birthDate,
     account_type: accountType,
     city,
     state,
