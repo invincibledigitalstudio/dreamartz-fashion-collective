@@ -75,11 +75,11 @@ function AdminLoginPage() {
       setMessage(error.message);
       return;
     }
-    const { data: factors } = await supabase.auth.mfa.listFactors();
-    for (const factor of factors?.totp ?? []) {
-      if (factor.status === "unverified") {
-        await supabase.auth.mfa.unenroll({ factorId: factor.id });
-      }
+    const { error: cleanupError } = await supabase.functions.invoke("remove-super-admin-totp");
+    if (cleanupError) {
+      setBusy(false);
+      setMessage("Email verification succeeded, but the old authenticator could not yet be removed: " + cleanupError.message);
+      return;
     }
     try {
       await confirmAdministrator();
