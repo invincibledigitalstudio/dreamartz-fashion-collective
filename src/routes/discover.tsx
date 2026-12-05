@@ -106,7 +106,7 @@ function ModelGrid({ items }: { items: PublicModel[] }) {
       {items.map((model) => (
         <Link key={model.id} to="/models/$modelId" params={{ modelId: model.id }} className="group block">
           <div className="relative aspect-[3/4] overflow-hidden bg-card">
-            {model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.split(/\\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
+            {model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.split(/\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
             {(model.is_premium || model.is_founding_member) && <span className="absolute left-4 top-4 flex items-center gap-2 bg-background/90 px-3 py-2 text-[0.62rem] uppercase tracking-widest text-primary"><Crown className="size-3" />Premium</span>}
           </div>
           <div className="mt-5 flex items-start justify-between gap-4">
