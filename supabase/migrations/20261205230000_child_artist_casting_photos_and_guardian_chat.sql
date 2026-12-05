@@ -130,6 +130,9 @@ BEGIN
  END IF;
  IF TG_OP='UPDATE' THEN
    IF NEW.child_id<>OLD.child_id OR NEW.storage_path<>OLD.storage_path THEN RAISE EXCEPTION 'CHILD_PHOTO_PATH_IMMUTABLE' USING ERRCODE='42501'; END IF;
+   IF NOT public.has_admin_permission('approve_models') THEN
+     NEW.approval_status:='pending'; NEW.reviewed_at:=NULL; NEW.reviewed_by:=NULL;
+   END IF;
    RETURN NEW;
  END IF;
  SELECT count(*) INTO photo_count FROM public.child_artist_photos WHERE child_id=NEW.child_id;
@@ -154,6 +157,24 @@ $$;
 DROP TRIGGER IF EXISTS child_artist_photo_review_reset ON public.child_artist_photos;
 CREATE TRIGGER child_artist_photo_review_reset AFTER INSERT OR UPDATE OR DELETE ON public.child_artist_photos
 FOR EACH ROW EXECUTE FUNCTION public.reset_child_after_photo_change();
+
+CREATE OR REPLACE FUNCTION public.admin_review_child_artist(_child_id uuid,_decision text,_note text DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $
+BEGIN
+ IF NOT public.has_admin_permission('approve_models') THEN RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE='42501'; END IF;
+ IF _decision NOT IN ('approved','rejected','changes_requested') THEN RAISE EXCEPTION 'INVALID_REVIEW_DECISION' USING ERRCODE='22023'; END IF;
+ IF _decision='approved' AND EXISTS(SELECT 1 FROM public.child_artist_photos p WHERE p.child_id=_child_id AND p.approval_status<>'approved') THEN
+   RAISE EXCEPTION 'CHILD_PHOTOS_PENDING_REVIEW' USING ERRCODE='22023',HINT='Review every uploaded child photo before approving the profile.';
+ END IF;
+ UPDATE public.child_artist_profiles SET approval_status=_decision,
+   is_public=(_decision='approved' AND birth_date>(current_date-interval '18 years')::date),
+   reviewed_at=now(),reviewed_by=auth.uid(),review_note=nullif(btrim(_note),'')
+ WHERE id=_child_id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'CHILD_ARTIST_PROFILE_NOT_FOUND'; END IF;
+ INSERT INTO public.admin_audit_logs(admin_id,action,target_type,target_id,metadata)
+ VALUES(auth.uid(),'child_artist_profile_reviewed','child_artist_profile',_child_id::text,jsonb_build_object('decision',_decision));
+END;
+$;
 
 CREATE OR REPLACE FUNCTION public.admin_review_child_photo(_photo_id uuid,_decision text)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
