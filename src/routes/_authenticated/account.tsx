@@ -69,6 +69,46 @@ function AccountPage() {
   const signOut = useSignOut();
 
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [agencyLogoFile, setAgencyLogoFile] = useState<File | null>(null);
+  const [agencySaving, setAgencySaving] = useState(false);
+  const agencyProfile = profile as (Profile & { agency_logo_path?: string | null; agency_website_url?: string | null; agency_instagram_url?: string | null }) | null;
+
+  async function saveAgencyDetails(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!profile || profile.account_type !== "agency") return;
+    const form = new FormData(event.currentTarget);
+    const websiteRaw = String(form.get("agency_website_url") ?? "").trim();
+    const instagramRaw = String(form.get("agency_instagram_url") ?? "").trim();
+    if (!websiteRaw && !instagramRaw) { toast.error("Add at least one official website or Instagram link."); return; }
+    const normalise = (value: string) => {
+      if (!value) return null;
+      const candidate = /^https?:\\/\\//i.test(value) ? value : "https://" + value;
+      try { const parsed = new URL(candidate); return ["https:", "http:"].includes(parsed.protocol) ? parsed.toString() : null; }
+      catch { return null; }
+    };
+    const website = normalise(websiteRaw);
+    const instagram = normalise(instagramRaw);
+    if ((websiteRaw && !website) || (instagramRaw && !instagram)) { toast.error("Enter valid website and Instagram links."); return; }
+    if (!agencyLogoFile && !agencyProfile?.agency_logo_path) { toast.error("Please upload your agency logo."); return; }
+    if (agencyLogoFile && (!agencyLogoFile.type.startsWith("image/") || agencyLogoFile.size > 5 * 1024 * 1024)) { toast.error("Upload a JPG, PNG or WebP logo up to 5 MB."); return; }
+    setAgencySaving(true);
+    try {
+      let logoPath = agencyProfile?.agency_logo_path ?? null;
+      if (agencyLogoFile) {
+        const extension = agencyLogoFile.name.split(".").pop()?.toLowerCase() || "png";
+        logoPath = user.id + "/agency-logo." + extension;
+        const { error: uploadError } = await supabase.storage.from("agency-logos").upload(logoPath, agencyLogoFile, { upsert: true, contentType: agencyLogoFile.type });
+        if (uploadError) throw uploadError;
+      }
+      const { error } = await supabase.from("profiles").update({ agency_logo_path: logoPath, agency_website_url: website, agency_instagram_url: instagram, updated_at: new Date().toISOString() } as never).eq("id", user.id);
+      if (error) throw error;
+      setAgencyLogoFile(null);
+      toast.success("Agency / Casting profile saved. Model search is now available.");
+      void queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
+    } catch (error) { console.error("Agency profile save failed", error); toast.error("We couldn’t save your agency details. Please try again."); }
+    finally { setAgencySaving(false); }
+  }
+
 
   const incomplete =
     !adminPermission.data && (
@@ -189,6 +229,25 @@ function AccountPage() {
           <Button asChild variant="luxe" size="lg">
             <Link to="/model-profile">Edit profile</Link>
           </Button>
+        </div>
+      )}
+
+      {adminPermission.data !== true && profile?.account_type === "agency" && (
+        <div className="mt-10 max-w-2xl border border-primary/40 bg-card p-6">
+          <p className="eyebrow text-primary">Agency / Casting profile</p>
+          <h2 className="mt-3 font-display text-2xl">Complete your agency details</h2>
+          <p className="mt-2 text-sm text-muted-foreground">A professional logo and at least one official link (website or Instagram) are required before you can search approved models. Your logo is stored privately.</p>
+          <form onSubmit={saveAgencyDetails} className="mt-6 space-y-5">
+            <div>
+              <label htmlFor="agency-logo" className="mb-2 block text-sm">Agency logo <span className="text-destructive">*</span></label>
+              <input id="agency-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setAgencyLogoFile(event.target.files?.[0] ?? null)} className="block w-full text-sm text-muted-foreground file:mr-4 file:border file:border-border file:bg-background file:px-4 file:py-2 file:text-sm file:text-foreground" />
+              <p className="mt-2 text-xs text-muted-foreground">{agencyProfile?.agency_logo_path ? "A logo is already saved. Upload a new file only if you want to replace it." : "JPG, PNG or WebP · Maximum 5 MB."}</p>
+            </div>
+            <AuthField id="agency_website_url" name="agency_website_url" label="Official website (optional if Instagram is provided)" defaultValue={agencyProfile?.agency_website_url ?? ""} placeholder="https://youragency.com" />
+            <AuthField id="agency_instagram_url" name="agency_instagram_url" label="Official Instagram page (optional if website is provided)" defaultValue={agencyProfile?.agency_instagram_url ?? ""} placeholder="https://instagram.com/youragency" />
+            <p className="text-xs text-muted-foreground">At least one of these two links is required.</p>
+            <Button type="submit" variant="luxe" size="lg" disabled={agencySaving}>{agencySaving ? "Saving…" : "Save agency details"}</Button>
+          </form>
         </div>
       )}
 
