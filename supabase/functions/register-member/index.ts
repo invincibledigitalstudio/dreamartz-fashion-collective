@@ -97,6 +97,23 @@ Deno.serve(async (request: Request) => {
   const hasModelDetails = [payload.gender, payload.height_cm, payload.bust_cm, payload.chest_cm, payload.waist_cm, payload.hips_cm, payload.clothing_size, payload.hair_colour, payload.eye_colour, payload.experience_years]
     .some((value) => value !== undefined && value !== null && value !== "");
 
+  const birthDateParts = birthDate?.split("-").map(Number);
+  const parsedBirthDate = birthDateParts
+    ? new Date(Date.UTC(birthDateParts[0], birthDateParts[1] - 1, birthDateParts[2]))
+    : null;
+  const birthDateValid = !!(birthDateParts && parsedBirthDate &&
+    parsedBirthDate.getUTCFullYear() === birthDateParts[0] &&
+    parsedBirthDate.getUTCMonth() === birthDateParts[1] - 1 &&
+    parsedBirthDate.getUTCDate() === birthDateParts[2] &&
+    parsedBirthDate <= new Date());
+  let age = -1;
+  if (birthDateValid && birthDateParts) {
+    const now = new Date();
+    age = now.getUTCFullYear() - birthDateParts[0];
+    if (now.getUTCMonth() + 1 < birthDateParts[1] ||
+      (now.getUTCMonth() + 1 === birthDateParts[1] && now.getUTCDate() < birthDateParts[2])) age--;
+  }
+
   if (
     !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     password.length < 8 || password.length > 72 ||
