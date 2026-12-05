@@ -1,64 +1,100 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Search, MapPin, Crown } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
-import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
+import { supabase } from "@/integrations/supabase/client";
+import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
+
+type PublicModel = {
+  id: string; full_name: string; city: string | null; country: string | null; bio: string;
+  categories: string[]; skills: string[]; avatar_path: string | null; avatar_thumb_path: string | null;
+  is_premium: boolean; is_founding_member: boolean; created_at: string; avatar_url?: string | null;
+};
+
+const FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Models", value: "model" },
+];
 
 export const Route = createFileRoute("/discover")({
-  head: () => ({
-    meta: [
-      { title: "Discover Talent — DREAMARTZ" },
-      { name: "description", content: "Search models, photographers, makeup artists and stylists by role, city and look." },
-      { property: "og:title", content: "Discover Talent — DREAMARTZ" },
-      { property: "og:description", content: "Search fashion talent by role, city and look on DREAMARTZ." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "Discover Talent — DREAMARTZ" },
+    { name: "description", content: "Discover approved public model portfolios on DREAMARTZ." },
+    { property: "og:title", content: "Discover Talent — DREAMARTZ" },
+    { property: "og:description", content: "Discover fashion talent on DREAMARTZ." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: DiscoverPage,
 });
 
-const FILTERS = ["All", "Models", "Photographers", "Makeup Artists", "Stylists", "Agencies"];
-
 function DiscoverPage() {
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const models = useQuery({
+    queryKey: ["discover-public-models"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_public_models");
+      if (error) throw error;
+      const rows = (data ?? []) as PublicModel[];
+      const paths = rows.flatMap((model) => model.avatar_thumb_path ? [model.avatar_thumb_path] : model.avatar_path ? [model.avatar_path] : []);
+      const signed = new Map<string, string>();
+      if (paths.length) {
+        const { data: urls } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, 3600);
+        for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+      }
+      return rows.map((model) => ({
+        ...model,
+        avatar_url: model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) ?? null : model.avatar_path ? signed.get(model.avatar_path) ?? null : null,
+      }));
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const visible = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return (models.data ?? []).filter((model) => {
+      const matchesTerm = !term || [model.full_name, model.city, model.country, model.bio, ...model.categories, ...model.skills].filter(Boolean).join(" ").toLowerCase().includes(term);
+      return matchesTerm && (filter === "all" || filter === "model");
+    });
+  }, [models.data, search, filter]);
+
   return (
     <>
-      <PageHero
-        eyebrow="Discover"
-        title={
-          <>
-            Find the <em className="text-gold-gradient">face</em> of your story.
-          </>
-        }
-        intro="Search models and creative professionals across India. Full search and filters are coming soon."
-      />
+      <PageHero eyebrow="Discover" title={<>Find the <em className="text-gold-gradient">face</em> of your story.</>} intro="Explore approved model portfolios and connect with fashion talent across India." />
       <section className="container-luxe py-16 md:py-24">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <label className="flex w-full max-w-md items-center gap-3 border-b border-input pb-3 focus-within:border-primary">
             <Search className="size-4 text-muted-foreground" strokeWidth={1.25} />
-            <input
-              type="search"
-              placeholder="Search by name, city or style"
-              className="w-full bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none"
-            />
+            <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, city, skill or style" className="w-full bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none" />
           </label>
           <div className="flex flex-wrap gap-2">
-            {FILTERS.map((f, i) => (
-              <button
-                key={f}
-                className={`eyebrow border px-4 py-2 text-[0.6rem] transition-colors ${
-                  i === 0 ? "border-primary text-primary" : "border-border text-foreground/70 hover:border-foreground/40"
-                }`}
-              >
-                {f}
-              </button>
-            ))}
+            {FILTERS.map((item) => <button key={item.value} type="button" aria-pressed={filter === item.value} onClick={() => setFilter(item.value)} className={`eyebrow border px-4 py-2 text-[0.6rem] transition-colors ${filter === item.value ? "border-primary text-primary" : "border-border text-foreground/70 hover:border-foreground/40"}`}>{item.label}</button>)}
           </div>
         </div>
-
-        {/* No approved public model profiles are listed yet */}
-        <ModelsEmptyState className="mt-14" />
-
-        <p className="mt-8 text-center text-xs leading-relaxed text-muted-foreground">Only approved public profiles will appear here. No placeholder talent profiles are displayed.</p>
+        {models.isLoading && <p className="mt-14 text-sm text-muted-foreground">Loading approved profiles…</p>}
+        {models.isError && <p role="alert" className="mt-14 border border-border p-5 text-sm text-muted-foreground">Profiles could not be loaded right now. Please refresh and try again.</p>}
+        {models.data && visible.length > 0 && (
+          <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((model) => (
+              <Link key={model.id} to="/models/$modelId" params={{ modelId: model.id }} className="group block">
+                <div className="relative aspect-[3/4] overflow-hidden bg-card">
+                  {model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.split(/\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
+                  {(model.is_premium || model.is_founding_member) && <span className="absolute left-4 top-4 flex items-center gap-2 bg-background/90 px-3 py-2 text-[0.62rem] uppercase tracking-widest text-primary"><Crown className="size-3" />Premium</span>}
+                </div>
+                <div className="mt-5 flex items-start justify-between gap-4">
+                  <div><h2 className="font-display text-2xl">{model.full_name}</h2>{(model.city || model.country) && <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><MapPin className="size-3" />{[model.city,model.country].filter(Boolean).join(", ")}</p>}</div>
+                  <span className="text-xs text-primary group-hover:underline">View profile ↗</span>
+                </div>
+                {model.skills?.length > 0 && <p className="mt-3 text-xs text-muted-foreground">{model.skills.slice(0,4).join(" · ")}</p>}
+                {model.bio && <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{model.bio}</p>}
+              </Link>
+            ))}
+          </div>
+        )}
+        {models.data && visible.length === 0 && <div className="mt-14 border border-border p-8 text-center"><p className="font-display text-2xl">{models.data.length ? "No profiles match your search." : "The stage is waiting."}</p><p className="mt-3 text-sm text-muted-foreground">{models.data.length ? "Try another name, city or skill." : "Approved public model profiles will appear here. No placeholder talent profiles are displayed."}</p></div>}
       </section>
     </>
   );
