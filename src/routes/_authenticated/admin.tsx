@@ -230,6 +230,35 @@ function AdminMfaGate() {
   async function beginEnrollment() {
     setBusy(true);
     setError("");
+
+    // Remove any abandoned, unverified setup before creating a fresh factor.
+    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
+    if (listError) {
+      setBusy(false);
+      setError(listError.message);
+      return;
+    }
+
+    const existingVerified = factors.totp.find((factor) => factor.status === "verified");
+    if (existingVerified) {
+      setFactorId(existingVerified.id);
+      setMode("challenge");
+      setBusy(false);
+      setError("An authenticator is already verified for this account. Enter its current code instead of setting up another one.");
+      return;
+    }
+
+    for (const factor of factors.totp) {
+      if (factor.status !== "verified") {
+        const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
+        if (removeError) {
+          setBusy(false);
+          setError(`Could not clear the previous incomplete authenticator setup: ${removeError.message}`);
+          return;
+        }
+      }
+    }
+
     const { data, error: enrollError } = await supabase.auth.mfa.enroll({
       factorType: "totp",
       friendlyName: "DREAMARTZ Super Admin",
