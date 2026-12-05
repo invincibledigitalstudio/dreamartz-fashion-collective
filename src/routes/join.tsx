@@ -263,6 +263,11 @@ function JoinPage() {
                 {accountType === "model" && (
                   <div className="space-y-8 border border-border p-6">
                     <div>
+                      <p className="eyebrow text-primary">Date of birth</p>
+                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Your date of birth is private and is used only to confirm age and eligibility. It will not appear on your public profile.</p>
+                      <AuthField id="birth_date" name="birth_date" label="Date of birth" type="date" error={errors.birth_date} />
+                    </div>
+                    <div>
                       <p className="eyebrow text-primary">Model details</p>
                       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                         Choose the form that best describes your modelling profile. Measurements and appearance details are optional and are not displayed publicly by default.
