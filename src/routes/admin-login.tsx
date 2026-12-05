@@ -66,7 +66,7 @@ function AdminLoginPage() {
     setBusy(true);
     setMessage("");
     const { error } = await supabase.auth.verifyOtp({
-      email: SUPER_ADMIN_EMAIL,
+      email: email.trim().toLowerCase(),
       token: code,
       type: "email",
     });
@@ -127,7 +127,7 @@ function AdminLoginPage() {
         {method === "otp" ? (
           <form onSubmit={sent ? verifyCode : sendCode} className="mt-7 space-y-5">
             <label className="block text-sm">Super Admin email
-              <input type="email" value={SUPER_ADMIN_EMAIL} readOnly className="mt-2 h-12 w-full border border-border bg-background px-3 text-sm text-muted-foreground" />
+              <input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-sm" />
             </label>
             {sent && <label className="block text-sm">Six-digit email code
               <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="mt-2 h-12 w-full border border-border bg-background px-3 text-lg tracking-[0.35em]" />
