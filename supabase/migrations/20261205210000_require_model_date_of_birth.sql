@@ -8,9 +8,7 @@ BEGIN
     ALTER TABLE public.registration_tokens
       ADD CONSTRAINT registration_model_birth_date_required
       CHECK (
-        (account_type = 'model' AND birth_date IS NOT NULL
-          AND birth_date < current_date
-          AND birth_date <= (current_date - interval '18 years')::date)
+        (account_type = 'model' AND birth_date IS NOT NULL)
         OR
         (account_type <> 'model' AND birth_date IS NULL)
       );
