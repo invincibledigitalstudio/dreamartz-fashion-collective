@@ -1,9 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, BadgeCheck, Flag, ShieldCheck, Sparkles } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { ArrowUpRight, BadgeCheck, Flag, ShieldCheck, Sparkles, Crown, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { CREATIVES, ROLES } from "@/lib/sample-data";
 import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
+import { supabase } from "@/integrations/supabase/client";
+import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
 import runway from "@/assets/runway.jpg";
@@ -32,6 +36,9 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+const db = supabase as unknown as SupabaseClient;
+type HomePremiumModel = { id: string; full_name: string; city: string | null; country: string; bio: string; avatar_path: string | null; avatar_thumb_path: string | null; is_founding_member?: boolean; avatar_url?: string | null };
+
 const MARQUEE = ["Models", "Brands", "Agencies", "Photographers", "Makeup Artists", "Stylists", "Designers", "Casting Directors"];
 
 function Index() {
@@ -42,6 +49,7 @@ function Index() {
       <ModelWelcome />
       <Roles />
       <DiscoverModels />
+      <PremiumModelsHome />
       <Castings />
       <FeaturedBrands />
       <CreativeProfessionals />
@@ -214,6 +222,52 @@ function DiscoverModels() {
 
         <ModelsEmptyState tone="ivory" className="mt-16" />
       </div>
+    </section>
+  );
+}
+
+function PremiumModelsHome() {
+  const premium = useQuery({
+    queryKey: ["home-premium-models"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("get_premium_models");
+      if (error) throw error;
+      const rows = (data ?? []) as HomePremiumModel[];
+      const paths = rows.flatMap((model) => model.avatar_thumb_path ? [model.avatar_thumb_path] : model.avatar_path ? [model.avatar_path] : []);
+      const signed = new Map<string,string>();
+      if (paths.length) {
+        const { data: urls } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, 3600);
+        for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path,item.signedUrl);
+      }
+      return rows.map((model) => ({...model,avatar_url:model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) ?? null : model.avatar_path ? signed.get(model.avatar_path) ?? null : null}));
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+  return (
+    <section className="container-luxe py-20 md:py-28">
+      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <SectionHeading eyebrow="Featured talent" title={<>Premium <em className="text-primary">models.</em></>} intro="Discover approved models with Premium visibility and priority placement on DREAMARTZ." />
+        <Button asChild variant="couture" size="lg"><Link to="/premium-models">View all Premium Models</Link></Button>
+      </div>
+      {premium.isLoading && <p className="mt-10 text-sm text-muted-foreground">Loading Premium profiles…</p>}
+      {premium.isError && <p role="alert" className="mt-10 border border-border p-5 text-sm text-muted-foreground">Premium profiles are temporarily unavailable.</p>}
+      {premium.data && premium.data.length > 0 ? (
+        <div className="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+          {premium.data.slice(0,4).map((model) => (
+            <Link key={model.id} to="/models/$modelId" params={{modelId:model.id}} className="group block">
+              <div className="relative aspect-[3/4] overflow-hidden bg-card">
+                {model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.split(/\\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
+                <span className="absolute left-3 top-3 flex items-center gap-2 bg-background/90 px-3 py-2 text-[0.6rem] uppercase tracking-widest text-primary"><Crown className="size-3" />Premium</span>
+              </div>
+              <h3 className="mt-4 font-display text-2xl">{model.full_name}</h3>
+              {model.city && <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><MapPin className="size-3" />{model.city}, {model.country}</p>}
+            </Link>
+          ))}
+        </div>
+      ) : premium.data && premium.data.length === 0 ? (
+        <p className="mt-10 border border-border p-6 text-sm text-muted-foreground">Premium model profiles will appear here as approved models join the programme.</p>
+      ) : null}
     </section>
   );
 }
