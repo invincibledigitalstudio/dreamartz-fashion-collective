@@ -77,7 +77,7 @@ function AdminToolsPage() {
         if (error) throw error;
         return [permission, data === true] as const;
       }));
-      const { data: superAdmin, error } = await db.rpc("is_super_admin_mfa");
+      const { data: superAdmin, error } = await db.rpc("is_super_admin");
       if (error) throw error;
       return { ...Object.fromEntries(checks), superAdmin: superAdmin === true } as Record<string, boolean>;
     },
@@ -546,7 +546,7 @@ function AdminToolsPage() {
       {tab === "admins" && activeTabAllowed && (
         <div className="mt-8">
           <h2 className="font-display text-3xl">Administrator permissions</h2>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Only the Super Administrator with an MFA-verified session can add administrators, change their permissions or revoke their access. The Super Administrator account is protected.</p>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Only the Super Administrator can add administrators, change their permissions or revoke their access. The Super Administrator account is protected.</p>
           <div className="mt-8 border border-border bg-card p-5 md:p-7">
             <h3 className="font-display text-2xl">Add or update an administrator</h3>
             <form className="mt-4 flex max-w-2xl flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setCandidate(null); findCandidate.mutate(adminEmail); }}>
@@ -557,7 +557,7 @@ function AdminToolsPage() {
           </div>
           <h3 className="mt-10 font-display text-2xl">Current administrators</h3>
           {adminUsers.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading administrators…</p>}
-          {adminUsers.isError && <p role="alert" className="mt-4 text-sm">Administrator list could not be loaded. Refresh your MFA verification.</p>}
+          {adminUsers.isError && <p role="alert" className="mt-4 text-sm">Administrator list could not be loaded. Refresh your administrator session.</p>}
           <div className="mt-4 space-y-3">{adminUsers.data?.map((admin) => <article key={admin.user_id} className="flex flex-col justify-between gap-4 border border-border p-5 sm:flex-row sm:items-center"><div><p className="font-medium">{admin.email}</p><p className="mt-1 text-xs text-muted-foreground">{admin.is_super_admin ? "Super Administrator — protected" : `${admin.permissions.length} permission(s)`} · Added {dateLabel(admin.created_at)}</p><p className="mt-2 text-xs text-muted-foreground">{admin.permissions.map((permission) => permission.replaceAll("_"," ")).join(" · ")}</p></div>{!admin.is_super_admin && <Button variant="couture" size="sm" disabled={removeAdmin.isPending} onClick={() => { if (window.confirm(`Remove administrator access for ${admin.email}?`)) removeAdmin.mutate(admin.user_id); }}>Revoke access</Button>}</article>)}</div>
         </div>
       )}
