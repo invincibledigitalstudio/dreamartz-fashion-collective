@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { AuthField } from "@/components/site/AuthField";
-import { GoogleButton, OrDivider, POST_AUTH_KEY } from "@/components/site/GoogleButton";
+import { POST_AUTH_KEY } from "@/components/site/GoogleButton";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { emailSchema, firstError, type FieldErrors, safeRedirect, signInSchema } from "@/lib/auth";
@@ -94,10 +94,6 @@ function LoginPage() {
             <>
               <p className="eyebrow text-primary">Welcome back</p>
               <h1 className="mt-4 text-5xl">Sign in</h1>
-              <div className="mt-10">
-                <GoogleButton label="Sign in with Google" redirectTo={target} />
-              </div>
-              <OrDivider />
               <form onSubmit={handleSignIn} noValidate>
                 <div className="space-y-8">
                   <AuthField id="email" name="email" label="Email" type="email" autoComplete="email" error={errors.email} />
