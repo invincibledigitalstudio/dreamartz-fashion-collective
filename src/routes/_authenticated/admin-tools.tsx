@@ -389,7 +389,7 @@ function AdminToolsPage() {
       {tab === "members" && activeTabAllowed && (
         <div className="mt-8">
           <h2 className="font-display text-3xl">Members & Premium access</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Search registered accounts and manage courtesy Premium access for model accounts. Manual grants do not renew automatically and do not process payments.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Search registered accounts and manage courtesy Premium access for approved models and complete Agency / Casting accounts. Manual grants do not renew automatically and do not process payments.</p>
           <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Search by name or email" className="mt-6 h-12 w-full max-w-xl border border-border bg-background px-4 text-sm" />
           {members.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading member directory…</p>}
           {members.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Member directory could not be loaded. Check the manage-members permission and database migration.</p>}
@@ -402,18 +402,18 @@ function AdminToolsPage() {
                   <p className="mt-2 text-xs uppercase tracking-wider text-muted-foreground">{member.account_type?.replace("_", " ") || "Administrator account"}</p>
                   <p className="mt-2 text-sm">{member.premium_active ? <span className="text-primary">Premium active</span> : "Regular membership"}{member.premium_source ? ` · ${member.premium_source.replace("_", " ")}` : ""}{member.premium_ends_at ? ` · Ends ${dateLabel(member.premium_ends_at)}` : ""}</p>
                 </div>
-                {member.account_type === "model" && (
+                {(member.account_type === "model" || member.account_type === "agency") && (
                   <div className="mt-4 flex shrink-0 flex-wrap items-center gap-2 md:mt-0">
                     {member.premium_active && member.premium_source === "manual" ? (
                       <Button variant="couture" size="sm" disabled={revokePremium.isPending} onClick={() => revokePremium.mutate(member.user_id)}>Revoke manual Premium</Button>
-                    ) : !member.premium_active && member.model_approval_status === "approved" ? (
+                    ) : !member.premium_active && (member.account_type === "agency" || member.model_approval_status === "approved") ? (
                       <>
                         <select aria-label="Premium duration" value={premiumMonths} onChange={(event) => setPremiumMonths(event.target.value)} className="h-10 border border-border bg-background px-2 text-xs">
                           <option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option>
                         </select>
                         <Button variant="luxe" size="sm" disabled={grantPremium.isPending} onClick={() => grantPremium.mutate({ userId: member.user_id, months: Number(premiumMonths) })}>Grant Premium</Button>
                       </>
-                    ) : !member.premium_active ? <span className="text-xs text-muted-foreground">Premium can be granted after model approval</span> : <span className="text-xs text-muted-foreground">Founding / paid membership managed separately</span>}
+                    ) : !member.premium_active ? <span className="text-xs text-muted-foreground">Premium can be granted after model approval or agency profile completion</span> : <span className="text-xs text-muted-foreground">Founding / paid membership managed separately</span>}
                   </div>
                 )}
               </article>

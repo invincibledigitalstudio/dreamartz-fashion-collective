@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Trash2, Upload, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -184,6 +184,31 @@ function ModelProfileEditor() {
         </Link>
         .
       </p>
+
+      {data.premiumActive && (
+        <div className="mt-8 border border-primary/40 bg-card p-6">
+          <p className="eyebrow text-primary">Premium portfolio sharing</p>
+          <h2 className="mt-3 font-display text-2xl">Share your DREAMARTZ portfolio</h2>
+          {data.model.approval_status === "approved" && data.model.is_public ? (
+            <>
+              <p className="mt-2 text-sm text-muted-foreground">Copy your personal portfolio link and share it with clients, casting teams and collaborators.</p>
+              <Button type="button" variant="luxe" className="mt-5" onClick={async () => {
+                const portfolioUrl = window.location.origin + "/models/" + user.id;
+                try {
+                  await navigator.clipboard.writeText(portfolioUrl);
+                  toast.success("Your portfolio link has been copied.");
+                } catch {
+                  toast.error("Could not copy the link. Please open your public profile and copy its address.");
+                }
+              }}>
+                <Link2 className="mr-2 size-4" /> Copy portfolio link
+              </Button>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">Your shareable link will be available once your model profile is approved and set to public.</p>
+          )}
+        </div>
+      )}
 
       <div className="mt-14 space-y-16">
         <VisibilityPanel userId={user.id} model={data.model} />
