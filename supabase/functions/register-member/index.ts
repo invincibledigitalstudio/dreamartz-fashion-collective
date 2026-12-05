@@ -81,7 +81,8 @@ Deno.serve(async (request: Request) => {
   const country = cleanString(payload.country, 80);
   const contactPhone = normalizeInternationalPhone(payload.contact_phone) ?? "";
   const whatsappNumber = normalizeInternationalPhone(payload.whatsapp_number) ?? "";
-  const gender = payload.gender;\n  const birthDate = cleanString(payload.birth_date, 10);
+  const gender = payload.gender;
+  const birthDate = cleanString(payload.birth_date, 10);
   const height = optionalInteger(payload.height_cm, 100, 230);
   const bust = optionalInteger(payload.bust_cm, 40, 180);
   const chest = optionalInteger(payload.chest_cm, 40, 180);
@@ -170,7 +171,8 @@ Deno.serve(async (request: Request) => {
     clothing_size: accountType === "model" ? clothingSize.value : null,
     hair_colour: accountType === "model" ? hairColour.value : null,
     eye_colour: accountType === "model" ? eyeColour.value : null,
-    experience_years: accountType === "model" ? experience.value : null,\n    birth_date: accountType === "model" ? birthDate : null,
+    experience_years: accountType === "model" ? experience.value : null,
+    birth_date: accountType === "model" ? birthDate : null,
   });
 
   if (tokenError) {
