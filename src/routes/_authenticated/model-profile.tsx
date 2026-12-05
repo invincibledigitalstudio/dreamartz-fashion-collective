@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,9 +24,10 @@ import {
   ALLOWED_PHOTO_TYPES,
   GENDERS,
   MAX_PORTFOLIO_PHOTOS,
+  PREMIUM_PORTFOLIO_PHOTOS,
   MODEL_CATEGORIES,
   MODEL_PHOTOS_BUCKET,
-  PORTFOLIO_LIMIT_MESSAGE,
+  portfolioLimitMessage,
   captionSchema,
   fitToRemainingSlots,
   isPortfolioLimitError,
@@ -45,6 +47,7 @@ import { AVATAR_IMAGE, PORTFOLIO_IMAGE, imageErrorMessage, optimiseImage, optimi
 type EditorPhoto = ModelPhotoRow & { url: string | null };
 type EditorData = {
   accountType: string | null;
+  premiumActive: boolean;
   fullName: string;
   model: ModelProfileRow | null;
   photos: EditorPhoto[];
@@ -52,6 +55,7 @@ type EditorData = {
 };
 
 const SIGNED_URL_SECONDS = 60 * 60;
+const db = supabase as unknown as SupabaseClient;
 
 const editorQuery = (userId: string) =>
   queryOptions({
@@ -65,7 +69,10 @@ const editorQuery = (userId: string) =>
         .maybeSingle();
       if (profileError) throw profileError;
       const base = { accountType: profile?.account_type ?? null, fullName: profile?.full_name ?? "" };
-      if (profile?.account_type !== "model") return { ...base, model: null, photos: [], avatarUrl: null };
+      if (profile?.account_type !== "model") return { ...base, premiumActive: false, model: null, photos: [], avatarUrl: null };
+      const { data: premiumRows, error: premiumError } = await db.rpc("get_my_premium_status");
+      if (premiumError) throw premiumError;
+      const premiumActive = ((premiumRows ?? []) as { is_active: boolean }[])[0]?.is_active === true;
 
       // Every model gets a (hidden) profile row the first time they open the editor.
       let { data: model, error } = await supabase.from("model_profiles").select("*").eq("id", userId).maybeSingle();
@@ -99,6 +106,7 @@ const editorQuery = (userId: string) =>
       }
       return {
         ...base,
+        premiumActive,
         model,
         photos: (photos ?? []).map((p) => ({ ...p, url: urls.get(photoPreview(p)) ?? null })),
         avatarUrl: avatarPreview ? (urls.get(avatarPreview) ?? null) : null,
@@ -181,7 +189,7 @@ function ModelProfileEditor() {
         <VisibilityPanel userId={user.id} model={data.model} />
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
         <DetailsForm userId={user.id} model={data.model} />
-        <PortfolioPanel userId={user.id} photos={data.photos} />
+        <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
       </div>
     </section>
   );
@@ -572,10 +580,11 @@ function ShowToggle({ label, checked, onChange }: { label: string; checked: bool
   );
 }
 
-function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhoto[] }) {
+function PortfolioPanel({ userId, photos, maxPhotos }: { userId: string; photos: EditorPhoto[]; maxPhotos: number }) {
   const refresh = useRefreshProfile(userId);
   const inputRef = useRef<HTMLInputElement>(null);
-  const remaining = MAX_PORTFOLIO_PHOTOS - photos.length;
+  const remaining = maxPhotos - photos.length;
+  const limitMessage = portfolioLimitMessage(maxPhotos);
   const [progress, setProgress] = useState<{ stage: "optimising" | "uploading"; index: number; total: number } | null>(null);
 
   const upload = useMutation({
@@ -586,7 +595,7 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
         .select("id", { count: "exact", head: true })
         .eq("model_id", userId);
       if (countError) throw countError;
-      const { accepted, skipped } = fitToRemainingSlots(files, count ?? photos.length);
+      const { accepted, skipped } = fitToRemainingSlots(files, count ?? photos.length, maxPhotos);
       let next = photos.reduce((m, p) => Math.max(m, p.sort_order), -1) + 1;
       let added = 0;
       let limitHit = skipped > 0;
@@ -626,10 +635,10 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
     onSuccess: ({ added, notAdded, limitHit, failed }) => {
       if (added > 0) toast.success(`${added} ${added === 1 ? "photo" : "photos"} added`);
       for (const message of failed) toast.error(message);
-      if (limitHit && added === 0) toast.error(PORTFOLIO_LIMIT_MESSAGE);
+      if (limitHit && added === 0) toast.error(limitMessage);
       else if (limitHit)
         toast.warning(
-          `${notAdded} ${notAdded === 1 ? "photo was" : "photos were"} not added because your portfolio is limited to ${MAX_PORTFOLIO_PHOTOS} photos.`,
+          `${notAdded} ${notAdded === 1 ? "photo was" : "photos were"} not added because your portfolio is limited to ${maxPhotos} photos.`,
         );
     },
     onError: () => toast.error("Some photos couldn't be uploaded. Please try again."),
@@ -652,7 +661,7 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
   return (
     <Panel
       title="Portfolio"
-      intro={`Upload up to ${MAX_PORTFOLIO_PHOTOS} photos. JPG, PNG or WebP, up to 10 MB each — photos are optimised automatically. Use the arrows to set the order they appear in.`}
+      intro={`Upload up to ${maxPhotos} photos. JPG, PNG or WebP, up to 10 MB each — photos are optimised automatically. Use the arrows to set the order they appear in.`}
     >
       <input
         ref={inputRef}
@@ -673,11 +682,11 @@ function PortfolioPanel({ userId, photos }: { userId: string; photos: EditorPhot
         </p>
       )}
       <p className="mt-4 text-xs uppercase tracking-[0.2em] text-primary" aria-live="polite">
-        {portfolioCounter(photos.length)}
+        {portfolioCounter(photos.length, maxPhotos)}
       </p>
       {remaining <= 0 && (
         <p role="status" className="mt-3 max-w-xl border-l-2 border-primary pl-4 text-sm text-foreground/80">
-          {PORTFOLIO_LIMIT_MESSAGE}
+          {limitMessage}
         </p>
       )}
 
