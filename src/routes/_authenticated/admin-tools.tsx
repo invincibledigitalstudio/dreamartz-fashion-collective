@@ -189,7 +189,7 @@ function AdminToolsPage() {
       setSelectedPermissions(result?.is_admin ? (adminUsers.data?.find((item) => item.user_id === result.user_id)?.permissions ?? []) : ["access_admin"]);
       if (!result) toast.error("No confirmed DREAMARTZ account was found for that email.");
     },
-    onError: (error) => toast.error(error.message || "Could not look up this account. Confirm your Super Admin MFA session."),
+    onError: (error) => toast.error(error.message || "Could not look up this account. Confirm your administrator session."),
   });
 
   const saveAdminPermissions = useMutation({
@@ -235,7 +235,7 @@ function AdminToolsPage() {
   }
 
   if (permissions.isError || permissions.data?.access_admin !== true || !tabs.some((item) => item.allowed)) {
-    return <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44"><p className="eyebrow text-primary">Restricted area</p><h1 className="mt-5 text-5xl">Admin <em className="text-gold-gradient">tools.</em></h1><p role="alert" className="mt-6 border border-border p-5 text-sm text-muted-foreground">Your administrator account does not have permission to use these tools, or your MFA session needs to be refreshed.</p></section>;
+    return <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44"><p className="eyebrow text-primary">Restricted area</p><h1 className="mt-5 text-5xl">Admin <em className="text-gold-gradient">tools.</em></h1><p role="alert" className="mt-6 border border-border p-5 text-sm text-muted-foreground">Your administrator account does not have permission to use these tools, or your administrator session needs to be refreshed.</p></section>;
   }
 
   const activeTabAllowed = tabs.find((item) => item.id === tab)?.allowed === true;
