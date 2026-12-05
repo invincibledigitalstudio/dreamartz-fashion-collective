@@ -82,6 +82,7 @@ Deno.serve(async (request: Request) => {
   const contactPhone = normalizeInternationalPhone(payload.contact_phone) ?? "";
   const whatsappNumber = normalizeInternationalPhone(payload.whatsapp_number) ?? "";
   const gender = payload.gender;
+  const birthDate = cleanString(payload.birth_date, 10);
   const height = optionalInteger(payload.height_cm, 100, 230);
   const bust = optionalInteger(payload.bust_cm, 40, 180);
   const chest = optionalInteger(payload.chest_cm, 40, 180);
@@ -113,6 +114,13 @@ Deno.serve(async (request: Request) => {
     return json(400, { error: "Enter both phone numbers in international format, including + and the country calling code." });
   }
   if (accountType === "model") {
+    if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return json(400, { error: "Date of birth is required for model accounts." });
+    const dob = new Date(`${birthDate}T00:00:00Z`);
+    if (Number.isNaN(dob.getTime()) || dob.toISOString().slice(0, 10) !== birthDate || dob >= new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z")) return json(400, { error: "Enter a valid date of birth." });
+    let age = new Date().getUTCFullYear() - dob.getUTCFullYear();
+    const today = new Date();
+    if (today.getUTCMonth() < dob.getUTCMonth() || (today.getUTCMonth() === dob.getUTCMonth() && today.getUTCDate() < dob.getUTCDate())) age--;
+    if (age < 18) return json(400, { error: "People under 18 must be registered by a parent or legal guardian through the Child Artist section." });
     if (!["female", "male", "non_binary", "other"].includes(String(gender))) {
       return json(400, { error: "Select a valid gender for your model profile." });
     }
@@ -164,6 +172,7 @@ Deno.serve(async (request: Request) => {
     hair_colour: accountType === "model" ? hairColour.value : null,
     eye_colour: accountType === "model" ? eyeColour.value : null,
     experience_years: accountType === "model" ? experience.value : null,
+    birth_date: accountType === "model" ? birthDate : null,
   });
 
   if (tokenError) {
