@@ -8,6 +8,7 @@ import {
   photoFileError,
   movePhoto,
   MAX_PORTFOLIO_PHOTOS,
+  PREMIUM_PORTFOLIO_PHOTOS,
   PORTFOLIO_LIMIT_MESSAGE,
   fitToRemainingSlots,
   isPortfolioLimitError,
@@ -83,21 +84,26 @@ describe("helpers", () => {
 });
 
 describe("portfolio photo limit", () => {
-  it("allows at most 15 portfolio photos", () => {
-    expect(MAX_PORTFOLIO_PHOTOS).toBe(15);
+  it("allows at most 7 photos for regular members and 20 for Premium members", () => {
+    expect(MAX_PORTFOLIO_PHOTOS).toBe(7);
+    expect(PREMIUM_PORTFOLIO_PHOTOS).toBe(20);
   });
   it("only keeps the photos that fit in the free slots", () => {
     expect(fitToRemainingSlots(["a", "b", "c", "d"], 13)).toEqual({ accepted: ["a", "b"], skipped: 2 });
     expect(fitToRemainingSlots(["a", "b"], 0)).toEqual({ accepted: ["a", "b"], skipped: 0 });
   });
-  it("accepts nothing once 15 photos are uploaded", () => {
-    expect(fitToRemainingSlots(["a"], 15)).toEqual({ accepted: [], skipped: 1 });
-    expect(fitToRemainingSlots(["a"], 20)).toEqual({ accepted: [], skipped: 1 });
+  it("enforces the regular-member limit of 7 photos", () => {
+    expect(fitToRemainingSlots(["a"], 7)).toEqual({ accepted: [], skipped: 1 });
   });
-  it("shows the counter and the limit message", () => {
-    expect(portfolioCounter(8)).toBe("8 / 15 photos uploaded");
+  it("enforces the Premium limit of 20 photos", () => {
+    expect(fitToRemainingSlots(["a"], 19, PREMIUM_PORTFOLIO_PHOTOS)).toEqual({ accepted: ["a"], skipped: 0 });
+    expect(fitToRemainingSlots(["a"], 20, PREMIUM_PORTFOLIO_PHOTOS)).toEqual({ accepted: [], skipped: 1 });
+  });
+  it("shows the regular and Premium counters and regular limit message", () => {
+    expect(portfolioCounter(7)).toBe("7 / 7 photos uploaded");
+    expect(portfolioCounter(20, PREMIUM_PORTFOLIO_PHOTOS)).toBe("20 / 20 photos uploaded");
     expect(PORTFOLIO_LIMIT_MESSAGE).toBe(
-      "You have reached your portfolio limit of 15 photos. Please delete an existing photo to upload another.",
+      "You have reached your portfolio limit of 7 photos. Please delete an existing photo to upload another.",
     );
   });
   it("recognises the database's portfolio-full refusal", () => {
