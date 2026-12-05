@@ -5,7 +5,6 @@ import { ArrowUpRight, BadgeCheck, Flag, ShieldCheck, Sparkles, Crown, MapPin } 
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { CREATIVES, ROLES } from "@/lib/sample-data";
-import { ModelsEmptyState } from "@/components/site/ModelsEmptyState";
 import { supabase } from "@/integrations/supabase/client";
 import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
 import brandCampaign from "@/assets/brand-campaign.jpg";
