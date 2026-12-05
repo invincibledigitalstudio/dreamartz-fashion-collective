@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -11,7 +11,6 @@ import {
   Flag,
   Settings2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
 type ApprovalItem = { model_id: string; approval_status: string };
@@ -98,9 +97,9 @@ function AdminDashboard() {
         <p className="eyebrow text-primary">Restricted area</p>
         <h1 className="mt-6 text-5xl md:text-7xl">Administrator <em className="text-gold-gradient">access.</em></h1>
         <p role="alert" className="mt-6 max-w-xl border border-border p-5 text-sm text-muted-foreground">
-          Administrator access requires your authorised Super Admin account and a verified authenticator code. The database checks both permissions and MFA before showing or changing application data.
+          Sign in with the Super Admin email code or an authorised administrator email and password to continue.
         </p>
-        <AdminMfaGate />
+        <a href="/admin-login" className="mt-6 inline-flex items-center border border-primary px-5 py-3 text-sm text-primary hover:bg-primary/10">Continue to administrator sign in</a>
         <Link to="/account" className="mt-8 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline">Return to your account <ArrowUpRight className="size-4" /></Link>
       </section>
     );
@@ -188,148 +187,3 @@ function AdminDashboard() {
   );
 }
 
-
-function AdminMfaGate() {
-  const [mode, setMode] = useState<"checking" | "enroll" | "challenge" | "verify-enrollment">("checking");
-  const [factorId, setFactorId] = useState("");
-  const [qrCode, setQrCode] = useState("");
-  const [secret, setSecret] = useState("");
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const qrImageSrc = qrCode.startsWith("data:image/")
-    ? qrCode
-    : qrCode
-      ? `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(qrCode)}`
-      : "";
-
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const { data, error: listError } = await supabase.auth.mfa.listFactors();
-      if (!active) return;
-      if (listError) {
-        setError(listError.message);
-        setMode("enroll");
-        return;
-      }
-      const verified = data.totp.find((factor) => factor.status === "verified");
-      if (verified) {
-        setFactorId(verified.id);
-        setMode("challenge");
-        return;
-      }
-      for (const factor of data.totp) {
-        if (factor.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: factor.id });
-      }
-      setMode("enroll");
-    })();
-    return () => { active = false; };
-  }, []);
-
-  async function beginEnrollment() {
-    setBusy(true);
-    setError("");
-
-    // Remove any abandoned, unverified setup before creating a fresh factor.
-    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
-    if (listError) {
-      setBusy(false);
-      setError(listError.message);
-      return;
-    }
-
-    const existingVerified = factors.totp.find((factor) => factor.status === "verified");
-    if (existingVerified) {
-      setFactorId(existingVerified.id);
-      setMode("challenge");
-      setBusy(false);
-      setError("An authenticator is already verified for this account. Enter its current code instead of setting up another one.");
-      return;
-    }
-
-    for (const factor of factors.totp) {
-      if (factor.status !== "verified") {
-        const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
-        if (removeError) {
-          setBusy(false);
-          setError(`Could not clear the previous incomplete authenticator setup: ${removeError.message}`);
-          return;
-        }
-      }
-    }
-
-    const { data, error: enrollError } = await supabase.auth.mfa.enroll({
-      factorType: "totp",
-      friendlyName: "DREAMARTZ Super Admin",
-    });
-    setBusy(false);
-    if (enrollError) {
-      setError(enrollError.message);
-      return;
-    }
-    setFactorId(data.id);
-    setQrCode(data.totp.qr_code);
-    setSecret(data.totp.secret);
-    setMode("verify-enrollment");
-  }
-
-  async function verifyCode() {
-    if (!factorId || !/^\d{6}$/.test(code.trim())) {
-      setError("Enter the current six-digit code from your authenticator app.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
-    if (challengeError) {
-      setBusy(false);
-      setError(challengeError.message);
-      return;
-    }
-    const { error: verifyError } = await supabase.auth.mfa.verify({
-      factorId,
-      challengeId: challenge.id,
-      code: code.trim(),
-    });
-    setBusy(false);
-    if (verifyError) {
-      setError(verifyError.message);
-      return;
-    }
-    window.location.reload();
-  }
-
-  return (
-    <div className="mt-8 max-w-xl border border-border bg-card p-6">
-      <p className="eyebrow text-primary">Administrator security</p>
-      <h2 className="mt-3 font-display text-2xl">Authenticator verification</h2>
-      {mode === "checking" && <p className="mt-4 text-sm text-muted-foreground">Checking your authenticator setup…</p>}
-      {mode === "enroll" && (
-        <>
-          <p className="mt-4 text-sm text-muted-foreground">Set up a free authenticator app, such as Google Authenticator or Microsoft Authenticator, to protect administrator actions.</p>
-          <Button className="mt-5" variant="luxe" disabled={busy} onClick={() => void beginEnrollment()}>{busy ? "Preparing…" : "Set up authenticator"}</Button>
-        </>
-      )}
-      {mode === "verify-enrollment" && (
-        <>
-          <p className="mt-4 text-sm text-muted-foreground">Scan this QR code with your authenticator app. If scanning is unavailable, enter the setup key manually.</p>
-          {qrCode && <img src={qrImageSrc} alt="Authenticator setup QR code" className="mt-5 block h-48 w-48 border border-border bg-white p-2" />}
-          <p className="mt-3 break-all text-xs text-muted-foreground">Setup key: {secret}</p>
-          <label className="mt-5 block text-sm" htmlFor="admin-totp-code">Six-digit authenticator code</label>
-          <input id="admin-totp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="mt-2 h-12 w-full border border-border bg-background px-3 text-lg tracking-[0.3em]" />
-          <Button className="mt-4" variant="luxe" disabled={busy || code.length !== 6} onClick={() => void verifyCode()}>{busy ? "Verifying…" : "Verify and enable MFA"}</Button>
-        </>
-      )}
-      {mode === "challenge" && (
-        <>
-          <p className="mt-4 text-sm text-muted-foreground">Your authenticator is already set up. Enter its current six-digit code to open the administrator dashboard.</p>
-          <label className="mt-5 block text-sm" htmlFor="admin-mfa-code">Authenticator code</label>
-          <input id="admin-mfa-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="mt-2 h-12 w-full border border-border bg-background px-3 text-lg tracking-[0.3em]" />
-          <Button className="mt-4" variant="luxe" disabled={busy || code.length !== 6} onClick={() => void verifyCode()}>{busy ? "Verifying…" : "Verify authenticator code"}</Button>
-        </>
-      )}
-      {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
-    </div>
-  );
-}
