@@ -89,7 +89,7 @@ function JoinPage() {
 
     const parsed = signUpSchema.safeParse({
       full_name: form.get("full_name"),
-      account_type: accountType ?? undefined,
+      account_type: accountType ?? undefined,\n      birth_date: form.get("birth_date") ?? "",
       city: form.get("city"),
       state: form.get("state"),
       country: form.get("country"),
