@@ -197,6 +197,11 @@ function AdminMfaGate() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const qrImageSrc = qrCode.startsWith("data:image/")
+    ? qrCode
+    : qrCode
+      ? `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(qrCode)}`
+      : "";
 
   useEffect(() => {
     let active = true;
@@ -280,7 +285,7 @@ function AdminMfaGate() {
       {mode === "verify-enrollment" && (
         <>
           <p className="mt-4 text-sm text-muted-foreground">Scan this QR code with your authenticator app. If scanning is unavailable, enter the setup key manually.</p>
-          {qrCode && <img src={"data:image/svg+xml;utf8," + encodeURIComponent(qrCode)} alt="Authenticator setup QR code" className="mt-5 h-48 w-48 bg-white p-2" />}
+          {qrCode && <img src={qrImageSrc} alt="Authenticator setup QR code" className="mt-5 block h-48 w-48 border border-border bg-white p-2" />}
           <p className="mt-3 break-all text-xs text-muted-foreground">Setup key: {secret}</p>
           <label className="mt-5 block text-sm" htmlFor="admin-totp-code">Six-digit authenticator code</label>
           <input id="admin-totp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} className="mt-2 h-12 w-full border border-border bg-background px-3 text-lg tracking-[0.3em]" />
