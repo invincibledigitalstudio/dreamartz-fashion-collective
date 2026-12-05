@@ -9,6 +9,7 @@ import {
   MailCheck,
   Scissors,
   Sparkles,
+  UsersRound,
 } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { AuthField } from "@/components/site/AuthField";
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/join")({
       {
         name: "description",
         content:
-          "Join DREAMARTZ as a model, brand, agency or creative professional. Free to join.",
+          "Join DREAMARTZ as a model, brand, agency, creative professional or parent/guardian. Free to join.",
       },
       {
         property: "og:title",
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/join")({
       {
         property: "og:description",
         content:
-          "Create your profile as a model, brand, agency or creative professional.",
+          "Create your profile as a model, brand, agency, creative professional or parent/guardian.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -63,6 +64,7 @@ const ICONS: Record<AccountType, typeof Sparkles> = {
   photographer: Camera,
   makeup_artist: Brush,
   stylist: Scissors,
+  guardian: UsersRound,
 };
 
 function JoinPage() {
