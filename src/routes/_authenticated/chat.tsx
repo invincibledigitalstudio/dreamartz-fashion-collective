@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { LockKeyhole, MessageSquare, Send, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+
+const db = supabase as unknown as SupabaseClient;
 
 type ChatMessage = {
   id: string;
@@ -61,7 +64,7 @@ function ChatPage() {
     enabled: partnerIds.length > 0,
     queryFn: async () => {
       const rows = await Promise.all(partnerIds.map(async (id) => {
-        const { data, error } = await supabase.rpc("get_chat_partner", { _member_id: id });
+        const { data, error } = await db.rpc("get_chat_partner", { _member_id: id });
         if (error) throw error;
         return ((data ?? []) as Partner[])[0] ?? null;
       }));
