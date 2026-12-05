@@ -146,7 +146,7 @@ export const signUpSchema = baseProfileSchema
     validateModelPhoneDetails(data, ctx);
     if (data.account_type === "model") {
       const dob = data.birth_date;
-      const parsedDob = /^\\d{4}-\\d{2}-\\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00Z`) : null;
+      const parsedDob = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00Z`) : null;
       const validDate = parsedDob && !Number.isNaN(parsedDob.getTime()) && parsedDob.toISOString().slice(0, 10) === dob;
       if (!validDate || parsedDob >= new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z")) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "Enter a valid date of birth." });
