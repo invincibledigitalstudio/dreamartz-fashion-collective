@@ -48,6 +48,7 @@ function Index() {
       <ModelWelcome />
       <Roles />
       <DiscoverModels />
+      <ChildArtistsHome />
       <PremiumModelsHome />
       <Castings />
       <FeaturedBrands />
@@ -229,6 +230,25 @@ function DiscoverModels() {
         {models.isError && <p className="mt-16 text-sm text-muted-foreground">Model profiles are temporarily unavailable.</p>}
         {models.data && models.data.length > 0 && <div className="mt-16 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">{models.data.map((model) => <Link key={model.id} to="/models/$modelId" params={{modelId:model.id}} className="group block"><div className="aspect-[3/4] overflow-hidden bg-card">{model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.slice(0,1)}</div>}</div><h3 className="mt-4 font-display text-2xl">{model.full_name}</h3>{model.city && <p className="mt-2 text-xs text-muted-foreground">{model.city}, {model.country}</p>}</Link>)}</div>}
         {models.data?.length === 0 && <p className="mt-16 border border-border p-6 text-sm text-muted-foreground">Approved model profiles will appear here. No placeholder talent profiles are displayed.</p>}
+      </div>
+    </section>
+  );
+}
+
+
+function ChildArtistsHome() {
+  return (
+    <section className="container-luxe py-16 md:py-24">
+      <div className="grid gap-8 border border-border bg-card p-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-12">
+        <div>
+          <p className="eyebrow text-primary">A dedicated space · Ages 0–17</p>
+          <h2 className="mt-4 font-display text-3xl md:text-5xl">Introducing <em className="text-gold-gradient">Child Artists.</em></h2>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">A carefully reviewed space for young talent, with every profile created and managed by a parent or legal guardian. Children do not need their own account.</p>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row md:flex-col">
+          <Button asChild variant="luxe" size="lg"><Link to="/child-artists">Explore Child Artists</Link></Button>
+          <Button asChild variant="couture" size="lg"><Link to="/join">Join as a Parent / Guardian</Link></Button>
+        </div>
       </div>
     </section>
   );
