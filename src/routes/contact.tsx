@@ -2,7 +2,10 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHero } from "@/components/site/PageHero";
 import { Button } from "@/components/ui/button";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+
+const db = supabase as unknown as SupabaseClient;
 
 export const Route = createFileRoute("/contact")({
   head: () => ({ meta: [
@@ -28,6 +31,7 @@ function ContactPage() {
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     setBusy(true);
     setError("");
     const form = new FormData(event.currentTarget);
@@ -37,13 +41,13 @@ function ContactPage() {
       topic: String(form.get("topic") ?? "general"),
       message: String(form.get("message") ?? "").trim(),
     };
-    const { error: submitError } = await supabase.from("platform_enquiries").insert(payload);
+    const { error: submitError } = await db.from("platform_enquiries").insert(payload);
     setBusy(false);
     if (submitError) {
       setError("Your message could not be submitted right now. Please try again.");
       return;
     }
-    event.currentTarget.reset();
+    formElement.reset();
     setSent(true);
   }
   return (
