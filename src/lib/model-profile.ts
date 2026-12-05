@@ -7,13 +7,15 @@ export type ModelPhotoRow = Database["public"]["Tables"]["model_photos"]["Row"];
 export const MODEL_PHOTOS_BUCKET = "model-photos";
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const MAX_PORTFOLIO_PHOTOS = 7;
-export const PORTFOLIO_LIMIT_MESSAGE = `You have reached your portfolio limit of ${MAX_PORTFOLIO_PHOTOS} photos. Please delete an existing photo to upload another.`;
+export const PREMIUM_PORTFOLIO_PHOTOS = 20;
+export const portfolioLimitMessage = (limit: number) => `You have reached your portfolio limit of ${limit} photos. Please delete an existing photo to upload another.`;
+export const PORTFOLIO_LIMIT_MESSAGE = portfolioLimitMessage(MAX_PORTFOLIO_PHOTOS);
 
-export const portfolioCounter = (count: number) => `${count} / ${MAX_PORTFOLIO_PHOTOS} photos uploaded`;
+export const portfolioCounter = (count: number, limit = MAX_PORTFOLIO_PHOTOS) => `${count} / ${limit} photos uploaded`;
 
 /** Keep only as many selected files as fit in the free portfolio slots; the rest are skipped. */
-export function fitToRemainingSlots<T>(files: T[], currentCount: number): { accepted: T[]; skipped: number } {
-  const free = Math.max(0, MAX_PORTFOLIO_PHOTOS - currentCount);
+export function fitToRemainingSlots<T>(files: T[], currentCount: number, limit = MAX_PORTFOLIO_PHOTOS): { accepted: T[]; skipped: number } {
+  const free = Math.max(0, limit - currentCount);
   const accepted = files.slice(0, free);
   return { accepted, skipped: files.length - accepted.length };
 }
