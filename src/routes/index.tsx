@@ -257,7 +257,7 @@ function PremiumModelsHome() {
           {premium.data.slice(0,4).map((model) => (
             <Link key={model.id} to="/models/$modelId" params={{modelId:model.id}} className="group block">
               <div className="relative aspect-[3/4] overflow-hidden bg-card">
-                {model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.split(/\\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
+                {model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.split(/\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
                 <span className="absolute left-3 top-3 flex items-center gap-2 bg-background/90 px-3 py-2 text-[0.6rem] uppercase tracking-widest text-primary"><Crown className="size-3" />Premium</span>
               </div>
               <h3 className="mt-4 font-display text-2xl">{model.full_name}</h3>
@@ -273,37 +273,35 @@ function PremiumModelsHome() {
 }
 
 function Castings() {
+  const calls = useQuery({
+    queryKey: ["home-live-casting-calls"],
+    queryFn: async () => {
+      const { data, error } = await db.from("casting_calls").select("id,title,city,state,country,application_deadline,compensation").eq("status","published").gte("application_deadline",new Date().toISOString().slice(0,10)).order("application_deadline",{ascending:true}).limit(3);
+      if (error) throw error;
+      return data ?? [];
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
   return (
     <section className="relative overflow-hidden py-24 md:py-36">
       <img src={runway} alt="" loading="lazy" className="absolute inset-0 size-full object-cover opacity-25" />
       <div className="absolute inset-0 bg-fade-up" />
       <div className="container-luxe relative grid gap-16 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <SectionHeading
-            eyebrow="Latest casting calls"
-            title={
-              <>
-                Your next
-                <br />
-                <em className="text-gold-gradient">booking</em> awaits.
-              </>
-            }
-            intro="Brands and agencies post castings and jobs. Talent applies in a tap — with their portfolio attached."
-          />
-          <Button asChild variant="couture" size="xl" className="mt-10">
-            <Link to="/castings">Browse castings</Link>
-          </Button>
+          <SectionHeading eyebrow="Latest casting calls" title={<>Your next<br /><em className="text-gold-gradient">booking</em> awaits.</>} intro="Browse genuine opportunities and apply directly from your model account." />
+          <Button asChild variant="couture" size="xl" className="mt-10"><Link to="/castings">Browse all castings</Link></Button>
         </div>
-
-        <div className="flex flex-col justify-center border-y border-border py-12 lg:col-span-7">
-          <p className="eyebrow text-primary">Opportunities coming soon</p>
-          <h3 className="mt-4 max-w-xl font-display text-3xl md:text-4xl">The next great campaign starts with a real casting.</h3>
-          <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground">
-            No live casting calls have been published yet. Join DREAMARTZ to be ready when verified brands and agencies post opportunities.
-          </p>
-          <Button asChild variant="couture" size="lg" className="mt-8 self-start">
-            <Link to="/join">Join DREAMARTZ</Link>
-          </Button>
+        <div className="flex flex-col justify-center border-y border-border py-8 lg:col-span-7">
+          {calls.isLoading && <p className="text-sm text-muted-foreground">Loading current opportunities…</p>}
+          {calls.isError && <p className="text-sm text-muted-foreground">Casting opportunities are temporarily unavailable.</p>}
+          {calls.data?.length ? calls.data.map((call) => (
+            <div key={call.id} className="border-b border-border py-5 last:border-0">
+              <h3 className="font-display text-2xl">{call.title}</h3>
+              <p className="mt-2 text-xs text-muted-foreground">{[call.city,call.state,call.country].filter(Boolean).join(", ")} · Apply by {new Date(call.application_deadline+"T00:00:00").toLocaleDateString("en-IN",{dateStyle:"medium"})}</p>
+              {call.compensation && <p className="mt-2 text-xs text-primary">{call.compensation}</p>}
+            </div>
+          )) : calls.data && <div><p className="eyebrow text-primary">Opportunities coming soon</p><h3 className="mt-4 max-w-xl font-display text-3xl md:text-4xl">The next great campaign starts with a real casting.</h3><p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground">No live casting calls have been published yet. Check back as verified opportunities are added.</p></div>}
         </div>
       </div>
     </section>
