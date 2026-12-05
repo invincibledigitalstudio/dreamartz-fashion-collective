@@ -64,6 +64,9 @@ function DiscoverPage() {
     });
   }, [models.data, search, filter]);
 
+  const premiumVisible = visible.filter((model) => model.is_premium || model.is_founding_member);
+  const regularVisible = visible.filter((model) => !model.is_premium && !model.is_founding_member);
+
   return (
     <>
       <PageHero eyebrow="Discover" title={<>Find the <em className="text-gold-gradient">face</em> of your story.</>} intro="Explore approved model portfolios and connect with fashion talent across India." />
@@ -79,26 +82,41 @@ function DiscoverPage() {
         </div>
         {models.isLoading && <p className="mt-14 text-sm text-muted-foreground">Loading approved profiles…</p>}
         {models.isError && <p role="alert" className="mt-14 border border-border p-5 text-sm text-muted-foreground">Profiles could not be loaded right now. Please refresh and try again.</p>}
-        {models.data && visible.length > 0 && (
-          <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((model) => (
-              <Link key={model.id} to="/models/$modelId" params={{ modelId: model.id }} className="group block">
-                <div className="relative aspect-[3/4] overflow-hidden bg-card">
-                  {model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.split(/\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
-                  {(model.is_premium || model.is_founding_member) && <span className="absolute left-4 top-4 flex items-center gap-2 bg-background/90 px-3 py-2 text-[0.62rem] uppercase tracking-widest text-primary"><Crown className="size-3" />Premium</span>}
-                </div>
-                <div className="mt-5 flex items-start justify-between gap-4">
-                  <div><h2 className="font-display text-2xl">{model.full_name}</h2>{(model.city || model.country) && <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><MapPin className="size-3" />{[model.city,model.country].filter(Boolean).join(", ")}</p>}</div>
-                  <span className="text-xs text-primary group-hover:underline">View profile ↗</span>
-                </div>
-                {model.skills?.length > 0 && <p className="mt-3 text-xs text-muted-foreground">{model.skills.slice(0,4).join(" · ")}</p>}
-                {model.bio && <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{model.bio}</p>}
-              </Link>
-            ))}
-          </div>
+        {premiumVisible.length > 0 && (
+          <section className="mt-14">
+            <div className="mb-7 flex items-end justify-between gap-4"><div><p className="eyebrow text-primary">Featured talent</p><h2 className="mt-3 font-display text-3xl md:text-4xl">Premium Models</h2></div><span className="text-xs text-muted-foreground">Priority profiles</span></div>
+            <ModelGrid items={premiumVisible} />
+          </section>
+        )}
+        {regularVisible.length > 0 && (
+          <section className="mt-16">
+            <div className="mb-7"><p className="eyebrow text-primary">Discover</p><h2 className="mt-3 font-display text-3xl md:text-4xl">All models</h2></div>
+            <ModelGrid items={regularVisible} />
+          </section>
         )}
         {models.data && visible.length === 0 && <div className="mt-14 border border-border p-8 text-center"><p className="font-display text-2xl">{models.data.length ? "No profiles match your search." : "The stage is waiting."}</p><p className="mt-3 text-sm text-muted-foreground">{models.data.length ? "Try another name, city or skill." : "Approved public model profiles will appear here. No placeholder talent profiles are displayed."}</p></div>}
       </section>
     </>
+  );
+}
+
+function ModelGrid({ items }: { items: PublicModel[] }) {
+  return (
+    <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((model) => (
+        <Link key={model.id} to="/models/$modelId" params={{ modelId: model.id }} className="group block">
+          <div className="relative aspect-[3/4] overflow-hidden bg-card">
+            {model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.split(/\\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
+            {(model.is_premium || model.is_founding_member) && <span className="absolute left-4 top-4 flex items-center gap-2 bg-background/90 px-3 py-2 text-[0.62rem] uppercase tracking-widest text-primary"><Crown className="size-3" />Premium</span>}
+          </div>
+          <div className="mt-5 flex items-start justify-between gap-4">
+            <div><h2 className="font-display text-2xl">{model.full_name}</h2>{(model.city || model.country) && <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><MapPin className="size-3" />{[model.city,model.country].filter(Boolean).join(", ")}</p>}</div>
+            <span className="text-xs text-primary group-hover:underline">View profile ↗</span>
+          </div>
+          {model.skills?.length > 0 && <p className="mt-3 text-xs text-muted-foreground">{model.skills.slice(0,4).join(" · ")}</p>}
+          {model.bio && <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{model.bio}</p>}
+        </Link>
+      ))}
+    </div>
   );
 }
