@@ -14,6 +14,7 @@ const accountTypes = [
   "photographer",
   "makeup_artist",
   "stylist",
+  "guardian",
 ] as const;
 
 function json(status: number, body: Record<string, unknown>) {
