@@ -652,7 +652,7 @@ function PortfolioPanel({ userId, photos, maxPhotos }: { userId: string; photos:
     const files = Array.from(list ?? []);
     if (inputRef.current) inputRef.current.value = "";
     if (!files.length || upload.isPending) return;
-    if (remaining <= 0) return void toast.error(PORTFOLIO_LIMIT_MESSAGE);
+    if (remaining <= 0) return void toast.error(limitMessage);
     const bad = files.map(photoFileError).find(Boolean);
     if (bad) return void toast.error(bad);
     upload.mutate(files);
