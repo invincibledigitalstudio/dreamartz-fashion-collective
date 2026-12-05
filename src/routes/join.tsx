@@ -185,6 +185,16 @@ function JoinPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate>
+            <div className="mb-10 flex flex-col gap-4 border border-primary/50 bg-card p-6 md:flex-row md:items-center md:justify-between md:p-8">
+              <div className="max-w-xl">
+                <p className="eyebrow text-primary">For parents & legal guardians</p>
+                <h2 className="mt-3 font-display text-3xl">Register a child artist</h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Create your own Parent / Guardian account first. You can then add and manage child artist profiles from your account. Children do not need separate accounts.</p>
+              </div>
+              <Button type="button" variant="luxe" size="lg" className="shrink-0" onClick={() => { setAccountType("guardian"); document.getElementById("registration-details")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                Register as Parent / Guardian
+              </Button>
+            </div>
             <fieldset>
               <legend className="eyebrow text-primary">
                 1 · I am a
@@ -234,7 +244,7 @@ function JoinPage() {
               )}
             </fieldset>
 
-            <div className="mt-16 max-w-2xl">
+            <div id="registration-details" className="mt-16 max-w-2xl scroll-mt-28">
               <p className="eyebrow text-primary">2 · Your details</p>
 
               <div className="mt-8 space-y-8">
