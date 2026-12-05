@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { PageHero } from "@/components/site/PageHero";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -7,7 +7,9 @@ type PublicChildArtist = {
   id: string;
   child_name: string;
   age_years: number;
+  gender: string;
   city: string | null;
+  state: string | null;
   country: string;
   bio: string;
   talent_categories: string[];
@@ -21,14 +23,15 @@ export const Route = createFileRoute("/child-artists")({
   head: () => ({ meta: [
     { title: "Child Artists — DREAMARTZ" },
     { name: "description", content: "Discover approved child artist profiles managed by parents and legal guardians on DREAMARTZ." },
-    { name: "robots", content: "index, follow" },
+    { name: "robots", content: "noindex, nofollow" },
   ] }),
   component: ChildArtistsPage,
 });
 
 function ChildArtistsPage() {
+  const navigate = useNavigate();
   const artists = useQuery({
-    queryKey: ["public-child-artists"],
+    queryKey: ["casting-child-artists"],
     queryFn: async () => {
       const { data, error } = await db.rpc("get_public_child_artists");
       if (error) throw error;
@@ -38,11 +41,20 @@ function ChildArtistsPage() {
     retry: false,
   });
 
+  const contact = useMutation({
+    mutationFn: async (childId: string) => {
+      const { data, error } = await db.rpc("start_child_guardian_chat", { _child_id: childId });
+      if (error || typeof data !== "string") throw new Error("Only eligible Agency / Casting accounts can contact the parent or guardian.");
+      return data as string;
+    },
+    onSuccess: (guardianId) => navigate({ to: "/chat", search: { to: guardianId } }),
+  });
+
   return (
     <>
-      <PageHero eyebrow="Child Artists · Ages 0–17" title={<>Young talent. <em className="text-gold-gradient">Safely represented.</em></>} intro="Discover child artist profiles submitted and managed by parents or legal guardians. Every profile is reviewed before it appears here." />
+      <PageHero eyebrow="Child Artists · Ages 0–17" title={<>Young talent. <em className="text-gold-gradient">Safely represented.</em></>} intro="Approved child artist profiles are available only to signed-in Agency / Casting accounts with a completed agency profile. All enquiries go directly to the parent or legal guardian." />
       <section className="container-luxe py-16 md:py-24">
-        <div className="mb-10 max-w-3xl border border-border bg-card p-5 text-sm leading-relaxed text-muted-foreground">All profiles are managed by a parent or legal guardian. Children do not have independent accounts or direct chat access. DREAMARTZ does not display private contact details. Profiles are shown only while the child is under 18.</div>
+        <div className="mb-10 max-w-3xl border border-border bg-card p-5 text-sm leading-relaxed text-muted-foreground">Child profiles are managed by parents or legal guardians. Children have no independent login or chat. Only approved Agency / Casting accounts can view these profiles. All enquiries go to the guardian; private contact details remain hidden until shared by the guardian in chat.</div>
         <div className="mb-12 flex flex-col gap-4 border border-primary/50 bg-card p-6 md:flex-row md:items-center md:justify-between md:p-8">
           <div className="max-w-xl">
             <p className="eyebrow text-primary">Are you a parent or legal guardian?</p>
@@ -53,10 +65,11 @@ function ChildArtistsPage() {
             Register as Parent / Guardian
           </Link>
         </div>
+        {artists.isError && <div className="mb-6 border border-border p-5 text-sm text-muted-foreground">This directory is restricted to signed-in Agency / Casting accounts. Please sign in with an eligible agency account and complete its logo and official website or Instagram details.</div>}
         {artists.isLoading && <p className="text-sm text-muted-foreground">Loading approved child artist profiles…</p>}
         {artists.isError && <p role="alert" className="border border-border p-5 text-sm text-muted-foreground">Child artist profiles are temporarily unavailable. Please try again later.</p>}
-        {artists.data?.length === 0 && <p className="border border-border p-8 text-sm text-muted-foreground">No approved child artist profiles are available yet.</p>}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{artists.data?.map((artist) => <article key={artist.id} className="border border-border bg-card p-6"><div className="flex size-14 items-center justify-center rounded-full border border-primary/40 font-display text-2xl text-primary">{artist.child_name.slice(0,1).toUpperCase()}</div><h2 className="mt-5 font-display text-2xl">{artist.child_name}</h2><p className="mt-2 text-xs uppercase tracking-wider text-primary">Age {artist.age_years} · Child Artist</p>{artist.city && <p className="mt-2 text-xs text-muted-foreground">{artist.city}, {artist.country}</p>}{artist.bio && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{artist.bio}</p>}{artist.talent_categories?.length > 0 && <p className="mt-4 text-xs text-muted-foreground">Categories: {artist.talent_categories.join(", ")}</p>}{artist.skills?.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Skills: {artist.skills.join(", ")}</p>}</article>)}</div>
+        {artists.data?.length === 0 && <p className="border border-border p-8 text-sm text-muted-foreground">No approved child artist profiles are available yet, or your account does not have Agency / Casting access.</p>}
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{artists.data?.map((artist) => <article key={artist.id} className="border border-border bg-card p-6"><div className="flex size-14 items-center justify-center rounded-full border border-primary/40 font-display text-2xl text-primary">{artist.child_name.slice(0,1).toUpperCase()}</div><h2 className="mt-5 font-display text-2xl">{artist.child_name}</h2><p className="mt-2 text-xs uppercase tracking-wider text-primary">Age {artist.age_years} · {artist.gender.replaceAll("_", " ")} · Child Artist</p>{artist.city && <p className="mt-2 text-xs text-muted-foreground">{[artist.city, artist.state, artist.country].filter(Boolean).join(", ")}</p>}{artist.bio && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{artist.bio}</p>}{artist.talent_categories?.length > 0 && <p className="mt-4 text-xs text-muted-foreground">Categories: {artist.talent_categories.join(", ")}</p>}{artist.skills?.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Skills: {artist.skills.join(", ")}</p>}<button type="button" disabled={contact.isPending} onClick={() => contact.mutate(artist.id)} className="mt-5 w-full bg-primary px-4 py-3 text-xs font-semibold uppercase tracking-wider text-primary-foreground disabled:opacity-50">Contact parent / guardian</button></article>)}</div>
       </section>
     </>
   );
