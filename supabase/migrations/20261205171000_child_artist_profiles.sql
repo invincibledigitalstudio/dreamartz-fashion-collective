@@ -9,8 +9,6 @@ create table public.child_artist_profiles (
   bio text not null default '' check (char_length(bio) <= 2000),
   talent_categories text[] not null default '{}',
   skills text[] not null default '{}',
-  guardian_consent boolean not null default false,
-  guardian_consent_at timestamptz,
   approval_status text not null default 'pending' check (approval_status in ('pending','approved','rejected','changes_requested')),
   is_public boolean not null default false,
   reviewed_at timestamptz,
@@ -60,8 +58,6 @@ declare admin_review boolean := public.has_admin_permission('approve_models');
 begin
   if new.birth_date >= current_date then raise exception 'CHILD_BIRTH_DATE_INVALID' using errcode = '22023'; end if;
   if new.birth_date <= (current_date - interval '18 years')::date then raise exception 'CHILD_ARTIST_MUST_BE_UNDER_18' using errcode = '22023'; end if;
-  if not new.guardian_consent then raise exception 'GUARDIAN_CONSENT_REQUIRED' using errcode = '22023'; end if;
-  if new.guardian_consent_at is null then new.guardian_consent_at := now(); end if;
   if tg_op = 'INSERT' then
     if not admin_review then
       if new.guardian_id <> auth.uid() or not exists (select 1 from public.profiles p where p.id = auth.uid() and p.account_type = 'guardian') then
