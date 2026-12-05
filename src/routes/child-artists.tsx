@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PageHero } from "@/components/site/PageHero";
+import { getChildDiscovery } from "@/lib/child-artists.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 type PublicChildArtist = {
@@ -14,7 +15,7 @@ type PublicChildArtist = {
   bio: string;
   talent_categories: string[];
   skills: string[];
-  created_at: string;
+  photos: { id: string; url: string }[];
 };
 
 const db = supabase as any;
@@ -33,9 +34,7 @@ function ChildArtistsPage() {
   const artists = useQuery({
     queryKey: ["casting-child-artists"],
     queryFn: async () => {
-      const { data, error } = await db.rpc("get_public_child_artists");
-      if (error) throw error;
-      return (data ?? []) as PublicChildArtist[];
+      return await getChildDiscovery() as PublicChildArtist[];
     },
     staleTime: 60_000,
     retry: false,
@@ -69,7 +68,7 @@ function ChildArtistsPage() {
         {artists.isLoading && <p className="text-sm text-muted-foreground">Loading approved child artist profiles…</p>}
         {artists.isError && <p role="alert" className="border border-border p-5 text-sm text-muted-foreground">Child artist profiles are temporarily unavailable. Please try again later.</p>}
         {artists.data?.length === 0 && <p className="border border-border p-8 text-sm text-muted-foreground">No approved child artist profiles are available yet, or your account does not have Agency / Casting access.</p>}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{artists.data?.map((artist) => <article key={artist.id} className="border border-border bg-card p-6"><div className="flex size-14 items-center justify-center rounded-full border border-primary/40 font-display text-2xl text-primary">{artist.child_name.slice(0,1).toUpperCase()}</div><h2 className="mt-5 font-display text-2xl">{artist.child_name}</h2><p className="mt-2 text-xs uppercase tracking-wider text-primary">Age {artist.age_years} · {artist.gender.replaceAll("_", " ")} · Child Artist</p>{artist.city && <p className="mt-2 text-xs text-muted-foreground">{[artist.city, artist.state, artist.country].filter(Boolean).join(", ")}</p>}{artist.bio && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{artist.bio}</p>}{artist.talent_categories?.length > 0 && <p className="mt-4 text-xs text-muted-foreground">Categories: {artist.talent_categories.join(", ")}</p>}{artist.skills?.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Skills: {artist.skills.join(", ")}</p>}<button type="button" disabled={contact.isPending} onClick={() => contact.mutate(artist.id)} className="mt-5 w-full bg-primary px-4 py-3 text-xs font-semibold uppercase tracking-wider text-primary-foreground disabled:opacity-50">Contact parent / guardian</button></article>)}</div>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{artists.data?.map((artist) => <article key={artist.id} className="border border-border bg-card p-6"><div className="grid grid-cols-2 gap-2">{artist.photos?.length ? artist.photos.slice(0,2).map((photo) => <img key={photo.id} src={photo.url} alt="Approved child artist portfolio" loading="lazy" className="aspect-[3/4] w-full object-cover" />) : <div className="flex aspect-[3/4] items-center justify-center border border-primary/40 font-display text-4xl text-primary">{artist.child_name.slice(0,1).toUpperCase()}</div>}</div><h2 className="mt-5 font-display text-2xl">{artist.child_name}</h2><p className="mt-2 text-xs uppercase tracking-wider text-primary">Age {artist.age_years} · {artist.gender.replaceAll("_", " ")} · Child Artist</p>{artist.city && <p className="mt-2 text-xs text-muted-foreground">{[artist.city, artist.state, artist.country].filter(Boolean).join(", ")}</p>}{artist.bio && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{artist.bio}</p>}{artist.talent_categories?.length > 0 && <p className="mt-4 text-xs text-muted-foreground">Categories: {artist.talent_categories.join(", ")}</p>}{artist.skills?.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Skills: {artist.skills.join(", ")}</p>}<button type="button" disabled={contact.isPending} onClick={() => contact.mutate(artist.id)} className="mt-5 w-full bg-primary px-4 py-3 text-xs font-semibold uppercase tracking-wider text-primary-foreground disabled:opacity-50">Contact parent / guardian</button></article>)}</div>
       </section>
     </>
   );
