@@ -191,51 +191,41 @@ $child_review$;
 DROP FUNCTION IF EXISTS public.get_public_child_artists();
 CREATE FUNCTION public.get_public_child_artists()
 RETURNS TABLE(id uuid,child_name text,age_years integer,gender text,city text,state text,country text,bio text,talent_categories text[],skills text[])
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$
-BEGIN
- IF NOT public.child_casting_eligible() THEN RAISE EXCEPTION 'AGENCY_CASTING_PROFILE_REQUIRED' USING ERRCODE='42501'; END IF;
- RETURN QUERY SELECT c.id,c.child_name,date_part('year',age(current_date,c.birth_date))::integer,c.gender,c.city,c.state,c.country,c.bio,c.talent_categories,c.skills
- FROM public.child_artist_profiles c WHERE c.is_public=true AND c.approval_status='approved'
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT c.id,c.child_name,date_part('year',age(current_date,c.birth_date))::integer,c.gender,c.city,c.state,c.country,c.bio,c.talent_categories,c.skills
+ FROM public.child_artist_profiles c
+ WHERE public.child_casting_eligible() AND c.is_public=true AND c.approval_status='approved'
  AND c.birth_date>(current_date-interval '18 years')::date
  ORDER BY c.created_at DESC LIMIT 100;
-END;
 $$;
 REVOKE ALL ON FUNCTION public.get_public_child_artists() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.get_public_child_artists() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_child_artist_detail(_child_id uuid)
 RETURNS TABLE(id uuid,child_name text,age_years integer,gender text,city text,state text,country text,bio text,talent_categories text[],skills text[])
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$
-BEGIN
- IF NOT public.child_casting_eligible() THEN RAISE EXCEPTION 'AGENCY_CASTING_PROFILE_REQUIRED' USING ERRCODE='42501'; END IF;
- RETURN QUERY SELECT c.id,c.child_name,date_part('year',age(current_date,c.birth_date))::integer,c.gender,c.city,c.state,c.country,c.bio,c.talent_categories,c.skills
- FROM public.child_artist_profiles c WHERE c.id=_child_id AND c.is_public=true AND c.approval_status='approved'
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT c.id,c.child_name,date_part('year',age(current_date,c.birth_date))::integer,c.gender,c.city,c.state,c.country,c.bio,c.talent_categories,c.skills
+ FROM public.child_artist_profiles c WHERE public.child_casting_eligible() AND c.id=_child_id
+ AND c.is_public=true AND c.approval_status='approved'
  AND c.birth_date>(current_date-interval '18 years')::date;
-END;
 $$;
 CREATE OR REPLACE FUNCTION public.get_approved_child_photos(_child_id uuid)
 RETURNS TABLE(id uuid,storage_path text,sort_order integer)
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$
-BEGIN
- IF NOT public.child_casting_eligible() THEN RAISE EXCEPTION 'AGENCY_CASTING_PROFILE_REQUIRED' USING ERRCODE='42501'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.child_artist_profiles c WHERE c.id=_child_id AND c.is_public=true AND c.approval_status='approved') THEN RETURN; END IF;
- RETURN QUERY SELECT p.id,p.storage_path,p.sort_order FROM public.child_artist_photos p
- WHERE p.child_id=_child_id AND p.approval_status='approved' ORDER BY p.sort_order LIMIT 7;
-END;
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT p.id,p.storage_path,p.sort_order FROM public.child_artist_photos p
+ JOIN public.child_artist_profiles c ON c.id=p.child_id
+ WHERE public.child_casting_eligible() AND c.id=_child_id AND c.is_public=true AND c.approval_status='approved'
+ AND p.approval_status='approved' ORDER BY p.sort_order LIMIT 7;
 $$;
 
 CREATE OR REPLACE FUNCTION public.start_child_guardian_chat(_child_id uuid)
-RETURNS uuid LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$
-DECLARE guardian uuid;
-BEGIN
- IF NOT public.child_casting_eligible() THEN RAISE EXCEPTION 'AGENCY_CASTING_PROFILE_REQUIRED' USING ERRCODE='42501'; END IF;
- SELECT c.guardian_id INTO guardian FROM public.child_artist_profiles c
- WHERE c.id=_child_id AND c.is_public=true AND c.approval_status='approved'
+RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT c.guardian_id FROM public.child_artist_profiles c
+ WHERE public.child_casting_eligible() AND c.id=_child_id AND c.is_public=true AND c.approval_status='approved'
  AND c.birth_date>(current_date-interval '18 years')::date;
- IF guardian IS NULL THEN RAISE EXCEPTION 'CHILD_PROFILE_UNAVAILABLE' USING ERRCODE='P0002'; END IF;
- RETURN guardian;
-END;
 $$;
+REVOKE ALL ON FUNCTION public.get_child_artist_detail(uuid),public.get_approved_child_photos(uuid),public.start_child_guardian_chat(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_child_artist_detail(uuid),public.get_approved_child_photos(uuid),public.start_child_guardian_chat(uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_chat_partner(_member_id uuid)
 RETURNS TABLE(id uuid,full_name text,account_type text,city text,country text)
