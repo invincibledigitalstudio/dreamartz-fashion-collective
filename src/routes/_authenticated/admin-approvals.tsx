@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { ChildPhotoManager } from "@/components/site/ChildPhotoManager";
 
 type ApprovalItem = {
   model_id: string; full_name: string; city: string | null; state: string | null;
@@ -111,6 +112,7 @@ function AdminApprovalsPage() {
             <article key={item.child_id} className="border border-primary/30 bg-card p-6 md:p-8">
               <div className="flex flex-wrap items-start justify-between gap-4"><div><h3 className="font-display text-2xl">{item.child_name}</h3><p className="mt-2 text-sm text-muted-foreground">Age {item.age_years} · Guardian: {item.guardian_name}</p><p className="mt-1 text-xs text-muted-foreground">{[item.city, item.state, item.country].filter(Boolean).join(", ")}</p></div><span className="text-xs uppercase tracking-widest text-primary">{item.approval_status.replace("_", " ")}</span></div>
               <p className="mt-5 whitespace-pre-wrap text-sm">{item.bio || "No introduction supplied."}</p>
+              <ChildPhotoManager childId={item.child_id} review />
               <p className="mt-4 text-xs text-muted-foreground">Categories: {item.talent_categories?.join(", ") || "Not supplied"}</p>
               <p className="mt-2 text-xs text-muted-foreground">Skills: {item.skills?.join(", ") || "Not supplied"}</p>
               <label className="mt-6 block max-w-xl text-sm">Review note (optional)<textarea value={notes[item.child_id] ?? ""} onChange={(e) => setNotes((s) => ({ ...s, [item.child_id]: e.target.value.slice(0,1000) }))} rows={3} maxLength={1000} className="mt-2 w-full border border-border bg-background p-3 text-sm" /></label>
