@@ -6,6 +6,7 @@ import { Search, MapPin, Crown } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { supabase } from "@/integrations/supabase/client";
 import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
+import { useAuth } from "@/hooks/use-auth";
 
 type PublicModel = {
   id: string; full_name: string; city: string | null; country: string | null; bio: string;
@@ -33,10 +34,22 @@ export const Route = createFileRoute("/discover")({
 });
 
 function DiscoverPage() {
+  const { session } = useAuth();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const profileGate = useQuery({
+    queryKey: ["discover-agency-access", session?.user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("profiles").select("account_type, agency_logo_path, agency_website_url, agency_instagram_url").eq("id", session!.user.id).maybeSingle();
+      if (error) throw error;
+      return data as { account_type: string | null; agency_logo_path: string | null; agency_website_url: string | null; agency_instagram_url: string | null } | null;
+    },
+    enabled: Boolean(session), retry: false,
+  });
+  const profileComplete = Boolean(profileGate.data?.agency_logo_path && (profileGate.data?.agency_website_url || profileGate.data?.agency_instagram_url));
+  const canSearch = Boolean(session && profileGate.data?.account_type === "agency" && profileComplete);
   const models = useQuery({
-    queryKey: ["discover-public-models"],
+    queryKey: ["discover-public-models", session?.user.id],
     queryFn: async () => {
       const { data, error } = await db.rpc("get_public_models");
       if (error) throw error;
@@ -54,6 +67,7 @@ function DiscoverPage() {
     },
     staleTime: 60_000,
     retry: false,
+    enabled: canSearch,
   });
 
   const visible = useMemo(() => {
@@ -71,6 +85,15 @@ function DiscoverPage() {
     <>
       <PageHero eyebrow="Discover" title={<>Find the <em className="text-gold-gradient">face</em> of your story.</>} intro="Explore approved model portfolios and connect with fashion talent across India." />
       <section className="container-luxe py-16 md:py-24">
+        {!session ? (
+          <div className="max-w-2xl border border-border p-8"><h2 className="font-display text-3xl">Model search is for Agency / Casting accounts</h2><p className="mt-3 text-sm text-muted-foreground">Please sign in with an approved Agency / Casting account to search model portfolios.</p><Link to="/login" className="mt-5 inline-block text-sm text-primary underline">Sign in</Link></div>
+        ) : profileGate.isLoading ? (
+          <p className="text-sm text-muted-foreground">Checking Agency / Casting access…</p>
+        ) : profileGate.data?.account_type !== "agency" ? (
+          <div className="max-w-2xl border border-border p-8"><h2 className="font-display text-3xl">Agency / Casting access only</h2><p className="mt-3 text-sm text-muted-foreground">Only Agency / Casting accounts can search approved model portfolios. Your current account does not have this access.</p></div>
+        ) : !profileComplete ? (
+          <div className="max-w-2xl border border-primary/40 p-8"><h2 className="font-display text-3xl">Complete your Agency / Casting profile</h2><p className="mt-3 text-sm text-muted-foreground">Add your agency logo and at least one official website or Instagram link before searching models.</p><Link to="/account" className="mt-5 inline-block text-sm text-primary underline">Complete agency details</Link></div>
+        ) : <>
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <label className="flex w-full max-w-md items-center gap-3 border-b border-input pb-3 focus-within:border-primary">
             <Search className="size-4 text-muted-foreground" strokeWidth={1.25} />
@@ -95,6 +118,7 @@ function DiscoverPage() {
           </section>
         )}
         {models.data && visible.length === 0 && <div className="mt-14 border border-border p-8 text-center"><p className="font-display text-2xl">{models.data.length ? "No profiles match your search." : "The stage is waiting."}</p><p className="mt-3 text-sm text-muted-foreground">{models.data.length ? "Try another name, city or skill." : "Approved public model profiles will appear here. No placeholder talent profiles are displayed."}</p></div>}
+        </>}
       </section>
     </>
   );
