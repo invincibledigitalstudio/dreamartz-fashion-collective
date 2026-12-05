@@ -114,7 +114,7 @@ Deno.serve(async (request: Request) => {
     return json(400, { error: "Enter both phone numbers in international format, including + and the country calling code." });
   }
   if (accountType === "model") {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate) || Number.isNaN(Date.parse(`${birthDate}T00:00:00`))) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(Date.parse(`${birthDate}T00:00:00`))) {
       return json(400, { error: "Date of birth is required. Enter a valid date." });
     }
     const birth = new Date(`${birthDate}T00:00:00Z`);
