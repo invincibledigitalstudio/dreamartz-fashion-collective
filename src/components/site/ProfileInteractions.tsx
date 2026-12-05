@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Link } from "@tanstack/react-router";
 import { MessageSquare, Flag, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+
+const db = supabase as unknown as SupabaseClient;
 
 export function ProfileInteractions({ modelId }: { modelId: string }) {
   const { session, ready } = useAuth();
@@ -17,7 +20,7 @@ export function ProfileInteractions({ modelId }: { modelId: string }) {
     event.preventDefault();
     if (!session || busy) return;
     setBusy(true);
-    const { error } = await supabase.rpc("submit_content_report", {
+    const { error } = await db.rpc("submit_content_report", {
       _target_user_id: modelId,
       _reason: reason,
       _details: details.trim(),
