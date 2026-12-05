@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Search, MapPin, Crown } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +12,8 @@ type PublicModel = {
   categories: string[]; skills: string[]; avatar_path: string | null; avatar_thumb_path: string | null;
   is_premium: boolean; is_founding_member: boolean; created_at: string; avatar_url?: string | null;
 };
+
+const db = supabase as unknown as SupabaseClient;
 
 const FILTERS = [
   { label: "All", value: "all" },
@@ -35,7 +38,7 @@ function DiscoverPage() {
   const models = useQuery({
     queryKey: ["discover-public-models"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_public_models");
+      const { data, error } = await db.rpc("get_public_models");
       if (error) throw error;
       const rows = (data ?? []) as PublicModel[];
       const paths = rows.flatMap((model) => model.avatar_thumb_path ? [model.avatar_thumb_path] : model.avatar_path ? [model.avatar_path] : []);
