@@ -50,6 +50,33 @@ function AdminDashboard() {
     retry: false,
   });
 
+  const modulePermissions = useQuery({
+    queryKey: ["admin-dashboard-module-permissions"],
+    queryFn: async () => {
+      const keys = [
+        "manage_members",
+        "view_private_contacts",
+        "review_chats",
+        "view_audit_logs",
+        "manage_castings",
+        "manage_enquiries",
+        "moderate_content",
+      ] as const;
+      const checks = await Promise.all(keys.map(async (key) => {
+        const { data, error } = await supabase.rpc("has_admin_permission", {
+          _permission: key,
+        });
+        if (error) throw error;
+        return [key, data === true] as const;
+      }));
+      const { data: superAdmin, error } = await supabase.rpc("is_super_admin_mfa");
+      if (error) throw error;
+      return { ...Object.fromEntries(checks), superAdmin: superAdmin === true } as Record<string, boolean>;
+    },
+    enabled: permission.data === true,
+    retry: false,
+  });
+
   const approvals = useQuery({
     queryKey: ["admin-dashboard-approval-count"],
     queryFn: async () => {
@@ -79,14 +106,15 @@ function AdminDashboard() {
     );
   }
 
+  const moduleAccess = modulePermissions.data;
   const modules = [
-    { title: "Model approvals", description: "Review submitted model profiles and make approval decisions.", icon: ClipboardCheck, href: "/admin-approvals", active: approvalPermission.data === true, tag: "Available" },
-    { title: "Members & Premium", description: "Search member accounts and manage eligible model Premium access.", icon: Users, href: "/admin-tools", active: true, tag: "Available" },
+    { title: "Model approvals", description: "Review submitted model profiles and make approval decisions.", icon: ClipboardCheck, href: "/admin-approvals", active: approvalPermission.data === true, tag: approvalPermission.data === true ? "Available" : "Permission required" },
+    { title: "Members & Premium", description: "Search member accounts and manage eligible model Premium access.", icon: Users, href: "/admin-tools", active: moduleAccess?.manage_members === true, tag: moduleAccess?.manage_members ? "Available" : "Permission required" },
     { title: "Casting & projects", description: "Oversee casting calls, submissions and project activity.", icon: FolderKanban, active: false, tag: "In development" },
     { title: "Enquiries", description: "Manage account issues, complaints, suggestions and support requests.", icon: MessageSquareText, active: false, tag: "In development" },
     { title: "Reports & moderation", description: "Review reports and moderate comments and inappropriate content.", icon: Flag, active: false, tag: "In development" },
-    { title: "Private contacts, chat & audit", description: "Use permission-controlled contact lookup, chat review and audit history.", icon: ShieldCheck, href: "/admin-tools", active: true, tag: "Permission-controlled" },
-    { title: "Administrator permissions", description: "Super Admin only: add administrators, assign permissions and revoke access.", icon: Settings2, href: "/admin-tools", active: true, tag: "MFA required" },
+    { title: "Private contacts, chat & audit", description: "Use permission-controlled contact lookup, chat review and audit history.", icon: ShieldCheck, href: "/admin-tools", active: moduleAccess?.view_private_contacts === true || moduleAccess?.review_chats === true || moduleAccess?.view_audit_logs === true, tag: "Permission-controlled" },
+    { title: "Administrator permissions", description: "Super Admin only: add administrators, assign permissions and revoke access.", icon: Settings2, href: "/admin-tools", active: moduleAccess?.superAdmin === true, tag: "Super Admin only" },
   ];
 
   const pendingCount = approvals.data?.filter((item) => item.approval_status === "pending").length;
@@ -111,14 +139,14 @@ function AdminDashboard() {
           <p className="mt-2 text-xs text-muted-foreground">{approvalPermission.data ? "Profiles awaiting a decision" : "Approval permission not assigned"}</p>
         </div>
         <div className="border border-border bg-card p-6">
-          <p className="eyebrow text-muted-foreground">Administrator access</p>
-          <p className="mt-4 font-display text-2xl">Verified session</p>
-          <p className="mt-2 text-xs text-muted-foreground">Permission checked securely by Supabase</p>
+          <p className="eyebrow text-muted-foreground">Your administrator role</p>
+          <p className="mt-4 font-display text-2xl">{modulePermissions.isLoading ? "Checking…" : moduleAccess?.superAdmin ? "Super Admin" : "Administrator"}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Role and access are verified by Supabase</p>
         </div>
         <div className="border border-border bg-card p-6">
-          <p className="eyebrow text-muted-foreground">Platform status</p>
-          <p className="mt-4 font-display text-2xl">Control centre</p>
-          <p className="mt-2 text-xs text-muted-foreground">Additional management tools are being built</p>
+          <p className="eyebrow text-muted-foreground">Available management areas</p>
+          <p className="mt-4 font-display text-4xl">{modulePermissions.isLoading ? "—" : modules.filter((module) => module.active).length}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Based on your current administrator permissions</p>
         </div>
       </div>
 
