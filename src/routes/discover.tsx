@@ -40,7 +40,7 @@ function DiscoverPage() {
   const profileGate = useQuery({
     queryKey: ["discover-agency-access", session?.user.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("account_type, agency_logo_path, agency_website_url, agency_instagram_url").eq("id", session!.user.id).maybeSingle();
+      const { data, error } = await db.from("profiles").select("account_type, agency_logo_path, agency_website_url, agency_instagram_url").eq("id", session!.user.id).maybeSingle();
       if (error) throw error;
       return data as { account_type: string | null; agency_logo_path: string | null; agency_website_url: string | null; agency_instagram_url: string | null } | null;
     },
