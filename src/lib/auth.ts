@@ -194,7 +194,8 @@ export type FieldErrors = {
   country?: string;
   contact_phone?: string;
   whatsapp_number?: string;
-  birth_date?: string;\n  gender?: string;
+  birth_date?: string;
+  gender?: string;
   height_cm?: string;
   bust_cm?: string;
   chest_cm?: string;
