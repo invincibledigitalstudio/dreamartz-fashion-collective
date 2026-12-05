@@ -68,7 +68,7 @@ function AdminDashboard() {
         if (error) throw error;
         return [key, data === true] as const;
       }));
-      const { data: superAdmin, error } = await supabase.rpc("is_super_admin_mfa");
+      const { data: superAdmin, error } = await supabase.rpc("is_super_admin");
       if (error) throw error;
       return { ...Object.fromEntries(checks), superAdmin: superAdmin === true } as Record<string, boolean>;
     },
@@ -97,7 +97,7 @@ function AdminDashboard() {
         <p className="eyebrow text-primary">Restricted area</p>
         <h1 className="mt-6 text-5xl md:text-7xl">Administrator <em className="text-gold-gradient">access.</em></h1>
         <p role="alert" className="mt-6 max-w-xl border border-border p-5 text-sm text-muted-foreground">
-          Sign in with the Super Admin email code or an authorised administrator email and password to continue.
+          Sign in with an authorised administrator email and password to continue.
         </p>
         <a href="/admin-login" className="mt-6 inline-flex items-center border border-primary px-5 py-3 text-sm text-primary hover:bg-primary/10">Continue to administrator sign in</a>
         <Link to="/account" className="mt-8 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline">Return to your account <ArrowUpRight className="size-4" /></Link>
