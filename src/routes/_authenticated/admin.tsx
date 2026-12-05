@@ -275,7 +275,7 @@ function AdminMfaGate() {
   }
 
   async function verifyCode() {
-    if (!factorId || !/^\\d{6}$/.test(code.trim())) {
+    if (!factorId || !/^\d{6}$/.test(code.trim())) {
       setError("Enter the current six-digit code from your authenticator app.");
       return;
     }
@@ -317,7 +317,7 @@ function AdminMfaGate() {
           {qrCode && <img src={qrImageSrc} alt="Authenticator setup QR code" className="mt-5 block h-48 w-48 border border-border bg-white p-2" />}
           <p className="mt-3 break-all text-xs text-muted-foreground">Setup key: {secret}</p>
           <label className="mt-5 block text-sm" htmlFor="admin-totp-code">Six-digit authenticator code</label>
-          <input id="admin-totp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} className="mt-2 h-12 w-full border border-border bg-background px-3 text-lg tracking-[0.3em]" />
+          <input id="admin-totp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="mt-2 h-12 w-full border border-border bg-background px-3 text-lg tracking-[0.3em]" />
           <Button className="mt-4" variant="luxe" disabled={busy || code.length !== 6} onClick={() => void verifyCode()}>{busy ? "Verifying…" : "Verify and enable MFA"}</Button>
         </>
       )}
@@ -325,7 +325,7 @@ function AdminMfaGate() {
         <>
           <p className="mt-4 text-sm text-muted-foreground">Your authenticator is already set up. Enter its current six-digit code to open the administrator dashboard.</p>
           <label className="mt-5 block text-sm" htmlFor="admin-mfa-code">Authenticator code</label>
-          <input id="admin-mfa-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} className="mt-2 h-12 w-full border border-border bg-background px-3 text-lg tracking-[0.3em]" />
+          <input id="admin-mfa-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="mt-2 h-12 w-full border border-border bg-background px-3 text-lg tracking-[0.3em]" />
           <Button className="mt-4" variant="luxe" disabled={busy || code.length !== 6} onClick={() => void verifyCode()}>{busy ? "Verifying…" : "Verify authenticator code"}</Button>
         </>
       )}
