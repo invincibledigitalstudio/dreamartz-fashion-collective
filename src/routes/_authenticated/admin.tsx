@@ -107,7 +107,7 @@ function AdminDashboard() {
 
   const moduleAccess = modulePermissions.data;
   const modules = [
-    { title: "Model approvals", description: "Review submitted model profiles and make approval decisions.", icon: ClipboardCheck, href: "/admin-approvals", active: approvalPermission.data === true, tag: approvalPermission.data === true ? "Available" : "Permission required" },
+    { title: "Model & child artist approvals", description: "Review model profiles and parent/guardian-submitted child artist profiles aged 0–17.", icon: ClipboardCheck, href: "/admin-approvals", active: approvalPermission.data === true, tag: approvalPermission.data === true ? "Available" : "Permission required" },
     { title: "Members & Premium", description: "Search member accounts and manage eligible model Premium access.", icon: Users, href: "/admin-tools?tab=members", active: moduleAccess?.manage_members === true, tag: moduleAccess?.manage_members ? "Available" : "Permission required" },
     { title: "Casting & projects", description: "Create and publish casting calls, then review and shortlist model applications.", icon: FolderKanban, href: "/admin-tools?tab=castings", active: moduleAccess?.manage_castings === true, tag: moduleAccess?.manage_castings ? "Available" : "Permission required" },
     { title: "Enquiries", description: "Review, track and delete messages submitted through the public Contact page.", icon: MessageSquareText, href: "/admin-tools?tab=enquiries", active: moduleAccess?.manage_enquiries === true, tag: moduleAccess?.manage_enquiries ? "Available" : "Permission required" },
