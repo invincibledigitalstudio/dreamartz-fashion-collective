@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Crown, Camera, Sparkles, BarChart3, MessageSquare, Building2, Bell, ShieldCheck } from "lucide-react";
+import { Crown, Camera, Sparkles, BarChart3, MessageSquare, Building2, Bell, ShieldCheck, Link2 } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { Button } from "@/components/ui/button";
 
@@ -22,6 +22,7 @@ const modelBenefits = [
   [Bell, "Priority casting notifications"],
   [MessageSquare, "Unlimited member chat"],
   [BarChart3, "Profile insights and analytics"],
+  [Link2, "A shareable DREAMARTZ portfolio link to send to clients, casting teams and collaborators"],
 ];
 
 const agencyBenefits = [
