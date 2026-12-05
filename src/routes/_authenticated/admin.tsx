@@ -1,6 +1,7 @@
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ArrowUpRight,
   ClipboardCheck,
@@ -12,6 +13,8 @@ import {
   Settings2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+
+const db = supabase as unknown as SupabaseClient;
 
 type ApprovalItem = { model_id: string; approval_status: string };
 
@@ -76,6 +79,22 @@ function AdminDashboard() {
     retry: false,
   });
 
+  const websiteVisits = useQuery({
+    queryKey: ["admin-website-visit-stats"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("get_website_visit_stats");
+      if (error) throw error;
+      return (data?.[0] ?? null) as {
+        total_visitors: number;
+        visitors_today: number;
+        visitors_last_7_days: number;
+        visitors_last_30_days: number;
+      } | null;
+    },
+    enabled: permission.data === true,
+    retry: false,
+  });
+
   const approvals = useQuery({
     queryKey: ["admin-dashboard-approval-count"],
     queryFn: async () => {
@@ -133,7 +152,7 @@ function AdminDashboard() {
         </div>
       </div>
 
-      <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="border border-border bg-card p-6">
           <p className="eyebrow text-muted-foreground">Pending model reviews</p>
           <p className="mt-4 font-display text-4xl">{approvals.isLoading ? "—" : approvalPermission.data ? (pendingCount ?? 0) : "—"}</p>
@@ -148,6 +167,11 @@ function AdminDashboard() {
           <p className="eyebrow text-muted-foreground">Available management areas</p>
           <p className="mt-4 font-display text-4xl">{modulePermissions.isLoading ? "—" : modules.filter((module) => module.active).length}</p>
           <p className="mt-2 text-xs text-muted-foreground">Based on your current administrator permissions</p>
+        </div>
+        <div className="border border-border bg-card p-6">
+          <p className="eyebrow text-muted-foreground">Website visitors</p>
+          <p className="mt-4 font-display text-4xl">{websiteVisits.isLoading ? "—" : websiteVisits.isError ? "—" : (websiteVisits.data?.total_visitors ?? 0).toLocaleString("en-IN")}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{websiteVisits.isError ? "Visitor statistics unavailable" : `${(websiteVisits.data?.visitors_today ?? 0).toLocaleString("en-IN")} today · ${(websiteVisits.data?.visitors_last_7_days ?? 0).toLocaleString("en-IN")} in 7 days · ${(websiteVisits.data?.visitors_last_30_days ?? 0).toLocaleString("en-IN")} in 30 days`}</p>
         </div>
       </div>
 
