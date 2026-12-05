@@ -129,6 +129,7 @@ export const signUpSchema = baseProfileSchema
   .extend({
     email: emailSchema,
     password: passwordSchema,
+    birth_date: z.string().optional().default(""),
     gender: z.enum(["female", "male", "non_binary", "other"]).optional(),
     height_cm: optionalMeasurement(100, 230, "height"),
     bust_cm: optionalMeasurement(40, 180, "bust"),
@@ -142,6 +143,21 @@ export const signUpSchema = baseProfileSchema
   })
   .superRefine((data, ctx) => {
     validateModelPhoneDetails(data, ctx);
+    if (data.account_type === "model") {
+      if (!data.birth_date || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.birth_date) || Number.isNaN(Date.parse(`${data.birth_date}T00:00:00`))) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "Date of birth is required." });
+      } else {
+        const today = new Date();
+        const birth = new Date(`${data.birth_date}T00:00:00`);
+        let age = today.getFullYear() - birth.getFullYear();
+        if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--;
+        if (birth >= new Date(today.getFullYear(), today.getMonth(), today.getDate())) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "Enter a date in the past." });
+        } else if (age < 18) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "Models must be 18 or older. A parent or legal guardian must create a Child Artist profile for anyone under 18." });
+        }
+      }
+    }
     if (data.account_type === "model" && !data.gender) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -180,6 +196,7 @@ export type FieldErrors = {
   contact_phone?: string;
   whatsapp_number?: string;
   gender?: string;
+  birth_date?: string;
   height_cm?: string;
   bust_cm?: string;
   chest_cm?: string;
