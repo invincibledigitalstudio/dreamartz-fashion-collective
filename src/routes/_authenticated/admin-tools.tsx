@@ -19,7 +19,7 @@ const ADMIN_PERMISSIONS = [
   ["view_audit_logs", "View audit and deletion history"],
 ] as const;
 
-type AdminTab = "members" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "admins";
+type AdminTab = "members" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "castings" | "admins";
 type Member = {
   user_id: string; email: string; full_name: string; account_type: string | null; model_approval_status: string | null;
   premium_active: boolean; premium_status: string | null; premium_source: string | null; premium_ends_at: string | null;
@@ -38,14 +38,14 @@ type DeletedRow = { id: string; user_id: string; full_name_snapshot: string | nu
 type AdminRow = { user_id: string; email: string; permissions: string[]; is_super_admin: boolean; created_at: string };
 type Candidate = { user_id: string; email: string; full_name: string | null; account_type: string | null; is_admin: boolean; is_super_admin: boolean };
 type Enquiry = { id: string; name: string; email: string; topic: string; message: string; status: string; created_at: string; resolved_at: string | null };
-type ContentReport = { id: string; reporter_id: string; target_user_id: string; target_name: string | null; reason: string; details: string; status: string; created_at: string; reviewed_at: string | null; admin_note: string | null };
+type ContentReport = { id: string; reporter_id: string; target_user_id: string; target_name: string | null; reason: string; details: string; status: string; created_at: string; reviewed_at: string | null; admin_note: string | null };\ntype CastingRow = { id: string; title: string; description: string; requirements: string; city: string | null; state: string | null; country: string; shoot_dates: string | null; compensation: string | null; application_deadline: string; status: string; created_at: string };\ntype CastingApplication = { id: string; casting_id: string; applicant_id: string; applicant_name: string; applicant_email: string; cover_note: string; status: string; created_at: string };
 
 const dateLabel = (value: string | null | undefined) =>
   value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
 export const Route = createFileRoute("/_authenticated/admin-tools")({
   validateSearch: (search: Record<string, unknown>): { tab: AdminTab } => ({
-    tab: ["members", "contacts", "chats", "audit", "enquiries", "reports", "admins"].includes(String(search.tab)) ? search.tab as AdminTab : "members",
+    tab: ["members", "contacts", "chats", "audit", "enquiries", "reports", "castings", "admins"].includes(String(search.tab)) ? search.tab as AdminTab : "members",
   }),
   head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AdminToolsPage,
@@ -62,11 +62,14 @@ function AdminToolsPage() {
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>(["access_admin"]);
   const [premiumMonths, setPremiumMonths] = useState("2");
+  const [castingId, setCastingId] = useState<string | null>(null);
+  const [selectedCastingId, setSelectedCastingId] = useState<string | null>(null);
+  const [castingForm, setCastingForm] = useState({ title: "", description: "", requirements: "", city: "", state: "", country: "India", shoot_dates: "", compensation: "", application_deadline: "", status: "draft" });
 
   const permissions = useQuery({
     queryKey: ["admin-tools-permissions"],
     queryFn: async () => {
-      const keys = ["access_admin", "manage_members", "view_private_contacts", "review_chats", "view_audit_logs", "manage_enquiries", "moderate_content"] as const;
+      const keys = ["access_admin", "manage_members", "view_private_contacts", "review_chats", "view_audit_logs", "manage_enquiries", "moderate_content", "manage_castings"] as const;
       const checks = await Promise.all(keys.map(async (permission) => {
         const { data, error } = await db.rpc("has_admin_permission", { _permission: permission });
         if (error) throw error;
@@ -227,6 +230,66 @@ function AdminToolsPage() {
     onError: (error) => toast.error(error.message || "Could not update report."),
   });
 
+  const castingCalls = useQuery({
+    queryKey: ["admin-casting-calls"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_casting_calls", { _limit: 100 });
+      if (error) throw error;
+      return (data ?? []) as unknown as CastingRow[];
+    },
+    enabled: tab === "castings" && permissions.data?.manage_castings === true,
+    retry: false,
+  });
+
+  const castingApplications = useQuery({
+    queryKey: ["admin-casting-applications", selectedCastingId],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_casting_applications", { _casting_id: selectedCastingId! });
+      if (error) throw error;
+      return (data ?? []) as unknown as CastingApplication[];
+    },
+    enabled: tab === "castings" && !!selectedCastingId && permissions.data?.manage_castings === true,
+    retry: false,
+  });
+
+  const saveCasting = useMutation({
+    mutationFn: async () => {
+      const { error } = await db.rpc("admin_save_casting_call", {
+        _id: castingId,
+        _title: castingForm.title,
+        _description: castingForm.description,
+        _requirements: castingForm.requirements,
+        _city: castingForm.city,
+        _state: castingForm.state,
+        _country: castingForm.country,
+        _shoot_dates: castingForm.shoot_dates,
+        _compensation: castingForm.compensation,
+        _application_deadline: castingForm.application_deadline,
+        _status: castingForm.status,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success(castingId ? "Casting call updated" : "Casting call created");
+      setCastingId(null);
+      setCastingForm({ title: "", description: "", requirements: "", city: "", state: "", country: "India", shoot_dates: "", compensation: "", application_deadline: "", status: "draft" });
+      await queryClient.invalidateQueries({ queryKey: ["admin-casting-calls"] });
+    },
+    onError: (error) => toast.error(error.message || "Casting call could not be saved."),
+  });
+
+  const updateApplication = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await db.rpc("admin_update_casting_application", { _application_id: id, _status: status });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Application status updated");
+      await queryClient.invalidateQueries({ queryKey: ["admin-casting-applications", selectedCastingId] });
+    },
+    onError: (error) => toast.error(error.message || "Application status could not be updated."),
+  });
+
   const adminUsers = useQuery({
     queryKey: ["admin-user-directory"],
     queryFn: async () => {
@@ -288,7 +351,7 @@ function AdminToolsPage() {
     { id: "chats" as const, label: "Chat review", allowed: permissions.data?.review_chats === true },
     { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.view_audit_logs === true },
     { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.manage_enquiries === true },
-    { id: "reports" as const, label: "Reports & moderation", allowed: permissions.data?.moderate_content === true },
+    { id: "reports" as const, label: "Reports & moderation", allowed: permissions.data?.moderate_content === true },\n    { id: "castings" as const, label: "Casting & projects", allowed: permissions.data?.manage_castings === true },
     { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.superAdmin === true },
   ], [permissions.data]);
 
@@ -423,6 +486,31 @@ function AdminToolsPage() {
             ))}
             {enquiries.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">There are no enquiries yet.</p>}
           </div>
+        </div>
+      )}
+
+      {tab === "castings" && activeTabAllowed && (
+        <div className="mt-8">
+          <h2 className="font-display text-3xl">Casting calls & applications</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Create genuine opportunities, publish or close applications, and review model submissions.</p>
+          <form className="mt-8 grid gap-4 border border-border bg-card p-5 md:grid-cols-2 md:p-7" onSubmit={(event) => { event.preventDefault(); saveCasting.mutate(); }}>
+            <div className="md:col-span-2"><h3 className="font-display text-2xl">{castingId ? "Edit casting call" : "Create a casting call"}</h3></div>
+            <label className="block text-sm md:col-span-2">Title<input required minLength={5} maxLength={160} value={castingForm.title} onChange={(event) => setCastingForm((v) => ({...v,title:event.target.value}))} className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
+            <label className="block text-sm md:col-span-2">Description<textarea required minLength={20} maxLength={5000} rows={4} value={castingForm.description} onChange={(event) => setCastingForm((v) => ({...v,description:event.target.value}))} className="mt-2 w-full border border-border bg-background p-3" /></label>
+            <label className="block text-sm md:col-span-2">Requirements<textarea maxLength={3000} rows={3} value={castingForm.requirements} onChange={(event) => setCastingForm((v) => ({...v,requirements:event.target.value}))} className="mt-2 w-full border border-border bg-background p-3" /></label>
+            <label className="block text-sm">City<input value={castingForm.city} onChange={(event) => setCastingForm((v) => ({...v,city:event.target.value}))} className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
+            <label className="block text-sm">State<input value={castingForm.state} onChange={(event) => setCastingForm((v) => ({...v,state:event.target.value}))} className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
+            <label className="block text-sm">Country<input value={castingForm.country} onChange={(event) => setCastingForm((v) => ({...v,country:event.target.value}))} className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
+            <label className="block text-sm">Shoot dates<input value={castingForm.shoot_dates} onChange={(event) => setCastingForm((v) => ({...v,shoot_dates:event.target.value}))} placeholder="e.g. 12–14 January" className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
+            <label className="block text-sm">Compensation<input value={castingForm.compensation} onChange={(event) => setCastingForm((v) => ({...v,compensation:event.target.value}))} placeholder="e.g. Paid; details shared with shortlisted models" className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
+            <label className="block text-sm">Application deadline<input type="date" required value={castingForm.application_deadline} onChange={(event) => setCastingForm((v) => ({...v,application_deadline:event.target.value}))} className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
+            <label className="block text-sm">Status<select value={castingForm.status} onChange={(event) => setCastingForm((v) => ({...v,status:event.target.value}))} className="mt-2 h-11 w-full border border-border bg-background px-3"><option value="draft">Draft</option><option value="published">Published</option><option value="closed">Closed</option></select></label>
+            <div className="flex flex-wrap gap-2 md:col-span-2"><Button type="submit" variant="luxe" disabled={saveCasting.isPending}>{saveCasting.isPending ? "Saving…" : castingId ? "Save changes" : "Create casting call"}</Button>{castingId && <Button type="button" variant="quiet" onClick={() => {setCastingId(null);setCastingForm({title:"",description:"",requirements:"",city:"",state:"",country:"India",shoot_dates:"",compensation:"",application_deadline:"",status:"draft"});}}>Cancel edit</Button>}</div>
+          </form>
+          <h3 className="mt-10 font-display text-2xl">Existing casting calls</h3>
+          {castingCalls.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading casting calls…</p>}
+          {castingCalls.isError && <p role="alert" className="mt-4 text-sm">Casting calls could not be loaded.</p>}
+          <div className="mt-4 space-y-3">{castingCalls.data?.map((item) => <article key={item.id} className="border border-border bg-card p-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><h4 className="font-display text-xl">{item.title}</h4><p className="mt-1 text-xs text-muted-foreground">{item.status.toUpperCase()} · Apply by {dateLabel(item.application_deadline)}</p></div><span className="text-xs text-muted-foreground">{item.city || item.country}</span></div><div className="mt-4 flex flex-wrap gap-2"><Button variant="couture" size="sm" onClick={() => {setCastingId(item.id);setCastingForm({title:item.title,description:item.description,requirements:item.requirements,city:item.city ?? "",state:item.state ?? "",country:item.country,shoot_dates:item.shoot_dates ?? "",compensation:item.compensation ?? "",application_deadline:item.application_deadline,status:item.status});}}>Edit</Button><Button variant="quiet" size="sm" onClick={() => setSelectedCastingId((v) => v === item.id ? null : item.id)}> {selectedCastingId === item.id ? "Hide applications" : "View applications"} </Button></div>{selectedCastingId === item.id && <div className="mt-5 border-t border-border pt-4">{castingApplications.isLoading ? <p className="text-sm">Loading applications…</p> : castingApplications.isError ? <p className="text-sm">Applications could not be loaded.</p> : castingApplications.data?.length ? <div className="space-y-3">{castingApplications.data.map((app) => <div key={app.id} className="border border-border p-4"><p className="font-medium">{app.applicant_name}</p><p className="mt-1 text-xs text-muted-foreground">{app.applicant_email} · {dateLabel(app.created_at)}</p><p className="mt-3 whitespace-pre-wrap text-sm">{app.cover_note || "No introduction supplied."}</p><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="luxe" disabled={updateApplication.isPending} onClick={() => updateApplication.mutate({id:app.id,status:"shortlisted"})}>Shortlist</Button><Button size="sm" variant="quiet" disabled={updateApplication.isPending} onClick={() => updateApplication.mutate({id:app.id,status:"rejected"})}>Reject</Button></div></div>)}</div> : <p className="text-sm text-muted-foreground">No applications received yet.</p>}</div>}</article>)}</div>
         </div>
       )}
 
