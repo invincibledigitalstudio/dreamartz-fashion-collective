@@ -19,7 +19,7 @@ const ADMIN_PERMISSIONS = [
   ["view_audit_logs", "View audit and deletion history"],
 ] as const;
 
-type AdminTab = "members" | "contacts" | "chats" | "audit" | "enquiries" | "admins";
+type AdminTab = "members" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "admins";
 type Member = {
   user_id: string; email: string; full_name: string; account_type: string | null; model_approval_status: string | null;
   premium_active: boolean; premium_status: string | null; premium_source: string | null; premium_ends_at: string | null;
@@ -37,14 +37,14 @@ type AuditRow = { id: string; admin_id: string | null; action: string; target_ty
 type DeletedRow = { id: string; user_id: string; full_name_snapshot: string | null; account_type_snapshot: string | null; deleted_at: string };
 type AdminRow = { user_id: string; email: string; permissions: string[]; is_super_admin: boolean; created_at: string };
 type Candidate = { user_id: string; email: string; full_name: string | null; account_type: string | null; is_admin: boolean; is_super_admin: boolean };
-type Enquiry = { id: string; name: string; email: string; topic: string; message: string; status: string; created_at: string; resolved_at: string | null };
+type Enquiry = { id: string; name: string; email: string; topic: string; message: string; status: string; created_at: string; resolved_at: string | null };\ntype ContentReport = { id: string; reporter_id: string; target_user_id: string; target_name: string | null; reason: string; details: string; status: string; created_at: string; reviewed_at: string | null; admin_note: string | null };
 
 const dateLabel = (value: string | null | undefined) =>
   value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
 export const Route = createFileRoute("/_authenticated/admin-tools")({
   validateSearch: (search: Record<string, unknown>): { tab: AdminTab } => ({
-    tab: ["members", "contacts", "chats", "audit", "enquiries", "admins"].includes(String(search.tab)) ? search.tab as AdminTab : "members",
+    tab: ["members", "contacts", "chats", "audit", "enquiries", "reports", "admins"].includes(String(search.tab)) ? search.tab as AdminTab : "members",
   }),
   head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AdminToolsPage,
@@ -65,7 +65,7 @@ function AdminToolsPage() {
   const permissions = useQuery({
     queryKey: ["admin-tools-permissions"],
     queryFn: async () => {
-      const keys = ["access_admin", "manage_members", "view_private_contacts", "review_chats", "view_audit_logs", "manage_enquiries"] as const;
+      const keys = ["access_admin", "manage_members", "view_private_contacts", "review_chats", "view_audit_logs", "manage_enquiries", "moderate_content"] as const;
       const checks = await Promise.all(keys.map(async (permission) => {
         const { data, error } = await db.rpc("has_admin_permission", { _permission: permission });
         if (error) throw error;
@@ -203,6 +203,29 @@ function AdminToolsPage() {
     onError: (error) => toast.error(error.message || "Could not delete enquiry."),
   });
 
+  const reports = useQuery({
+    queryKey: ["admin-content-reports"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_content_reports", { _limit: 100 });
+      if (error) throw error;
+      return (data ?? []) as unknown as ContentReport[];
+    },
+    enabled: tab === "reports" && permissions.data?.moderate_content === true,
+    retry: false,
+  });
+
+  const updateReport = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await db.rpc("admin_update_content_report", { _report_id: id, _status: status, _admin_note: null });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Report status updated");
+      await queryClient.invalidateQueries({ queryKey: ["admin-content-reports"] });
+    },
+    onError: (error) => toast.error(error.message || "Could not update report."),
+  });
+
   const adminUsers = useQuery({
     queryKey: ["admin-user-directory"],
     queryFn: async () => {
@@ -263,7 +286,7 @@ function AdminToolsPage() {
     { id: "contacts" as const, label: "Private contacts", allowed: permissions.data?.view_private_contacts === true },
     { id: "chats" as const, label: "Chat review", allowed: permissions.data?.review_chats === true },
     { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.view_audit_logs === true },
-    { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.manage_enquiries === true },
+    { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.manage_enquiries === true },\n    { id: "reports" as const, label: "Reports & moderation", allowed: permissions.data?.moderate_content === true },
     { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.superAdmin === true },
   ], [permissions.data]);
 
@@ -397,6 +420,32 @@ function AdminToolsPage() {
               </article>
             ))}
             {enquiries.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">There are no enquiries yet.</p>}
+          </div>
+        </div>
+      )}
+
+      {tab === "reports" && activeTabAllowed && (
+        <div className="mt-8">
+          <h2 className="font-display text-3xl">Profile reports & moderation</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Review reports submitted by signed-in members. Status changes are recorded in the administrator audit log.</p>
+          {reports.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading reports…</p>}
+          {reports.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Reports could not be loaded. Check the moderation permission.</p>}
+          <div className="mt-6 space-y-4">
+            {reports.data?.map((report) => (
+              <article key={report.id} className="border border-border bg-card p-5 md:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div><h3 className="font-display text-xl">{report.target_name || "Unavailable profile"}</h3><p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{report.reason.replaceAll("_"," ")} · {dateLabel(report.created_at)}</p><p className="mt-1 text-[0.65rem] text-muted-foreground">Reporter ID: {report.reporter_id}</p></div>
+                  <span className="text-xs uppercase tracking-widest text-primary">{report.status}</span>
+                </div>
+                <p className="mt-4 whitespace-pre-wrap text-sm">{report.details || "No additional details supplied."}</p>
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
+                  <Button variant="couture" size="sm" disabled={updateReport.isPending || report.status === "reviewing"} onClick={() => updateReport.mutate({ id: report.id, status: "reviewing" })}>Mark reviewing</Button>
+                  <Button variant="luxe" size="sm" disabled={updateReport.isPending || report.status === "resolved"} onClick={() => updateReport.mutate({ id: report.id, status: "resolved" })}>Resolve report</Button>
+                  <Button variant="quiet" size="sm" disabled={updateReport.isPending || report.status === "dismissed"} onClick={() => updateReport.mutate({ id: report.id, status: "dismissed" })}>Dismiss report</Button>
+                </div>
+              </article>
+            ))}
+            {reports.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">There are no profile reports to review.</p>}
           </div>
         </div>
       )}
