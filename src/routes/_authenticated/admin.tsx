@@ -109,12 +109,14 @@ function AdminDashboard() {
   const moduleAccess = modulePermissions.data;
   const modules = [
     { title: "Model approvals", description: "Review submitted model profiles and make approval decisions.", icon: ClipboardCheck, href: "/admin-approvals", active: approvalPermission.data === true, tag: approvalPermission.data === true ? "Available" : "Permission required" },
-    { title: "Members & Premium", description: "Search member accounts and manage eligible model Premium access.", icon: Users, href: "/admin-tools", active: moduleAccess?.manage_members === true, tag: moduleAccess?.manage_members ? "Available" : "Permission required" },
+    { title: "Members & Premium", description: "Search member accounts and manage eligible model Premium access.", icon: Users, href: "/admin-tools?tab=members", active: moduleAccess?.manage_members === true, tag: moduleAccess?.manage_members ? "Available" : "Permission required" },
     { title: "Casting & projects", description: "Oversee casting calls, submissions and project activity.", icon: FolderKanban, active: false, tag: "In development" },
     { title: "Enquiries", description: "Manage account issues, complaints, suggestions and support requests.", icon: MessageSquareText, active: false, tag: "In development" },
     { title: "Reports & moderation", description: "Review reports and moderate comments and inappropriate content.", icon: Flag, active: false, tag: "In development" },
-    { title: "Private contacts, chat & audit", description: "Use permission-controlled contact lookup, chat review and audit history.", icon: ShieldCheck, href: "/admin-tools", active: moduleAccess?.view_private_contacts === true || moduleAccess?.review_chats === true || moduleAccess?.view_audit_logs === true, tag: "Permission-controlled" },
-    { title: "Administrator permissions", description: "Super Admin only: add administrators, assign permissions and revoke access.", icon: Settings2, href: "/admin-tools", active: moduleAccess?.superAdmin === true, tag: "Super Admin only" },
+    { title: "Private contacts", description: "Search model and agency records and reveal private contact details with an audit trail.", icon: ShieldCheck, href: "/admin-tools?tab=contacts", active: moduleAccess?.view_private_contacts === true, tag: "Permission-controlled" },
+    { title: "Chat review", description: "Review recent platform messages for authorised safety and moderation purposes.", icon: MessageSquareText, href: "/admin-tools?tab=chats", active: moduleAccess?.review_chats === true, tag: "Permission-controlled" },
+    { title: "Audit & deletion history", description: "Review administrator actions and retained account-deletion records.", icon: ClipboardCheck, href: "/admin-tools?tab=audit", active: moduleAccess?.view_audit_logs === true, tag: "Permission-controlled" },
+    { title: "Administrator permissions", description: "Super Admin only: add administrators, assign permissions and revoke access.", icon: Settings2, href: "/admin-tools?tab=admins", active: moduleAccess?.superAdmin === true, tag: "Super Admin only" },
   ];
 
   const pendingCount = approvals.data?.filter((item) => item.approval_status === "pending").length;
@@ -173,7 +175,7 @@ function AdminDashboard() {
             </div>
           );
           return module.active && module.href
-            ? <Link key={module.title} to={module.href} className="block">{card}</Link>
+            ? <a key={module.title} href={module.href} className="block">{card}</a>
             : <div key={module.title}>{card}</div>;
         })}
       </div>
