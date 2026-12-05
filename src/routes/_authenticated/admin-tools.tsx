@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
@@ -42,13 +42,17 @@ const dateLabel = (value: string | null | undefined) =>
   value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
 export const Route = createFileRoute("/_authenticated/admin-tools")({
+  validateSearch: (search: Record<string, unknown>): { tab: AdminTab } => ({
+    tab: ["members", "contacts", "chats", "audit", "admins"].includes(String(search.tab)) ? search.tab as AdminTab : "members",
+  }),
   head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AdminToolsPage,
 });
 
 function AdminToolsPage() {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<AdminTab>("members");
+  const navigate = useNavigate({ from: Route.fullPath });
+  const { tab } = Route.useSearch();
   const [memberSearch, setMemberSearch] = useState("");
   const [contactSearch, setContactSearch] = useState("");
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
@@ -244,7 +248,7 @@ function AdminToolsPage() {
 
       <div className="mt-10 flex flex-wrap gap-2 border-b border-border pb-4">
         {tabs.map((item) => (
-          <button key={item.id} type="button" disabled={!item.allowed} onClick={() => { setTab(item.id); setSelectedModel(null); setCandidate(null); }} className={`border px-4 py-3 text-xs uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${tab === item.id ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
+          <button key={item.id} type="button" disabled={!item.allowed} onClick={() => { void navigate({ search: (previous) => ({ ...previous, tab: item.id }) }); setSelectedModel(null); setCandidate(null); }} className={`border px-4 py-3 text-xs uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${tab === item.id ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
             {item.label}
           </button>
         ))}
