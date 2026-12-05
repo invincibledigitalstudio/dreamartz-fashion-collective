@@ -49,6 +49,10 @@ function LoginPage() {
     const parsed = signInSchema.safeParse({ email: form.get("email"), password: form.get("password") });
     if (!parsed.success) return setErrors(firstError(parsed.error));
     setErrors({});
+    if (parsed.data.email.trim().toLowerCase() === "nitinkmr69@gmail.com") {
+      setMessage("The Super Admin account now uses email-code sign-in. Please use the Administrator sign-in page.");
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
     setBusy(false);
@@ -121,6 +125,7 @@ function LoginPage() {
                   {busy ? "Signing in…" : "Sign in"}
                 </Button>
               </form>
+              <p className="mt-6 text-xs text-muted-foreground">Super Admin? <Link to="/admin-login" className="text-primary underline">Sign in with an email code</Link></p>
             </>
           ) : (
             <form onSubmit={handleForgot} noValidate>
