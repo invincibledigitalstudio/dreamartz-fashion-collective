@@ -159,7 +159,7 @@ CREATE TRIGGER child_artist_photo_review_reset AFTER INSERT OR UPDATE OR DELETE 
 FOR EACH ROW EXECUTE FUNCTION public.reset_child_after_photo_change();
 
 CREATE OR REPLACE FUNCTION public.admin_review_child_artist(_child_id uuid,_decision text,_note text DEFAULT NULL)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $child_review$
 BEGIN
  IF NOT public.has_admin_permission('approve_models') THEN RAISE EXCEPTION 'ADMIN_PERMISSION_REQUIRED' USING ERRCODE='42501'; END IF;
  IF _decision NOT IN ('approved','rejected','changes_requested') THEN RAISE EXCEPTION 'INVALID_REVIEW_DECISION' USING ERRCODE='22023'; END IF;
@@ -186,7 +186,7 @@ BEGIN
  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,target_id,metadata)
  VALUES(auth.uid(),'child_artist_photo_reviewed','child_artist_photo',_photo_id::text,jsonb_build_object('decision',_decision));
 END;
-$$;
+$child_review$;
 
 DROP FUNCTION IF EXISTS public.get_public_child_artists();
 CREATE FUNCTION public.get_public_child_artists()
