@@ -67,7 +67,7 @@ function AdminApprovalsPage() {
     onError: () => toast.error("You don't have permission to review child artists, or the request failed."),
   });
 
-  const actions = (id: string, mutate: (decision: "approved" | "changes_requested" | "rejected") => void, pending: boolean) => (
+  const actions = (mutate: (decision: "approved" | "changes_requested" | "rejected") => void, pending: boolean) => (
     <div className="mt-5 flex flex-wrap gap-3">
       <Button variant="luxe" disabled={pending} onClick={() => mutate("approved")}>Approve</Button>
       <Button variant="couture" disabled={pending} onClick={() => mutate("changes_requested")}>Request changes</Button>
@@ -94,7 +94,7 @@ function AdminApprovalsPage() {
               <p className="mt-4 text-xs text-muted-foreground">Categories: {item.categories?.join(", ") || "Not supplied"}</p>
               <p className="mt-2 text-xs text-muted-foreground">Skills: {item.skills?.join(", ") || "Not supplied"}</p>
               <label className="mt-6 block max-w-xl text-sm">Review note (optional)<textarea value={notes[item.model_id] ?? ""} onChange={(e) => setNotes((s) => ({ ...s, [item.model_id]: e.target.value.slice(0,1000) }))} rows={3} maxLength={1000} className="mt-2 w-full border border-border bg-background p-3 text-sm" /></label>
-              {actions(item.model_id, (decision) => review.mutate({ id: item.model_id, decision }), review.isPending)}
+              {actions((decision) => review.mutate({ id: item.model_id, decision }), review.isPending)}
             </article>
           ))}
         </div>
@@ -114,7 +114,7 @@ function AdminApprovalsPage() {
               <p className="mt-4 text-xs text-muted-foreground">Categories: {item.talent_categories?.join(", ") || "Not supplied"}</p>
               <p className="mt-2 text-xs text-muted-foreground">Skills: {item.skills?.join(", ") || "Not supplied"}</p>
               <label className="mt-6 block max-w-xl text-sm">Review note (optional)<textarea value={notes[item.child_id] ?? ""} onChange={(e) => setNotes((s) => ({ ...s, [item.child_id]: e.target.value.slice(0,1000) }))} rows={3} maxLength={1000} className="mt-2 w-full border border-border bg-background p-3 text-sm" /></label>
-              {actions(item.child_id, (decision) => reviewChild.mutate({ id: item.child_id, decision }), reviewChild.isPending)}
+              {actions((decision) => reviewChild.mutate({ id: item.child_id, decision }), reviewChild.isPending)}
             </article>
           ))}
         </div>
