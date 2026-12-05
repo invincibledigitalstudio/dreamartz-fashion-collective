@@ -19,7 +19,7 @@ const ADMIN_PERMISSIONS = [
   ["view_audit_logs", "View audit and deletion history"],
 ] as const;
 
-type AdminTab = "members" | "contacts" | "chats" | "audit" | "admins";
+type AdminTab = "members" | "contacts" | "chats" | "audit" | "enquiries" | "admins";
 type Member = {
   user_id: string; email: string; full_name: string; account_type: string | null; model_approval_status: string | null;
   premium_active: boolean; premium_status: string | null; premium_source: string | null; premium_ends_at: string | null;
@@ -36,14 +36,14 @@ type ChatMessage = {
 type AuditRow = { id: string; admin_id: string | null; action: string; target_type: string | null; target_id: string | null; metadata: Record<string, unknown>; created_at: string };
 type DeletedRow = { id: string; user_id: string; full_name_snapshot: string | null; account_type_snapshot: string | null; deleted_at: string };
 type AdminRow = { user_id: string; email: string; permissions: string[]; is_super_admin: boolean; created_at: string };
-type Candidate = { user_id: string; email: string; full_name: string | null; account_type: string | null; is_admin: boolean; is_super_admin: boolean };
+type Candidate = { user_id: string; email: string; full_name: string | null; account_type: string | null; is_admin: boolean; is_super_admin: boolean };\ntype Enquiry = { id: string; name: string; email: string; topic: string; message: string; status: string; created_at: string; resolved_at: string | null };
 
 const dateLabel = (value: string | null | undefined) =>
   value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
 export const Route = createFileRoute("/_authenticated/admin-tools")({
   validateSearch: (search: Record<string, unknown>): { tab: AdminTab } => ({
-    tab: ["members", "contacts", "chats", "audit", "admins"].includes(String(search.tab)) ? search.tab as AdminTab : "members",
+    tab: ["members", "contacts", "chats", "audit", "enquiries", "admins"].includes(String(search.tab)) ? search.tab as AdminTab : "members",
   }),
   head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AdminToolsPage,
@@ -64,7 +64,7 @@ function AdminToolsPage() {
   const permissions = useQuery({
     queryKey: ["admin-tools-permissions"],
     queryFn: async () => {
-      const keys = ["access_admin", "manage_members", "view_private_contacts", "review_chats", "view_audit_logs"] as const;
+      const keys = ["access_admin", "manage_members", "view_private_contacts", "review_chats", "view_audit_logs", "manage_enquiries"] as const;
       const checks = await Promise.all(keys.map(async (permission) => {
         const { data, error } = await db.rpc("has_admin_permission", { _permission: permission });
         if (error) throw error;
@@ -167,6 +167,41 @@ function AdminToolsPage() {
     retry: false,
   });
 
+  const enquiries = useQuery({
+    queryKey: ["admin-platform-enquiries"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_enquiries", { _limit: 100 });
+      if (error) throw error;
+      return (data ?? []) as unknown as Enquiry[];
+    },
+    enabled: tab === "enquiries" && permissions.data?.manage_enquiries === true,
+    retry: false,
+  });
+
+  const updateEnquiry = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await db.rpc("admin_update_enquiry_status", { _enquiry_id: id, _status: status });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Enquiry status updated");
+      await queryClient.invalidateQueries({ queryKey: ["admin-platform-enquiries"] });
+    },
+    onError: (error) => toast.error(error.message || "Could not update enquiry."),
+  });
+
+  const deleteEnquiry = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await db.rpc("admin_delete_enquiry", { _enquiry_id: id });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Enquiry deleted");
+      await queryClient.invalidateQueries({ queryKey: ["admin-platform-enquiries"] });
+    },
+    onError: (error) => toast.error(error.message || "Could not delete enquiry."),
+  });
+
   const adminUsers = useQuery({
     queryKey: ["admin-user-directory"],
     queryFn: async () => {
@@ -226,7 +261,7 @@ function AdminToolsPage() {
     { id: "members" as const, label: "Members & Premium", allowed: permissions.data?.manage_members === true },
     { id: "contacts" as const, label: "Private contacts", allowed: permissions.data?.view_private_contacts === true },
     { id: "chats" as const, label: "Chat review", allowed: permissions.data?.review_chats === true },
-    { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.view_audit_logs === true },
+    { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.view_audit_logs === true },\n    { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.manage_enquiries === true },
     { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.superAdmin === true },
   ], [permissions.data]);
 
@@ -335,6 +370,32 @@ function AdminToolsPage() {
         <div className="mt-8 grid gap-12 xl:grid-cols-2">
           <div><h2 className="font-display text-3xl">Administrator audit log</h2><p className="mt-2 text-sm text-muted-foreground">Recent sensitive actions performed by administrators.</p>{auditLogs.isLoading && <p className="mt-5 text-sm">Loading audit log…</p>}{auditLogs.isError && <p role="alert" className="mt-5 text-sm">Audit log could not be loaded.</p>}<div className="mt-5 space-y-3">{auditLogs.data?.map((item) => <article key={item.id} className="border border-border p-4"><p className="text-sm font-medium">{item.action.replaceAll("_"," ")}</p><p className="mt-1 text-xs text-muted-foreground">{item.target_type || "Platform"}{item.target_id ? ` · ${item.target_id}` : ""}</p><time className="mt-2 block text-xs text-muted-foreground">{dateLabel(item.created_at)}</time><p className="mt-2 break-words text-[0.7rem] text-muted-foreground">{JSON.stringify(item.metadata || {})}</p></article>)}</div></div>
           <div><h2 className="font-display text-3xl">Deleted account history</h2><p className="mt-2 text-sm text-muted-foreground">Limited account-deletion records retained for platform safety and accountability.</p>{deletedAccounts.isLoading && <p className="mt-5 text-sm">Loading deletion history…</p>}{deletedAccounts.isError && <p role="alert" className="mt-5 text-sm">Deletion history could not be loaded.</p>}<div className="mt-5 space-y-3">{deletedAccounts.data?.map((item) => <article key={item.id} className="border border-border p-4"><p className="text-sm font-medium">{item.full_name_snapshot || "Name unavailable"}</p><p className="mt-1 text-xs text-muted-foreground">{item.account_type_snapshot || "Account type unavailable"} · {item.user_id}</p><time className="mt-2 block text-xs text-muted-foreground">{dateLabel(item.deleted_at)}</time></article>)}</div></div>
+        </div>
+      )}
+
+      {tab === "enquiries" && activeTabAllowed && (
+        <div className="mt-8">
+          <h2 className="font-display text-3xl">Platform enquiries</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Messages submitted through the public Contact page. Opening this inbox is recorded in the administrator audit log.</p>
+          {enquiries.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading enquiries…</p>}
+          {enquiries.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Enquiries could not be loaded. Check the manage-enquiries permission.</p>}
+          <div className="mt-6 space-y-4">
+            {enquiries.data?.map((item) => (
+              <article key={item.id} className="border border-border bg-card p-5 md:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div><h3 className="font-display text-xl">{item.name}</h3><a className="mt-1 block text-sm text-primary underline" href={`mailto:${item.email}`}>{item.email}</a><p className="mt-2 text-xs uppercase tracking-wider text-muted-foreground">{item.topic.replaceAll("_"," ")} · {dateLabel(item.created_at)}</p></div>
+                  <span className="text-xs uppercase tracking-widest text-primary">{item.status.replaceAll("_"," ")}</span>
+                </div>
+                <p className="mt-5 whitespace-pre-wrap text-sm leading-relaxed">{item.message}</p>
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
+                  <Button variant="couture" size="sm" disabled={updateEnquiry.isPending || item.status === "in_progress"} onClick={() => updateEnquiry.mutate({ id: item.id, status: "in_progress" })}>Mark in progress</Button>
+                  <Button variant="luxe" size="sm" disabled={updateEnquiry.isPending || item.status === "resolved"} onClick={() => updateEnquiry.mutate({ id: item.id, status: "resolved" })}>Mark resolved</Button>
+                  <Button variant="quiet" size="sm" disabled={deleteEnquiry.isPending} onClick={() => { if (window.confirm("Delete this enquiry permanently?")) deleteEnquiry.mutate(item.id); }}>Delete enquiry</Button>
+                </div>
+              </article>
+            ))}
+            {enquiries.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">There are no enquiries yet.</p>}
+          </div>
         </div>
       )}
 
