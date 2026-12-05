@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PageHero } from "@/components/site/PageHero";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,6 +43,16 @@ function ChildArtistsPage() {
       <PageHero eyebrow="Child Artists · Ages 0–17" title={<>Young talent. <em className="text-gold-gradient">Safely represented.</em></>} intro="Discover child artist profiles submitted and managed by parents or legal guardians. Every profile is reviewed before it appears here." />
       <section className="container-luxe py-16 md:py-24">
         <div className="mb-10 max-w-3xl border border-border bg-card p-5 text-sm leading-relaxed text-muted-foreground">All profiles are managed by a parent or legal guardian. Children do not have independent accounts or direct chat access. DREAMARTZ does not display private contact details. Profiles are shown only while the child is under 18.</div>
+        <div className="mb-12 flex flex-col gap-4 border border-primary/50 bg-card p-6 md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="max-w-xl">
+            <p className="eyebrow text-primary">Are you a parent or legal guardian?</p>
+            <h2 className="mt-3 font-display text-3xl">Register a child artist</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Create a Parent / Guardian account to add and manage a child artist profile. Children do not create accounts or sign in separately.</p>
+          </div>
+          <Link to="/join" search={{ type: "guardian" }} className="inline-flex min-h-12 shrink-0 items-center justify-center bg-primary px-6 py-3 text-sm font-semibold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90">
+            Register as Parent / Guardian
+          </Link>
+        </div>
         {artists.isLoading && <p className="text-sm text-muted-foreground">Loading approved child artist profiles…</p>}
         {artists.isError && <p role="alert" className="border border-border p-5 text-sm text-muted-foreground">Child artist profiles are temporarily unavailable. Please try again later.</p>}
         {artists.data?.length === 0 && <p className="border border-border p-8 text-sm text-muted-foreground">No approved child artist profiles are available yet.</p>}
