@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Crown, Camera, Sparkles, BarChart3, MessageSquare, Building2, Bell, ShieldCheck } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,13 @@ function PriceCard({ audience, monthly, quarterly, benefits, joinType }: {
         ))}
       </ul>
       <Button asChild variant="luxe" size="xl" className="mt-8 w-full">
-        <Link to="/join" search={{ type: joinType }}>Create {audience.toLowerCase()} account</Link>
+        <a
+          href={`https://wa.me/918979145611?text=${encodeURIComponent("Hello DREAMARTZ, I would like to enquire about Premium Membership. Account type: " + audience + ". Please share the available plans and activation process.")}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Enquire on WhatsApp
+        </a>
       </Button>
     </article>
   );
@@ -95,7 +101,7 @@ function PremiumModelsPage() {
         <h2 className="mt-3 font-display text-2xl md:text-3xl">The first 20 approved models receive two months of Premium free.</h2>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">This founding offer remains separate from the paid plans and is subject to profile approval.</p>
       </div>
-      <p className="mt-10 text-center text-sm leading-relaxed text-muted-foreground">Membership applications and payment instructions are not open yet. Please do not send any payment at this stage. We will publish the personal UPI QR and enable the request process after the payment workflow is ready.</p>
+      <p className="mt-10 text-center text-sm leading-relaxed text-muted-foreground">To enquire about a membership, contact DREAMARTZ on WhatsApp. Payment details and the personal UPI QR will be shared privately after your enquiry. Premium access is activated only after payment is verified by the DREAMARTZ team. Please do not make payments before receiving confirmation and instructions.</p>
     </section>
   </>;
 }
