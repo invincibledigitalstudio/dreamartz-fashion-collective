@@ -7,7 +7,7 @@ export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export const ACCOUNT_TYPES: { value: AccountType; label: string; blurb: string }[] = [
   { value: "model", label: "Model", blurb: "Build your portfolio and apply to castings." },
   { value: "brand", label: "Brand", blurb: "Post castings and discover new faces." },
-  { value: "agency", label: "Agency", blurb: "Manage your roster and scout talent." },
+  { value: "agency", label: "Agency / Casting", blurb: "Search approved models and manage casting talent." },
   { value: "photographer", label: "Photographer", blurb: "Showcase your work and get booked." },
   { value: "makeup_artist", label: "Makeup Artist", blurb: "Join shoots, shows and campaigns." },
   { value: "stylist", label: "Stylist", blurb: "Style editorials and brand stories." },
