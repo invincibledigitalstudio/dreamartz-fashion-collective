@@ -37,7 +37,8 @@ type AuditRow = { id: string; admin_id: string | null; action: string; target_ty
 type DeletedRow = { id: string; user_id: string; full_name_snapshot: string | null; account_type_snapshot: string | null; deleted_at: string };
 type AdminRow = { user_id: string; email: string; permissions: string[]; is_super_admin: boolean; created_at: string };
 type Candidate = { user_id: string; email: string; full_name: string | null; account_type: string | null; is_admin: boolean; is_super_admin: boolean };
-type Enquiry = { id: string; name: string; email: string; topic: string; message: string; status: string; created_at: string; resolved_at: string | null };\ntype ContentReport = { id: string; reporter_id: string; target_user_id: string; target_name: string | null; reason: string; details: string; status: string; created_at: string; reviewed_at: string | null; admin_note: string | null };
+type Enquiry = { id: string; name: string; email: string; topic: string; message: string; status: string; created_at: string; resolved_at: string | null };
+type ContentReport = { id: string; reporter_id: string; target_user_id: string; target_name: string | null; reason: string; details: string; status: string; created_at: string; reviewed_at: string | null; admin_note: string | null };
 
 const dateLabel = (value: string | null | undefined) =>
   value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
@@ -286,7 +287,8 @@ function AdminToolsPage() {
     { id: "contacts" as const, label: "Private contacts", allowed: permissions.data?.view_private_contacts === true },
     { id: "chats" as const, label: "Chat review", allowed: permissions.data?.review_chats === true },
     { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.view_audit_logs === true },
-    { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.manage_enquiries === true },\n    { id: "reports" as const, label: "Reports & moderation", allowed: permissions.data?.moderate_content === true },
+    { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.manage_enquiries === true },
+    { id: "reports" as const, label: "Reports & moderation", allowed: permissions.data?.moderate_content === true },
     { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.superAdmin === true },
   ], [permissions.data]);
 
