@@ -75,6 +75,7 @@ Deno.serve(async (request: Request) => {
   const email = cleanString(payload.email, 255)?.toLowerCase();
   const password = typeof payload.password === "string" ? payload.password : "";
   const fullName = cleanString(payload.full_name, 120);
+  const birthDate = cleanString(payload.birth_date, 10);
   const accountType = payload.account_type;
   const city = cleanString(payload.city, 80);
   const state = cleanString(payload.state, 80);
@@ -93,6 +94,13 @@ Deno.serve(async (request: Request) => {
   const eyeColour = optionalText(payload.eye_colour, 50);
   const hasModelDetails = [payload.gender, payload.height_cm, payload.bust_cm, payload.chest_cm, payload.waist_cm, payload.hips_cm, payload.clothing_size, payload.hair_colour, payload.eye_colour, payload.experience_years]
     .some((value) => value !== undefined && value !== null && value !== "");
+
+  const validBirthDate = !!birthDate && /^\d{4}-\d{2}-\d{2}$/.test(birthDate) && !Number.isNaN(Date.parse(`${birthDate}T00:00:00.000Z`)) && new Date(`${birthDate}T00:00:00.000Z`).toISOString().slice(0, 10) === birthDate && birthDate < new Date().toISOString().slice(0, 10);
+  const today = new Date();
+  const adultCutoff = new Date(Date.UTC(today.getUTCFullYear() - 18, today.getUTCMonth(), today.getUTCDate())).toISOString().slice(0, 10);
+  if (!validBirthDate || birthDate! > adultCutoff) {
+    return json(400, { error: "Enter a valid date of birth. You must be at least 18 to create an account. A parent or legal guardian must create a Child Artist profile." });
+  }
 
   if (
     !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -152,6 +160,7 @@ Deno.serve(async (request: Request) => {
     city,
     state,
     country,
+    birth_date: birthDate,
     contact_phone: accountType === "model" || accountType === "agency" ? contactPhone : null,
     whatsapp_number: accountType === "model" || accountType === "agency" ? whatsappNumber : null,
     gender: accountType === "model" ? gender : null,

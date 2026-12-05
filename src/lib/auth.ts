@@ -61,6 +61,8 @@ const optionalModelText = (max: number, label: string) =>
 const baseProfileSchema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
 
+  birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth").refine((value) => { const date = new Date(`${value}T00:00:00.000Z`); return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value && value < new Date().toISOString().slice(0, 10); }, "Enter a valid date of birth"),
+
   account_type: z.enum(accountTypeValues, {
     errorMap: () => ({ message: "Choose an account type" }),
   }),
@@ -142,6 +144,10 @@ export const signUpSchema = baseProfileSchema
   })
   .superRefine((data, ctx) => {
     validateModelPhoneDetails(data, ctx);
+    const dob = new Date(`${data.birth_date}T00:00:00.000Z`);
+    const today = new Date();
+    const adultCutoff = new Date(Date.UTC(today.getUTCFullYear() - 18, today.getUTCMonth(), today.getUTCDate()));
+    if (dob > adultCutoff) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "You must be at least 18 to create an account. A parent or legal guardian must create a Child Artist profile." });
     if (data.account_type === "model" && !data.gender) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -173,6 +179,7 @@ export function safeRedirect(value: unknown, fallback = "/account"): string {
 
 export type FieldErrors = {
   full_name?: string;
+  birth_date?: string;
   account_type?: string;
   city?: string;
   state?: string;
