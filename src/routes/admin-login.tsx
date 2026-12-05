@@ -91,6 +91,10 @@ function AdminLoginPage() {
 
   async function signInAdmin(event: FormEvent) {
     event.preventDefault();
+    if (email.trim().toLowerCase() === SUPER_ADMIN_EMAIL) {
+      setMessage("The Super Admin account must use email-code sign-in.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     const { error } = await supabase.auth.signInWithPassword({
