@@ -4,12 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { ChildPhotoManager } from "@/components/site/ChildPhotoManager";
 
 type ChildArtist = {
   id: string;
   guardian_id: string;
   child_name: string;
   birth_date: string;
+  gender: string;
   city: string | null;
   state: string | null;
   country: string;
@@ -26,6 +28,7 @@ const db = supabase as any;
 const emptyForm = {
   child_name: "",
   birth_date: "",
+  gender: "",
   city: "",
   state: "",
   country: "India",
@@ -73,8 +76,9 @@ function GuardianDashboard() {
         guardian_id: user.id,
         child_name: form.child_name.trim(),
         birth_date: form.birth_date,
-        city: form.city.trim() || null,
-        state: form.state.trim() || null,
+        gender: form.gender,
+        city: form.city.trim(),
+        state: form.state.trim(),
         country: form.country.trim() || "India",
         bio: form.bio.trim(),
         talent_categories: form.talent_categories.split(",").map((v) => v.trim()).filter(Boolean).slice(0, 12),
@@ -120,6 +124,7 @@ function GuardianDashboard() {
     setForm({
       child_name: child.child_name,
       birth_date: child.birth_date,
+      gender: child.gender ?? "",
       city: child.city ?? "",
       state: child.state ?? "",
       country: child.country,
@@ -147,15 +152,16 @@ function GuardianDashboard() {
     <section className="container-luxe pb-24 pt-32 md:pt-44">
       <p className="eyebrow text-primary">Parent / Guardian workspace</p>
       <h1 className="mt-6 text-5xl md:text-7xl">Child artist <em className="text-gold-gradient">profiles.</em></h1>
-      <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">Create and manage profiles for children under your care. Only children aged 0–17 can be listed. Every profile is reviewed by DREAMARTZ before it appears publicly.</p>
+      <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">Create and manage profiles for children under your care. Only children aged 0–17 can be listed. Every profile and each photo is reviewed by DREAMARTZ before approved Agency / Casting accounts can see it. Guardians manage all contact.</p>
 
       <form onSubmit={submit} className="mt-12 max-w-3xl space-y-6 border border-border bg-card p-6 md:p-8">
         <div><p className="eyebrow text-primary">{editingId ? "Edit profile" : "New child artist"}</p><h2 className="mt-3 font-display text-3xl">{editingId ? "Update child details" : "Add a child artist"}</h2></div>
         <div className="grid gap-6 sm:grid-cols-2">
           <label className="block text-sm">Child's full name<input required minLength={2} maxLength={120} value={form.child_name} onChange={(e) => setForm({ ...form, child_name: e.target.value })} className="mt-2 h-12 w-full border border-border bg-background px-3" /></label>
           <label className="block text-sm">Date of birth<input required type="date" min="2000-01-01" max={maxBirthDate} value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} className="mt-2 h-12 w-full border border-border bg-background px-3" /><span className="mt-1 block text-xs text-muted-foreground">Only ages up to 17 years are accepted.</span></label>
-          <label className="block text-sm">City<input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} maxLength={80} className="mt-2 h-12 w-full border border-border bg-background px-3" /></label>
-          <label className="block text-sm">State / Province<input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} maxLength={80} className="mt-2 h-12 w-full border border-border bg-background px-3" /></label>
+          <label className="block text-sm">Sex / gender<select required value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="mt-2 h-12 w-full border border-border bg-background px-3"><option value="">Select</option><option value="female">Female</option><option value="male">Male</option><option value="non_binary">Non-binary</option><option value="other">Prefer to self-describe / Other</option></select></label>
+          <label className="block text-sm">City<input required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} maxLength={80} className="mt-2 h-12 w-full border border-border bg-background px-3" /></label>
+          <label className="block text-sm">State / Province<input required value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} maxLength={80} className="mt-2 h-12 w-full border border-border bg-background px-3" /></label>
           <label className="block text-sm sm:col-span-2">Country<input required value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} maxLength={80} className="mt-2 h-12 w-full border border-border bg-background px-3" /></label>
         </div>
         <label className="block text-sm">Short introduction<textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value.slice(0, 2000) })} rows={4} maxLength={2000} className="mt-2 w-full border border-border bg-background p-3" placeholder="Tell us about the child's interests and experience." /></label>
@@ -169,7 +175,7 @@ function GuardianDashboard() {
         {children.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading profiles…</p>}
         {children.isError && <p role="alert" className="mt-6 text-sm text-destructive">We could not load your profiles. Please refresh and try again.</p>}
         {children.data?.length === 0 && <p className="mt-6 border border-border p-5 text-sm text-muted-foreground">You have not added any child artist profiles yet.</p>}
-        <div className="mt-6 grid gap-5 md:grid-cols-2">{children.data?.map((child) => <article key={child.id} className="border border-border bg-card p-6"><div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-2xl">{child.child_name}</h3><p className="mt-1 text-xs text-muted-foreground">Date of birth: {child.birth_date}</p></div><span className="text-xs uppercase tracking-wider text-primary">{child.approval_status.replace("_", " ")}</span></div>{child.review_note && <p className="mt-4 text-sm text-muted-foreground">Admin note: {child.review_note}</p>}<p className="mt-4 text-xs text-muted-foreground">{child.is_public ? "Visible in Child Artists" : "Not publicly visible until approved"}</p><div className="mt-5 flex gap-3"><Button type="button" variant="couture" size="sm" onClick={() => startEdit(child)}>Edit</Button><Button type="button" variant="quiet" size="sm" disabled={remove.isPending} onClick={() => { if (window.confirm("Delete this child artist profile?")) remove.mutate(child.id); }}>Delete</Button></div></article>)}</div>
+        <div className="mt-6 grid gap-5 md:grid-cols-2">{children.data?.map((child) => <article key={child.id} className="border border-border bg-card p-6"><div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-2xl">{child.child_name}</h3><p className="mt-1 text-xs text-muted-foreground">Age: {Math.max(0, new Date().getFullYear() - new Date(child.birth_date).getFullYear() - (new Date() < new Date(new Date(child.birth_date).setFullYear(new Date().getFullYear())) ? 1 : 0))} · {child.gender?.replaceAll("_", " ")}</p></div><span className="text-xs uppercase tracking-wider text-primary">{child.approval_status.replace("_", " ")}</span></div>{child.review_note && <p className="mt-4 text-sm text-muted-foreground">Admin note: {child.review_note}</p>}<p className="mt-4 text-xs text-muted-foreground">{child.is_public ? "Visible in Child Artists" : "Not publicly visible until approved"}</p><ChildPhotoManager childId={child.id} guardianId={user.id} /><div className="mt-5 flex gap-3"><Button type="button" variant="couture" size="sm" onClick={() => startEdit(child)}>Edit</Button><Button type="button" variant="quiet" size="sm" disabled={remove.isPending} onClick={() => { if (window.confirm("Delete this child artist profile?")) remove.mutate(child.id); }}>Delete</Button></div></article>)}</div>
       </div>
     </section>
   );
