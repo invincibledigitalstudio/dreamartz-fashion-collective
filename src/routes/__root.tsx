@@ -9,6 +9,8 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -135,6 +137,31 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const db = supabase as unknown as SupabaseClient;
+      const visitorKey = "dreamartz_visitor_id";
+      let visitorId = window.localStorage.getItem(visitorKey);
+      if (!visitorId) {
+        visitorId = window.crypto?.randomUUID?.() ?? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+          const r = Math.random() * 16 | 0;
+          return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+        });
+        window.localStorage.setItem(visitorKey, visitorId);
+      }
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+      const recordedKey = `dreamartz_visit_recorded_${today}`;
+      if (window.localStorage.getItem(recordedKey) !== "1") {
+        void db.rpc("record_website_visit", { _visitor_id: visitorId }).then(({ error }) => {
+          if (!error) window.localStorage.setItem(recordedKey, "1");
+        }).catch(() => undefined);
+      }
+    } catch {
+      // Visit tracking is optional and must never interrupt the website.
+    }
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
