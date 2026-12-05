@@ -144,7 +144,7 @@ function ModelProfilePage() {
                 )}
               </div>
             )}
-            <ProfileInteractions />
+            <ProfileInteractions modelId={profile.id} />
           </div>
         </div>
       </section>
