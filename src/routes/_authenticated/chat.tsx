@@ -1,36 +1,206 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LockKeyhole, MessageSquare, Users } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LockKeyhole, MessageSquare, Send, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
+
+type ChatMessage = {
+  id: string;
+  sender_id: string;
+  recipient_id: string;
+  sender_name_snapshot: string;
+  recipient_name_snapshot: string;
+  body: string;
+  created_at: string;
+};
+type Partner = { id: string; full_name: string; account_type: string; city: string | null; country: string };
 
 export const Route = createFileRoute("/_authenticated/chat")({
+  validateSearch: (search: Record<string, unknown>): { to?: string } => ({
+    to: typeof search.to === "string" && /^[0-9a-f-]{36}$/i.test(search.to) ? search.to : undefined,
+  }),
   head: () => ({ meta: [
     { title: "Member Chat — DREAMARTZ" },
-    { name: "description", content: "The private member messaging space for DREAMARTZ fashion professionals. Secure messaging is being prepared." },
-    { property: "og:title", content: "Member Chat — DREAMARTZ" },
-    { property: "og:description", content: "Secure member messaging is being prepared for DREAMARTZ." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary" },
+    { name: "description", content: "Private messaging for DREAMARTZ members." },
     { name: "robots", content: "noindex" },
   ] }),
   component: ChatPage,
 });
 
 function ChatPage() {
-  return <section className="container-luxe pb-24 pt-28 md:pt-40">
-    <p className="eyebrow text-primary">Member connections</p>
-    <h1 className="mt-5 text-5xl md:text-7xl">Chat.</h1>
-    <div className="mt-12 grid border-y border-border md:min-h-[28rem] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <aside className="border-b border-border py-8 md:border-b-0 md:border-r md:pr-8">
-        <h2 className="flex items-center gap-3 text-2xl"><Users className="size-5 text-primary" />Conversations</h2>
-        <p className="mt-5 text-sm leading-relaxed text-muted-foreground">No conversations yet. Member messaging is being prepared.</p>
-      </aside>
-      <div className="flex flex-col items-center justify-center px-4 py-14 text-center md:px-12">
-        <MessageSquare className="size-12 text-primary" strokeWidth={1} />
-        <h2 className="mt-6 text-3xl md:text-4xl">Good connections take care.</h2>
-        <p className="mt-5 max-w-md leading-relaxed text-muted-foreground">Secure messaging is being prepared. You cannot send or receive messages yet.</p>
-        <p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-4 shrink-0" />Your private contact details are not shared here.</p>
-        <Button asChild variant="couture" size="lg" className="mt-8"><Link to="/account">My account</Link></Button>
+  const { session } = useAuth();
+  const { to } = Route.useSearch();
+  const queryClient = useQueryClient();
+  const userId = session?.user.id;
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  const conversations = useQuery({
+    queryKey: ["member-chat-conversations", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("messages").select("*")
+        .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
+        .order("created_at", { ascending: false }).limit(500);
+      if (error) throw error;
+      return (data ?? []) as ChatMessage[];
+    },
+    retry: false,
+  });
+
+  const partnerIds = useMemo(() => {
+    if (!userId) return [];
+    return [...new Set((conversations.data ?? []).map((m) => m.sender_id === userId ? m.recipient_id : m.sender_id))];
+  }, [conversations.data, userId]);
+
+  const partners = useQuery({
+    queryKey: ["member-chat-partners", partnerIds.join(",")],
+    enabled: partnerIds.length > 0,
+    queryFn: async () => {
+      const rows = await Promise.all(partnerIds.map(async (id) => {
+        const { data, error } = await supabase.rpc("get_chat_partner", { _member_id: id });
+        if (error) throw error;
+        return ((data ?? []) as Partner[])[0] ?? null;
+      }));
+      return rows.filter((item): item is Partner => !!item);
+    },
+    retry: false,
+  });
+
+  const activeId = to ?? partners.data?.[0]?.id;
+  const activePartner = useQuery({
+    queryKey: ["member-chat-partner", activeId],
+    enabled: !!activeId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_chat_partner", { _member_id: activeId });
+      if (error) throw error;
+      return ((data ?? []) as Partner[])[0] ?? null;
+    },
+    retry: false,
+  });
+
+  const messages = useQuery({
+    queryKey: ["member-chat-thread", userId, activeId],
+    enabled: !!userId && !!activeId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("messages").select("*")
+        .or(`and(sender_id.eq.${userId},recipient_id.eq.${activeId}),and(sender_id.eq.${activeId},recipient_id.eq.${userId})`)
+        .order("created_at", { ascending: true }).limit(300);
+      if (error) throw error;
+      return (data ?? []) as ChatMessage[];
+    },
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (!userId) return;
+    const channel = supabase.channel(`dreamartz-chat-${userId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["member-chat-conversations", userId] });
+        void queryClient.invalidateQueries({ queryKey: ["member-chat-thread", userId] });
+      }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [userId, queryClient]);
+
+  async function sendMessage(event: FormEvent) {
+    event.preventDefault();
+    const body = draft.trim();
+    if (!body || !userId || !activeId || sending) return;
+    setSending(true);
+    setNotice("");
+    const { error } = await supabase.from("messages").insert({
+      sender_id: userId,
+      recipient_id: activeId,
+      body,
+    });
+    setSending(false);
+    if (error) {
+      if (error.message.includes("CHAT_DAILY_LIMIT_REACHED") || error.hint?.includes("10 messages")) {
+        setNotice("You have reached your 10-message daily limit. Upgrade to Premium for unlimited chat.");
+      } else {
+        setNotice(error.message || "Your message could not be sent. Please try again.");
+      }
+      return;
+    }
+    setDraft("");
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["member-chat-conversations", userId] }),
+      queryClient.invalidateQueries({ queryKey: ["member-chat-thread", userId, activeId] }),
+    ]);
+  }
+
+  return (
+    <section className="container-luxe pb-24 pt-28 md:pt-40">
+      <p className="eyebrow text-primary">Member connections</p>
+      <h1 className="mt-5 text-5xl md:text-7xl">Chat.</h1>
+      <p className="mt-4 max-w-2xl text-sm text-muted-foreground">Send private messages to other registered DREAMARTZ members. Regular members can send 10 messages per day; Premium members have unlimited messaging.</p>
+      <div className="mt-10 grid min-h-[32rem] border-y border-border md:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)]">
+        <aside className="border-b border-border py-6 md:border-b-0 md:border-r md:pr-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-3 text-xl"><MessageSquare className="size-5 text-primary" />Conversations</h2>
+            <Button variant="ghost" size="icon" aria-label="Refresh conversations" onClick={() => void conversations.refetch()}><RefreshCw className="size-4" /></Button>
+          </div>
+          {conversations.isLoading && <p className="mt-5 text-sm text-muted-foreground">Loading conversations…</p>}
+          {conversations.isError && <p role="alert" className="mt-5 text-sm text-destructive">Could not load conversations. Please refresh.</p>}
+          <div className="mt-5 space-y-2">
+            {partners.data?.map((partner) => (
+              <a key={partner.id} href={`/chat?to=${partner.id}`} className={`block border p-4 transition-colors ${activeId === partner.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
+                <span className="block font-medium">{partner.full_name}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">{partner.account_type.replaceAll("_", " ")}{partner.city ? ` · ${partner.city}` : ""}</span>
+              </a>
+            ))}
+            {!conversations.isLoading && (conversations.data?.length ?? 0) === 0 && <p className="text-sm text-muted-foreground">No conversations yet. Open an approved model profile and choose Message to start a conversation.</p>}
+          </div>
+        </aside>
+        <div className="flex min-h-[30rem] flex-col py-6 md:pl-7">
+          {activeId && activePartner.data ? (
+            <>
+              <div className="border-b border-border pb-4">
+                <h2 className="font-display text-2xl">{activePartner.data.full_name}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">{activePartner.data.account_type.replaceAll("_", " ")}</p>
+              </div>
+              <div className="flex-1 space-y-4 overflow-y-auto py-6">
+                {messages.isLoading && <p className="text-sm text-muted-foreground">Loading messages…</p>}
+                {messages.data?.map((message) => {
+                  const mine = message.sender_id === userId;
+                  return <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                    <div className={`max-w-[85%] px-4 py-3 ${mine ? "bg-primary/15" : "bg-card border border-border"}`}>
+                      <p className="whitespace-pre-wrap break-words text-sm">{message.body}</p>
+                      <time className="mt-2 block text-[0.65rem] text-muted-foreground">{new Date(message.created_at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</time>
+                    </div>
+                  </div>;
+                })}
+                {messages.data?.length === 0 && <p className="text-center text-sm text-muted-foreground">Start the conversation with a friendly introduction.</p>}
+              </div>
+              <form onSubmit={sendMessage} className="border-t border-border pt-5">
+                <label htmlFor="chat-message" className="sr-only">Write a message</label>
+                <div className="flex gap-2">
+                  <textarea id="chat-message" rows={2} maxLength={2000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a message…" className="min-h-12 flex-1 resize-y border border-border bg-background p-3 text-sm" />
+                  <Button type="submit" variant="luxe" disabled={sending || !draft.trim()} aria-label="Send message"><Send className="size-4" />{sending ? "Sending…" : "Send"}</Button>
+                </div>
+                <p className="mt-2 text-right text-xs text-muted-foreground">{draft.length}/2000</p>
+              </form>
+            </>
+          ) : to ? (
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <LockKeyhole className="size-10 text-primary" />
+              <p className="mt-5 max-w-md text-sm text-muted-foreground">This member is not available for messaging. Only approved public model profiles or existing conversation partners can be contacted.</p>
+              <Button asChild variant="couture" className="mt-6"><Link to="/discover">Discover talent</Link></Button>
+            </div>
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <MessageSquare className="size-10 text-primary" />
+              <h2 className="mt-5 font-display text-3xl">Your conversations.</h2>
+              <p className="mt-3 max-w-md text-sm text-muted-foreground">Choose a conversation from the left, or start one from an approved public model profile.</p>
+            </div>
+          )}
+          {notice && <p role="status" className="mt-4 border border-border p-4 text-sm text-muted-foreground">{notice}</p>}
+          <p className="mt-5 flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-4" />Private contact details are never shared in chat.</p>
+        </div>
       </div>
-    </div>
-  </section>;
+    </section>
+  );
 }
