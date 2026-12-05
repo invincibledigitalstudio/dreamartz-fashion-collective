@@ -135,20 +135,31 @@ function ModelWelcome() {
   return (
     <section className="container-luxe py-20 md:py-28">
       <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <div><p className="eyebrow text-primary">Every face. Every possibility.</p><h2 className="mt-5 text-4xl md:text-6xl">A stage for <em className="text-gold-gradient">all models.</em></h2></div>
+        <div>
+          <p className="eyebrow text-primary">Every face. Every possibility.</p>
+          <h2 className="mt-5 text-4xl md:text-6xl">A stage for <em className="text-gold-gradient">all models.</em></h2>
+          <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Equal opportunity and visibility for women and men across fashion, runway, editorial and commercial campaigns.
+          </p>
+        </div>
         <Button asChild variant="couture" size="lg"><Link to="/join" search={{ type: "model" }}>Join as a model</Link></Button>
       </div>
-      <div className="grid md:grid-cols-2">
-        <div className="relative aspect-[4/3] overflow-hidden">
-          <img src={hero} alt="Female fashion model wearing a sculptural black couture gown in an editorial setting" loading="lazy" className="size-full object-cover object-[70%_center]" />
-          <div className="absolute inset-0 bg-fade-up" />
-          <p className="absolute bottom-8 left-8 font-display text-3xl text-foreground">Women in fashion.</p>
+      <div className="grid gap-px border border-border bg-border md:grid-cols-2">
+        <div className="flex min-h-72 flex-col justify-between bg-card p-8 md:min-h-80 md:p-12">
+          <div>
+            <p className="eyebrow text-primary">Women models</p>
+            <h3 className="mt-6 text-4xl leading-tight md:text-5xl">Your talent.<br /><em className="text-primary">Your next chapter.</em></h3>
+            <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">For fashion, runway, editorial and commercial opportunities.</p>
+          </div>
+          <Button asChild variant="luxe" size="lg" className="mt-8 self-start"><Link to="/join" search={{ type: "model" }}>Join as a model</Link></Button>
         </div>
-        <div className="flex min-h-80 flex-col justify-center border border-border bg-card p-8 md:p-12">
-          <p className="eyebrow text-primary">Male models</p>
-          <h3 className="mt-6 text-4xl leading-tight md:text-5xl">Your presence.<br /><em className="text-primary">Your next chapter.</em></h3>
-          <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">From menswear and runway to commercial campaigns, DREAMARTZ welcomes established and aspiring male models.</p>
-          <Button asChild variant="luxe" size="lg" className="mt-8 self-start"><Link to="/join" search={{ type: "model" }}>Join as a male model</Link></Button>
+        <div className="flex min-h-72 flex-col justify-between bg-background p-8 md:min-h-80 md:p-12">
+          <div>
+            <p className="eyebrow text-primary">Men models</p>
+            <h3 className="mt-6 text-4xl leading-tight md:text-5xl">Your presence.<br /><em className="text-primary">Your next chapter.</em></h3>
+            <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">For menswear, runway, editorial and commercial opportunities.</p>
+          </div>
+          <Button asChild variant="couture" size="lg" className="mt-8 self-start"><Link to="/join" search={{ type: "model" }}>Join as a model</Link></Button>
         </div>
       </div>
     </section>
