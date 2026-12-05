@@ -11,6 +11,7 @@ export const ACCOUNT_TYPES: { value: AccountType; label: string; blurb: string }
   { value: "photographer", label: "Photographer", blurb: "Showcase your work and get booked." },
   { value: "makeup_artist", label: "Makeup Artist", blurb: "Join shoots, shows and campaigns." },
   { value: "stylist", label: "Stylist", blurb: "Style editorials and brand stories." },
+  { value: "guardian", label: "Parent / Guardian", blurb: "Create and manage profiles for child artists under your care." },
 ];
 
 export const accountTypeLabel = (t: AccountType | null | undefined) =>
