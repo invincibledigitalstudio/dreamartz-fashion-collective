@@ -89,7 +89,7 @@ describe("portfolio photo limit", () => {
     expect(PREMIUM_PORTFOLIO_PHOTOS).toBe(20);
   });
   it("only keeps the photos that fit in the free slots", () => {
-    expect(fitToRemainingSlots(["a", "b", "c", "d"], 13)).toEqual({ accepted: ["a", "b"], skipped: 2 });
+    expect(fitToRemainingSlots(["a", "b", "c", "d"], 5)).toEqual({ accepted: ["a", "b"], skipped: 2 });
     expect(fitToRemainingSlots(["a", "b"], 0)).toEqual({ accepted: ["a", "b"], skipped: 0 });
   });
   it("enforces the regular-member limit of 7 photos", () => {
