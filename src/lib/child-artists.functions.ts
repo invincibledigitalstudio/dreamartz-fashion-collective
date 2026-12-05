@@ -14,7 +14,19 @@ export const getChildDiscovery = createServerFn({ method: "POST" })
     const db = context.supabase as unknown as SupabaseClient;
     const { data, error } = await db.rpc("get_public_child_artists");
     if (error) throw new Error("Child Artists is restricted to completed Agency / Casting accounts, or is not available yet.");
-    return (data ?? []) as SafeChildArtist[];
+    const artists = (data ?? []) as SafeChildArtist[];
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return await Promise.all(artists.map(async (artist) => {
+      const { data: photoRows } = await db.rpc("get_approved_child_photos", { _child_id: artist.id });
+      const photos = (photoRows ?? []) as ChildPhoto[];
+      if (!photos.length) return { ...artist, photos: [] as { id: string; url: string }[] };
+      const { data: links } = await supabaseAdmin.storage.from(CHILD_PHOTOS_BUCKET)
+        .createSignedUrls(photos.map((photo) => photo.storage_path), 60);
+      return { ...artist, photos: photos.flatMap((photo, index) => {
+        const url = links?.[index]?.signedUrl;
+        return url ? [{ id: photo.id, url }] : [];
+      }) };
+    }));
   });
 
 export const getChildDetail = createServerFn({ method: "POST" })
