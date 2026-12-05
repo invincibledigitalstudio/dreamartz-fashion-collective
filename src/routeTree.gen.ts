@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AdminLoginRouteImport } from './routes/admin-login'
 import { Route as CastingsRouteImport } from './routes/castings'
+import { Route as ChildArtistsRouteImport } from './routes/child-artists'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as JoinRouteImport } from './routes/join'
@@ -27,6 +29,7 @@ import { Route as AuthenticatedAdminApprovalsRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminToolsRouteImport } from './routes/_authenticated/admin-tools'
 import { Route as AuthenticatedCastingBriefRouteImport } from './routes/_authenticated/casting-brief'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
+import { Route as AuthenticatedGuardianDashboardRouteImport } from './routes/_authenticated/guardian-dashboard'
 import { Route as AuthenticatedModelProfileRouteImport } from './routes/_authenticated/model-profile'
 import { Route as ModelsModelIdRouteImport } from './routes/models.$modelId'
 
@@ -44,9 +47,19 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin-login',
+  path: '/admin-login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CastingsRoute = CastingsRouteImport.update({
   id: '/castings',
   path: '/castings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChildArtistsRoute = ChildArtistsRouteImport.update({
+  id: '/child-artists',
+  path: '/child-artists',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -94,9 +107,22 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({ id: '/admin', path: '/admin', getParentRoute: () => AuthenticatedRouteRoute } as any)
-const AuthenticatedAdminApprovalsRoute = AuthenticatedAdminApprovalsRouteImport.update({ id: '/admin-approvals', path: '/admin-approvals', getParentRoute: () => AuthenticatedRouteRoute } as any)
-const AuthenticatedAdminToolsRoute = AuthenticatedAdminToolsRouteImport.update({ id: '/admin-tools', path: '/admin-tools', getParentRoute: () => AuthenticatedRouteRoute } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminApprovalsRoute =
+  AuthenticatedAdminApprovalsRouteImport.update({
+    id: '/admin-approvals',
+    path: '/admin-approvals',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminToolsRoute = AuthenticatedAdminToolsRouteImport.update({
+  id: '/admin-tools',
+  path: '/admin-tools',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCastingBriefRoute =
   AuthenticatedCastingBriefRouteImport.update({
     id: '/casting-brief',
@@ -108,6 +134,12 @@ const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGuardianDashboardRoute =
+  AuthenticatedGuardianDashboardRouteImport.update({
+    id: '/guardian-dashboard',
+    path: '/guardian-dashboard',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedModelProfileRoute =
   AuthenticatedModelProfileRouteImport.update({
     id: '/model-profile',
@@ -123,7 +155,9 @@ const ModelsModelIdRoute = ModelsModelIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/admin-login': typeof AdminLoginRoute
   '/castings': typeof CastingsRoute
+  '/child-artists': typeof ChildArtistsRoute
   '/contact': typeof ContactRoute
   '/discover': typeof DiscoverRoute
   '/join': typeof JoinRoute
@@ -138,13 +172,16 @@ export interface FileRoutesByFullPath {
   '/admin-tools': typeof AuthenticatedAdminToolsRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/chat': typeof AuthenticatedChatRoute
+  '/guardian-dashboard': typeof AuthenticatedGuardianDashboardRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/admin-login': typeof AdminLoginRoute
   '/castings': typeof CastingsRoute
+  '/child-artists': typeof ChildArtistsRoute
   '/contact': typeof ContactRoute
   '/discover': typeof DiscoverRoute
   '/join': typeof JoinRoute
@@ -154,8 +191,12 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/admin-approvals': typeof AuthenticatedAdminApprovalsRoute
+  '/admin-tools': typeof AuthenticatedAdminToolsRoute
   '/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/chat': typeof AuthenticatedChatRoute
+  '/guardian-dashboard': typeof AuthenticatedGuardianDashboardRoute
   '/model-profile': typeof AuthenticatedModelProfileRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
@@ -164,7 +205,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
+  '/admin-login': typeof AdminLoginRoute
   '/castings': typeof CastingsRoute
+  '/child-artists': typeof ChildArtistsRoute
   '/contact': typeof ContactRoute
   '/discover': typeof DiscoverRoute
   '/join': typeof JoinRoute
@@ -179,6 +222,7 @@ export interface FileRoutesById {
   '/_authenticated/admin-tools': typeof AuthenticatedAdminToolsRoute
   '/_authenticated/casting-brief': typeof AuthenticatedCastingBriefRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
+  '/_authenticated/guardian-dashboard': typeof AuthenticatedGuardianDashboardRoute
   '/_authenticated/model-profile': typeof AuthenticatedModelProfileRoute
   '/models/$modelId': typeof ModelsModelIdRoute
 }
@@ -187,7 +231,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/admin-login'
     | '/castings'
+    | '/child-artists'
     | '/contact'
     | '/discover'
     | '/join'
@@ -202,13 +248,16 @@ export interface FileRouteTypes {
     | '/admin-tools'
     | '/casting-brief'
     | '/chat'
+    | '/guardian-dashboard'
     | '/model-profile'
     | '/models/$modelId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
+    | '/admin-login'
     | '/castings'
+    | '/child-artists'
     | '/contact'
     | '/discover'
     | '/join'
@@ -223,6 +272,7 @@ export interface FileRouteTypes {
     | '/admin-tools'
     | '/casting-brief'
     | '/chat'
+    | '/guardian-dashboard'
     | '/model-profile'
     | '/models/$modelId'
   id:
@@ -230,7 +280,9 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/about'
+    | '/admin-login'
     | '/castings'
+    | '/child-artists'
     | '/contact'
     | '/discover'
     | '/join'
@@ -245,6 +297,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin-tools'
     | '/_authenticated/casting-brief'
     | '/_authenticated/chat'
+    | '/_authenticated/guardian-dashboard'
     | '/_authenticated/model-profile'
     | '/models/$modelId'
   fileRoutesById: FileRoutesById
@@ -253,7 +306,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
+  AdminLoginRoute: typeof AdminLoginRoute
   CastingsRoute: typeof CastingsRoute
+  ChildArtistsRoute: typeof ChildArtistsRoute
   ContactRoute: typeof ContactRoute
   DiscoverRoute: typeof DiscoverRoute
   JoinRoute: typeof JoinRoute
@@ -288,11 +343,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin-login': {
+      id: '/admin-login'
+      path: '/admin-login'
+      fullPath: '/admin-login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/castings': {
       id: '/castings'
       path: '/castings'
       fullPath: '/castings'
       preLoaderRoute: typeof CastingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/child-artists': {
+      id: '/child-artists'
+      path: '/child-artists'
+      fullPath: '/child-artists'
+      preLoaderRoute: typeof ChildArtistsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -351,35 +420,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/admin': { id: '/_authenticated/admin', path: '/admin', fullPath: '/admin', preLoaderRoute: typeof AuthenticatedAdminRouteImport, parentRoute: typeof AuthenticatedRouteRouteImport }
-    '/_authenticated/admin-approvals': { id: '/_authenticated/admin-approvals', path: '/admin-approvals', fullPath: '/admin-approvals', preLoaderRoute: typeof AuthenticatedAdminApprovalsRouteImport, parentRoute: typeof AuthenticatedRouteRouteImport }
-    '/_authenticated/admin-tools': { id: '/_authenticated/admin-tools', path: '/admin-tools', fullPath: '/admin-tools', preLoaderRoute: typeof AuthenticatedAdminToolsRouteImport, parentRoute: typeof AuthenticatedRouteRouteImport }
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
-      parentRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin-approvals': {
       id: '/_authenticated/admin-approvals'
       path: '/admin-approvals'
       fullPath: '/admin-approvals'
       preLoaderRoute: typeof AuthenticatedAdminApprovalsRouteImport
-      parentRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin-tools': {
       id: '/_authenticated/admin-tools'
       path: '/admin-tools'
       fullPath: '/admin-tools'
       preLoaderRoute: typeof AuthenticatedAdminToolsRouteImport
-      parentRoute: typeof AuthenticatedRouteRouteImport
-    }
-    '/_authenticated/account': {
-      id: '/_authenticated/account'
-      path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof AuthenticatedAccountRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/casting-brief': {
@@ -394,6 +460,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof AuthenticatedChatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/guardian-dashboard': {
+      id: '/_authenticated/guardian-dashboard'
+      path: '/guardian-dashboard'
+      fullPath: '/guardian-dashboard'
+      preLoaderRoute: typeof AuthenticatedGuardianDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/model-profile': {
@@ -414,22 +487,24 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAdminApprovalsRoute: typeof AuthenticatedAdminApprovalsRoute
   AuthenticatedAdminToolsRoute: typeof AuthenticatedAdminToolsRoute
-  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedCastingBriefRoute: typeof AuthenticatedCastingBriefRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
+  AuthenticatedGuardianDashboardRoute: typeof AuthenticatedGuardianDashboardRoute
   AuthenticatedModelProfileRoute: typeof AuthenticatedModelProfileRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAdminApprovalsRoute: AuthenticatedAdminApprovalsRoute,
   AuthenticatedAdminToolsRoute: AuthenticatedAdminToolsRoute,
-  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedCastingBriefRoute: AuthenticatedCastingBriefRoute,
   AuthenticatedChatRoute: AuthenticatedChatRoute,
+  AuthenticatedGuardianDashboardRoute: AuthenticatedGuardianDashboardRoute,
   AuthenticatedModelProfileRoute: AuthenticatedModelProfileRoute,
 }
 
@@ -440,7 +515,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
+  AdminLoginRoute: AdminLoginRoute,
   CastingsRoute: CastingsRoute,
+  ChildArtistsRoute: ChildArtistsRoute,
   ContactRoute: ContactRoute,
   DiscoverRoute: DiscoverRoute,
   JoinRoute: JoinRoute,

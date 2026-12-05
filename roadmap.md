@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Child Artists: guardian fields/photos, casting-only discovery, admin media review and guardian chat (live activation blocked: connected database lacks child_artist_profiles, messages, admin permissions and agency-completion columns; do not apply unrelated initial-schema migrations)
+- [ ] Child Artists: verify live ownership, approval, storage and 10/11-message boundary without child test data (blocked by missing prerequisite schema)
+
 - [x] Premium Models safe empty state, protected Chat shell, pending profile interactions, home-screen icons/guidance, and guarded public-only offline configuration
 - [ ] Male editorial photograph (blocked: image generation unavailable; no suitable existing male-model asset)
 - [ ] Published PWA installation/offline verification (blocked: app is unpublished; generated dist/client/sw.js unavailable in this sandbox)

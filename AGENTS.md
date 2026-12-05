@@ -42,3 +42,7 @@ use the editor.
 - Premium discovery fails closed until a trusted approval and active-membership backend exists; public visibility alone never proves eligibility.
 - Messaging and profile reactions remain read-only preparation states until authenticated storage, authorization and moderation exist — avoids fake sends and unsafe writes.
 - Register the generated app worker only through register-app-worker.ts; cache only allowlisted visitor-independent editorial HTML and hashed static assets, never member/API/auth responses — protects private data and previews.
+- Child discovery uses a safe authenticated RPC projection; child photo URLs are signed server-side only after the caller passes that RPC, while guardians/admins read their own review media through storage RLS — prevents raw private child/contact access.
+- Child media uses immutable storage paths and review-resetting database triggers; never allow in-place storage overwrite — approved URLs cannot be replaced with unreviewed content.
+- Child conversations reuse member messages with a server-created guardian/agency authorization link; guardians always use the sender-wide regular daily limit — children never become chat identities.
+- Child feature migration checks prerequisite guardian, agency, moderation and messaging schema before changing anything; never replay the unrelated initial schema to make a feature migration pass — the connected database can lag repository migrations.
