@@ -205,7 +205,7 @@ function DiscoverModels() {
   const models = useQuery({
     queryKey: ["home-discover-models"],
     queryFn: async () => {
-      const { data, error } = await db.rpc("get_public_models");
+      const { data, error } = await db.rpc("get_homepage_public_models");
       if (error) throw error;
       const rows = (data ?? []) as HomePremiumModel[];
       const paths = rows.slice(0,3).flatMap((model) => model.avatar_thumb_path ? [model.avatar_thumb_path] : model.avatar_path ? [model.avatar_path] : []);
