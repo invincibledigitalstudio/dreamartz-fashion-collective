@@ -144,7 +144,7 @@ export const signUpSchema = baseProfileSchema
   .superRefine((data, ctx) => {
     validateModelPhoneDetails(data, ctx);
     if (data.account_type === "model") {
-      if (!data.birth_date || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.birth_date) || Number.isNaN(Date.parse(`${data.birth_date}T00:00:00`))) {
+      if (!data.birth_date || !/^\d{4}-\d{2}-\d{2}$/.test(data.birth_date) || Number.isNaN(Date.parse(`${data.birth_date}T00:00:00`))) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "Date of birth is required." });
       } else {
         const today = new Date();
