@@ -38,7 +38,9 @@ type DeletedRow = { id: string; user_id: string; full_name_snapshot: string | nu
 type AdminRow = { user_id: string; email: string; permissions: string[]; is_super_admin: boolean; created_at: string };
 type Candidate = { user_id: string; email: string; full_name: string | null; account_type: string | null; is_admin: boolean; is_super_admin: boolean };
 type Enquiry = { id: string; name: string; email: string; topic: string; message: string; status: string; created_at: string; resolved_at: string | null };
-type ContentReport = { id: string; reporter_id: string; target_user_id: string; target_name: string | null; reason: string; details: string; status: string; created_at: string; reviewed_at: string | null; admin_note: string | null };\ntype CastingRow = { id: string; title: string; description: string; requirements: string; city: string | null; state: string | null; country: string; shoot_dates: string | null; compensation: string | null; application_deadline: string; status: string; created_at: string };\ntype CastingApplication = { id: string; casting_id: string; applicant_id: string; applicant_name: string; applicant_email: string; cover_note: string; status: string; created_at: string };
+type ContentReport = { id: string; reporter_id: string; target_user_id: string; target_name: string | null; reason: string; details: string; status: string; created_at: string; reviewed_at: string | null; admin_note: string | null };
+type CastingRow = { id: string; title: string; description: string; requirements: string; city: string | null; state: string | null; country: string; shoot_dates: string | null; compensation: string | null; application_deadline: string; status: string; created_at: string };
+type CastingApplication = { id: string; casting_id: string; applicant_id: string; applicant_name: string; applicant_email: string; cover_note: string; status: string; created_at: string };
 
 const dateLabel = (value: string | null | undefined) =>
   value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
@@ -351,7 +353,8 @@ function AdminToolsPage() {
     { id: "chats" as const, label: "Chat review", allowed: permissions.data?.review_chats === true },
     { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.view_audit_logs === true },
     { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.manage_enquiries === true },
-    { id: "reports" as const, label: "Reports & moderation", allowed: permissions.data?.moderate_content === true },\n    { id: "castings" as const, label: "Casting & projects", allowed: permissions.data?.manage_castings === true },
+    { id: "reports" as const, label: "Reports & moderation", allowed: permissions.data?.moderate_content === true },
+    { id: "castings" as const, label: "Casting & projects", allowed: permissions.data?.manage_castings === true },
     { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.superAdmin === true },
   ], [permissions.data]);
 
