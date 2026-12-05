@@ -82,7 +82,7 @@ function AccountPage() {
     if (!websiteRaw && !instagramRaw) { toast.error("Add at least one official website or Instagram link."); return; }
     const normalise = (value: string) => {
       if (!value) return null;
-      const candidate = /^https?:\\/\\//i.test(value) ? value : "https://" + value;
+      const candidate = /^https?:\/\//i.test(value) ? value : "https://" + value;
       try { const parsed = new URL(candidate); return ["https:", "http:"].includes(parsed.protocol) ? parsed.toString() : null; }
       catch { return null; }
     };
