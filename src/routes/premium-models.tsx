@@ -20,7 +20,7 @@ const modelBenefits = [
   [Crown, "Premium badge and highlighted profile"],
   [Sparkles, "Featured placement on Home and Discover"],
   [Bell, "Priority casting notifications"],
-  [MessageSquare, "Unlimited member chat"],
+  [MessageSquare, "Unlimited chat with other DREAMARTZ members"],
   [BarChart3, "Profile insights and analytics"],
   [Link2, "A shareable DREAMARTZ portfolio link to send to clients, casting teams and collaborators"],
 ];
@@ -31,7 +31,7 @@ const agencyBenefits = [
   [Bell, "Priority casting and talent updates"],
   [BarChart3, "Agency profile insights"],
   [ShieldCheck, "Premium agency badge"],
-  [MessageSquare, "Expanded member connection benefits"],
+  [MessageSquare, "Unlimited chat with other DREAMARTZ members"],
 ];
 
 function PriceCard({ audience, monthly, quarterly, benefits, joinType }: {
