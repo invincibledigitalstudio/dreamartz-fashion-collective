@@ -54,10 +54,12 @@ export const Route = createFileRoute("/_authenticated/account")({
 function AccountPage() {
   const { user } = Route.useRouteContext();
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
+  // Identify administrator accounts independently of MFA. Sensitive admin pages
+  // still require the MFA-protected has_admin_permission() checks.
   const adminPermission = useQuery({
-    queryKey: ["account-admin-permission", user.id],
+    queryKey: ["account-admin-account", user.id],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("has_admin_permission", { _permission: "access_admin" });
+      const { data, error } = await supabase.rpc("is_admin_account");
       if (error) throw error;
       return data === true;
     },
