@@ -1,0 +1,1 @@
+ALTER TABLE public.registration_tokens DROP CONSTRAINT IF EXISTS registration_birth_date_not_future;

@@ -96,6 +96,7 @@ function JoinPage() {
       contact_phone: form.get("contact_phone") ?? "",
       whatsapp_number: form.get("whatsapp_number") ?? "",
       gender: accountType === "model" && gender ? gender : undefined,
+      birth_date: accountType === "model" ? form.get("birth_date") : "",
       height_cm: form.get("height_cm") ?? "",
       bust_cm: form.get("bust_cm") ?? "",
       chest_cm: form.get("chest_cm") ?? "",
@@ -269,6 +270,12 @@ function JoinPage() {
                       </p>
                     </div>
 
+                    <div>
+                      <label htmlFor="birth_date" className="mb-2 block text-sm">Date of birth <span className="text-primary">*</span></label>
+                      <input id="birth_date" name="birth_date" type="date" required max={new Date().toISOString().slice(0, 10)} aria-invalid={!!errors.birth_date} className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary" />
+                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Your date of birth is private and used only to verify eligibility and calculate your age. It will not be displayed publicly.</p>
+                      {errors.birth_date && <p className="mt-2 text-xs text-destructive">{errors.birth_date}</p>}
+                    </div>
                     <div>
                       <label htmlFor="gender" className="mb-2 block text-sm">Gender</label>
                       <select

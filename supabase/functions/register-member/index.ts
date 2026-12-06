@@ -82,6 +82,7 @@ Deno.serve(async (request: Request) => {
   const contactPhone = normalizeInternationalPhone(payload.contact_phone) ?? "";
   const whatsappNumber = normalizeInternationalPhone(payload.whatsapp_number) ?? "";
   const gender = payload.gender;
+  const birthDate = typeof payload.birth_date === "string" ? payload.birth_date.trim() : "";
   const height = optionalInteger(payload.height_cm, 100, 230);
   const bust = optionalInteger(payload.bust_cm, 40, 180);
   const chest = optionalInteger(payload.chest_cm, 40, 180);
@@ -113,6 +114,19 @@ Deno.serve(async (request: Request) => {
     return json(400, { error: "Enter both phone numbers in international format, including + and the country calling code." });
   }
   if (accountType === "model") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(Date.parse(`${birthDate}T00:00:00`))) {
+      return json(400, { error: "Date of birth is required. Enter a valid date." });
+    }
+    const birth = new Date(`${birthDate}T00:00:00Z`);
+    const now = new Date();
+    let age = now.getUTCFullYear() - birth.getUTCFullYear();
+    if (now.getUTCMonth() < birth.getUTCMonth() || (now.getUTCMonth() === birth.getUTCMonth() && now.getUTCDate() < birth.getUTCDate())) age--;
+    if (birth.toISOString().slice(0, 10) !== birthDate || birth >= new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))) {
+      return json(400, { error: "Enter a valid date of birth in the past." });
+    }
+    if (age < 18) {
+      return json(400, { error: "Models must be 18 or older. A parent or legal guardian must create a Child Artist profile for anyone under 18." });
+    }
     if (!["female", "male", "non_binary", "other"].includes(String(gender))) {
       return json(400, { error: "Select a valid gender for your model profile." });
     }
@@ -164,6 +178,7 @@ Deno.serve(async (request: Request) => {
     hair_colour: accountType === "model" ? hairColour.value : null,
     eye_colour: accountType === "model" ? eyeColour.value : null,
     experience_years: accountType === "model" ? experience.value : null,
+    birth_date: accountType === "model" ? birthDate : null,
   });
 
   if (tokenError) {
