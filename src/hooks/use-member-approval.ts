@@ -30,6 +30,7 @@ export function useMemberApproval(userId: string | undefined) {
       query.data?.provisional_access === true,
       query.data?.account_type,
     ),
+    provisionalAccess: query.data?.provisional_access === true,
     provisionalExpiresAt: query.data?.provisional_expires_at ?? null,
   };
 }
