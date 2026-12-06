@@ -76,6 +76,7 @@ GRANT EXECUTE ON FUNCTION public.can_send_platform_messages() TO authenticated, 
 
 CREATE OR REPLACE FUNCTION public.get_my_member_access()
 RETURNS TABLE (
+  account_type text,
   approval_status text,
   provisional_access boolean,
   provisional_expires_at timestamptz
@@ -86,6 +87,7 @@ SECURITY DEFINER
 SET search_path = public, auth
 AS $function$
   SELECT
+    p.account_type::text,
     COALESCE(m.approval_status, 'not_applicable'),
     CASE
       WHEN p.account_type = 'model' AND m.approval_status <> 'approved'
