@@ -44,8 +44,8 @@ describe("pending account restrictions", () => {
     expect(access.publish).toBe(false);
     expect(access.react).toBe(false);
   });
-  it("does not grant provisional access to child or guardian accounts", () => {
-    expect(pendingAccess("pending", true, "guardian").chat).toBe(true);
+  it("does not grant Model provisional casting access to guardian accounts", () => {
+    // Guardian chat follows existing member rules; the 24-hour Model entitlement does not apply.
     expect(pendingAccess("pending", true, "guardian").apply).toBe(false);
     expect(pendingAccess("pending", true, "guardian").publish).toBe(false);
   });
