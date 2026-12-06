@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Crown, Camera, Sparkles, BarChart3, MessageSquare, Building2, Bell, ShieldCheck, Link2 } from "lucide-react";
+import { Crown, Camera, Sparkles, BarChart3, MessageSquare, Building2, Bell, ShieldCheck, Link2, type LucideIcon } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { Button } from "@/components/ui/button";
 
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/premium-models")({
   component: PremiumModelsPage,
 });
 
-const modelBenefits = [
+const modelBenefits: [LucideIcon, string][] = [
   [Camera, "Up to 20 portfolio photos"],
   [Crown, "Premium badge and highlighted profile"],
   [Sparkles, "Featured placement on Home and Discover"],
@@ -25,7 +25,7 @@ const modelBenefits = [
   [Link2, "A shareable DREAMARTZ portfolio link to send to clients, casting teams and collaborators"],
 ];
 
-const agencyBenefits = [
+const agencyBenefits: [LucideIcon, string][] = [
   [Building2, "Enhanced agency profile visibility"],
   [Sparkles, "Priority placement in relevant discovery areas"],
   [Bell, "Priority casting and talent updates"],

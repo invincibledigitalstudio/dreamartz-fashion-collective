@@ -1,15 +1,23 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
+const db = supabase as unknown as SupabaseClient;
+
 const SUPER_ADMIN_EMAIL = "nitinkmr69@gmail.com";
 
 export const Route = createFileRoute("/admin-login")({
-  head: () => [
+  head: () => ({ meta: [
     { title: "Administrator Sign In — DREAMARTZ" },
     { name: "robots", content: "noindex, nofollow" },
-  ],
+    { name: "description", content: "Secure DREAMARTZ administrator sign in." },
+    { property: "og:title", content: "Administrator Sign In — DREAMARTZ" },
+    { property: "og:description", content: "Secure DREAMARTZ administrator sign in." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: AdminLoginPage,
 });
 
@@ -36,7 +44,7 @@ function AdminLoginPage() {
       return;
     }
 
-    const { data, error: permissionError } = await supabase.rpc("has_admin_permission", {
+    const { data, error: permissionError } = await db.rpc("has_admin_permission", {
       _permission: "access_admin",
     });
 

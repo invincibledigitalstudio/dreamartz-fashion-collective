@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { signupResult } from "./result.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -133,7 +134,7 @@ Deno.serve(async (request: Request) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     console.error("Registration function is missing required server configuration.");
-    return json(503, { error: "Registration is temporarily unavailable." });
+    return json(503, { code: "registration_unavailable", error: "Registration is temporarily unavailable." });
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -168,7 +169,7 @@ Deno.serve(async (request: Request) => {
 
   if (tokenError) {
     console.error("Registration token creation failed:", tokenError.code);
-    return json(503, { error: "Registration is temporarily unavailable." });
+    return json(503, { code: "registration_unavailable", error: "Registration is temporarily unavailable." });
   }
 
   const siteUrl = Deno.env.get("SITE_URL") ?? "https://dreamartz.vercel.app";
@@ -181,18 +182,11 @@ Deno.serve(async (request: Request) => {
     },
   });
 
-  if (signupError || !data.user) {
-    await admin.from("registration_tokens").delete().eq("token_id", token);
-    if (signupError) console.error("Supabase Auth signup failed:", signupError.code);
-    // Keep the response generic so the endpoint does not disclose whether an email is registered.
-    return json(200, {
-      accepted: true,
-      message: "If registration can be completed, a confirmation email will be sent.",
-    });
+  const result = signupResult(data.user, signupError);
+  if (result.status !== 200) {
+    const { error: cleanupError } = await admin.from("registration_tokens").delete().eq("token_id", token);
+    console.error("Registration failed", { code: signupError?.code ?? "no_created_user", status: signupError?.status ?? null });
+    if (cleanupError) console.error("Registration token cleanup failed:", cleanupError.code);
   }
-
-  return json(200, {
-    accepted: true,
-    message: "Check your email for the confirmation link.",
-  });
+  return json(result.status, result.body);
 });

@@ -5,6 +5,10 @@ const valid = {
   full_name: "Aanya Rao",
   account_type: "model",
   city: "Mumbai",
+  state: "Maharashtra",
+  gender: "female",
+  contact_phone: "+919876543210",
+  whatsapp_number: "+919876543210",
   country: "India",
   email: "aanya@example.com",
   password: "runway2026",
@@ -26,7 +30,7 @@ describe("sign-up rules", () => {
 
   it("only accepts the six DREAMARTZ account types", () => {
     expect(signUpSchema.safeParse({ ...valid, account_type: "admin" }).success).toBe(false);
-    expect(signUpSchema.safeParse({ ...valid, account_type: "makeup_artist" }).success).toBe(true);
+    expect(signUpSchema.safeParse({ ...valid, account_type: "makeup_artist", gender: undefined }).success).toBe(true);
   });
 
   it("requires a city", () => {

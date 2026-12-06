@@ -7,6 +7,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useMemberApproval } from "@/hooks/use-member-approval";
 import runway from "@/assets/runway.jpg";
 
 const db = supabase as unknown as SupabaseClient;
@@ -19,12 +20,14 @@ export const Route = createFileRoute("/castings")({
     { property: "og:title", content: "Casting Calls & Jobs — DREAMARTZ" },
     { property: "og:description", content: "Fashion casting calls and creative jobs from brands and agencies." },
     { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
   ] }),
   component: CastingsPage,
 });
 
 function CastingsPage() {
   const { session } = useAuth();
+  const approval = useMemberApproval(session?.user.id);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string,string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -43,14 +46,15 @@ function CastingsPage() {
     queryKey: ["casting-applicant-account-type",session?.user.id],
     enabled: !!session,
     queryFn: async () => {
-      const { data, error } = await db.from("profiles").select("account_type").eq("id",session!.user.id).maybeSingle();
+      if (!session) return null;
+      const { data, error } = await db.from("profiles").select("account_type").eq("id",session.user.id).maybeSingle();
       if (error) throw error;
       return data?.account_type ?? null;
     },
   });
 
   async function apply(castingId: string) {
-    if (!session) return;
+    if (!session || !approval.access.apply || busy) return;
     setBusy(castingId);
     setFeedback((current) => ({...current,[castingId]:""}));
     const { error } = await db.from("casting_applications").insert({
@@ -88,12 +92,12 @@ function CastingsPage() {
                 <span>Apply by {new Date(casting.application_deadline+"T00:00:00").toLocaleDateString("en-IN",{dateStyle:"medium"})}</span>
               </div>
               {casting.requirements && <div className="mt-6 border-t border-border pt-5"><p className="eyebrow text-[0.6rem] text-muted-foreground">Requirements</p><p className="mt-2 whitespace-pre-wrap text-sm">{casting.requirements}</p></div>}
-              {session && accountType.data === "model" ? (
+              {session && accountType.data === "model" && approval.access.apply ? (
                 <div className="mt-6">
                   <Button variant="luxe" onClick={() => setExpanded((value) => value === casting.id ? null : casting.id)}>{expanded === casting.id ? "Close application" : "Apply for this casting"}</Button>
                   {expanded === casting.id && <div className="mt-4 max-w-xl space-y-3"><label className="block text-sm">Short introduction (optional)<textarea rows={3} maxLength={1500} value={notes[casting.id] ?? ""} onChange={(event) => setNotes((current) => ({...current,[casting.id]:event.target.value}))} className="mt-2 w-full border border-border bg-background p-3 text-sm" placeholder="Tell the casting team why you are a good fit…" /></label><Button disabled={busy === casting.id} onClick={() => void apply(casting.id)}><Send className="size-4" />{busy === casting.id ? "Submitting…" : "Submit application"}</Button></div>}
                 </div>
-              ) : !session ? <Button asChild variant="couture" className="mt-6"><Link to="/login">Sign in as a model to apply</Link></Button> : <p className="mt-6 text-xs text-muted-foreground">Applications are available to registered model accounts.</p>}
+              ) : !session ? <Button asChild variant="couture" className="mt-6"><Link to="/login">Sign in as a model to apply</Link></Button> : <p className="mt-6 text-xs text-muted-foreground">Applications require an Admin-approved model account.</p>}
               {feedback[casting.id] && <p role="status" className="mt-4 border border-border p-3 text-sm text-muted-foreground">{feedback[casting.id]}</p>}
             </article>
           ))}

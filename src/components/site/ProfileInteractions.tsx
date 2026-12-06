@@ -6,11 +6,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { useMemberApproval } from "@/hooks/use-member-approval";
 
 const db = supabase as unknown as SupabaseClient;
 
 export function ProfileInteractions({ modelId }: { modelId: string }) {
   const { session, ready } = useAuth();
+  const approval = useMemberApproval(session?.user.id);
   const [reportOpen, setReportOpen] = useState(false);
   const [reason, setReason] = useState("inappropriate_content");
   const [details, setDetails] = useState("");
@@ -45,7 +47,7 @@ export function ProfileInteractions({ modelId }: { modelId: string }) {
       <p className="mt-3 text-sm text-muted-foreground">Likes, dislikes and comments are not enabled yet.</p>
       {ready && session ? (
         <div className="mt-5 flex flex-wrap gap-3">
-          <Button asChild variant="luxe" size="lg"><a href={`/chat?to=${modelId}`}><MessageSquare className="size-4" /> Message this model</a></Button>
+          {approval.access.chat ? <Button asChild variant="luxe" size="lg"><a href={`/chat?to=${modelId}`}><MessageSquare className="size-4" /> Message this model</a></Button> : <p role="status" className="text-sm text-muted-foreground">Messaging requires Admin approval. You can continue building your private profile in your account.</p>}
           <Button variant="quiet" size="lg" onClick={() => setReportOpen((value) => !value)}><Flag className="size-4" /> Report profile</Button>
         </div>
       ) : ready ? <Button asChild variant="couture" className="mt-5"><Link to="/login">Sign in to message or report</Link></Button> : null}

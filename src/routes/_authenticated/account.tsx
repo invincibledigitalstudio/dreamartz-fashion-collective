@@ -8,7 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AuthField } from "@/components/site/AuthField";
 import { supabase } from "@/integrations/supabase/client";
 import { useSignOut } from "@/hooks/use-auth";
-import { ACCOUNT_TYPES, accountTypeLabel, firstError, type FieldErrors, profileSchema, type AccountType, type Profile } from "@/lib/auth";
+import { useMemberApproval } from "@/hooks/use-member-approval";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { ACCOUNT_TYPES, accountTypeLabel, firstError, type FieldErrors, accountDetailsSchema, type AccountType, type Profile } from "@/lib/auth";
+
+const db = supabase as unknown as SupabaseClient;
 
 const INDIAN_STATES = [
   "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
@@ -54,12 +58,14 @@ export const Route = createFileRoute("/_authenticated/account")({
 function AccountPage() {
   const { user } = Route.useRouteContext();
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
+  const approval = useMemberApproval(user.id);
+  const supportsState = !!profile && "state" in profile;
   // Identify administrator accounts independently of MFA. Sensitive admin pages
   // still require the MFA-protected has_admin_permission() checks.
   const adminPermission = useQuery({
     queryKey: ["account-admin-account", user.id],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("is_admin_account");
+      const { data, error } = await db.rpc("is_admin_account");
       if (error) throw error;
       return data === true;
     },
@@ -114,7 +120,7 @@ function AccountPage() {
     !adminPermission.data && (
       !profile?.account_type ||
       !profile?.city ||
-      !(profile as { state?: string | null } | null)?.state ||
+      (supportsState && !(profile as { state?: string | null } | null)?.state) ||
       !profile?.full_name
     );
 
@@ -122,7 +128,7 @@ function AccountPage() {
     mutationFn: async (values: {
       full_name: string;
       city: string;
-      state: string;
+      state?: string;
       country: string;
       account_type?: AccountType;
     }) => {
@@ -130,7 +136,7 @@ function AccountPage() {
         id: user.id,
         full_name: values.full_name,
         city: values.city,
-        state: values.state,
+        ...(supportsState ? { state: values.state } : {}),
         country: values.country,
         updated_at: new Date().toISOString(),
       };
@@ -168,7 +174,7 @@ function AccountPage() {
         : form.get("account_type"),
     };
 
-    const parsed = profileSchema.safeParse({
+    const parsed = (supportsState ? accountDetailsSchema : accountDetailsSchema.omit({ state: true })).safeParse({
       ...values,
       account_type: profile?.account_type ?? values.account_type,
     });
@@ -200,6 +206,11 @@ function AccountPage() {
         {user.email} · {adminPermission.data ? "Super Admin" : accountTypeLabel(profile?.account_type)}
       </p>
 
+      {adminPermission.data !== true && <div role="status" className="mt-8 max-w-2xl border-y border-primary/40 py-6">
+        <p className="eyebrow text-primary">{approval.access.publish ? "Admin approved" : approval.data === "pending" ? "Pending Admin review" : "Admin approval not confirmed"}</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Your email is verified. Admin approval is a separate step. {approval.access.publish ? "Your profile has been approved." : "You can continue building your own profile and uploading private photos. Chat, likes, comments and casting applications remain unavailable. Review status is not confirmed until the account review service is available."}</p>
+      </div>}
+
       {adminPermission.data === true && (
         <div className="mt-10 max-w-2xl border border-primary/40 bg-card p-6">
           <p className="eyebrow text-primary">Super Admin account</p>
@@ -227,7 +238,7 @@ function AccountPage() {
             </p>
           </div>
           <Button asChild variant="luxe" size="lg">
-            <Link to="/model-profile">Edit profile</Link>
+              <Link to="/model-profile">Continue Building Profile</Link>
           </Button>
         </div>
       )}
@@ -251,7 +262,7 @@ function AccountPage() {
         </div>
       )}
 
-      {adminPermission.data !== true && profile?.account_type === "guardian" && (
+      {adminPermission.data !== true && String(profile?.account_type) === "guardian" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-primary/40 bg-card p-6">
           <div>
             <p className="font-display text-2xl">Child artist profiles</p>
@@ -331,7 +342,7 @@ function AccountPage() {
             />
           </div>
 
-          <div>
+          {supportsState && <div>
             <label htmlFor="state" className="mb-2 block text-sm">
               Indian State / Union Territory
             </label>
@@ -351,7 +362,7 @@ function AccountPage() {
             {errors.state && (
               <p className="mt-2 text-xs text-destructive">{errors.state}</p>
             )}
-          </div>
+          </div>}
         </div>
 
         <div className="mt-12 flex flex-wrap gap-4">

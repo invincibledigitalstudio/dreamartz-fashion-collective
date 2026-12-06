@@ -47,9 +47,9 @@ const dateLabel = (value: string | null | undefined) =>
 
 export const Route = createFileRoute("/_authenticated/admin-tools")({
   validateSearch: (search: Record<string, unknown>): { tab: AdminTab } => ({
-    tab: ["members", "contacts", "chats", "audit", "enquiries", "reports", "castings", "admins"].includes(String(search.tab)) ? search.tab as AdminTab : "members",
+    tab: ["members", "contacts", "chats", "audit", "enquiries", "reports", "castings", "admins"].includes(String(search["tab"])) ? search["tab"] as AdminTab : "members",
   }),
-  head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }, { name: "description", content: "DREAMARTZ member management tools." }, { property: "og:title", content: "Admin Tools — DREAMARTZ" }, { property: "og:description", content: "DREAMARTZ member management tools." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminToolsPage,
 });
 
@@ -91,7 +91,7 @@ function AdminToolsPage() {
       if (error) throw error;
       return (data ?? []) as unknown as Member[];
     },
-    enabled: tab === "members" && permissions.data?.manage_members === true,
+    enabled: tab === "members" && permissions.data?.["manage_members"] === true,
     retry: false,
   });
 
@@ -126,18 +126,18 @@ function AdminToolsPage() {
       if (error) throw error;
       return (data ?? []) as unknown as ModelContactRow[];
     },
-    enabled: tab === "contacts" && permissions.data?.view_private_contacts === true,
+    enabled: tab === "contacts" && permissions.data?.["view_private_contacts"] === true,
     retry: false,
   });
 
   const contactDetails = useQuery({
     queryKey: ["admin-private-contact", selectedModel],
     queryFn: async () => {
-      const { data, error } = await db.rpc("get_private_model_contact", { _model_id: selectedModel! });
+      const { data, error } = await db.rpc("get_private_model_contact", { _model_id: selectedModel });
       if (error) throw error;
       return ((data ?? []) as unknown as PrivateContact[])[0] ?? null;
     },
-    enabled: tab === "contacts" && !!selectedModel && permissions.data?.view_private_contacts === true,
+    enabled: tab === "contacts" && !!selectedModel && permissions.data?.["view_private_contacts"] === true,
     retry: false,
   });
 
@@ -148,7 +148,7 @@ function AdminToolsPage() {
       if (error) throw error;
       return (data ?? []) as unknown as ChatMessage[];
     },
-    enabled: tab === "chats" && permissions.data?.review_chats === true,
+    enabled: tab === "chats" && permissions.data?.["review_chats"] === true,
     retry: false,
   });
 
@@ -159,7 +159,7 @@ function AdminToolsPage() {
       if (error) throw error;
       return (data ?? []) as unknown as AuditRow[];
     },
-    enabled: tab === "audit" && permissions.data?.view_audit_logs === true,
+    enabled: tab === "audit" && permissions.data?.["view_audit_logs"] === true,
     retry: false,
   });
 
@@ -170,7 +170,7 @@ function AdminToolsPage() {
       if (error) throw error;
       return (data ?? []) as unknown as DeletedRow[];
     },
-    enabled: tab === "audit" && permissions.data?.view_audit_logs === true,
+    enabled: tab === "audit" && permissions.data?.["view_audit_logs"] === true,
     retry: false,
   });
 
@@ -181,7 +181,7 @@ function AdminToolsPage() {
       if (error) throw error;
       return (data ?? []) as unknown as Enquiry[];
     },
-    enabled: tab === "enquiries" && permissions.data?.manage_enquiries === true,
+    enabled: tab === "enquiries" && permissions.data?.["manage_enquiries"] === true,
     retry: false,
   });
 
@@ -216,7 +216,7 @@ function AdminToolsPage() {
       if (error) throw error;
       return (data ?? []) as unknown as ContentReport[];
     },
-    enabled: tab === "reports" && permissions.data?.moderate_content === true,
+    enabled: tab === "reports" && permissions.data?.["moderate_content"] === true,
     retry: false,
   });
 
@@ -239,18 +239,18 @@ function AdminToolsPage() {
       if (error) throw error;
       return (data ?? []) as unknown as CastingRow[];
     },
-    enabled: tab === "castings" && permissions.data?.manage_castings === true,
+    enabled: tab === "castings" && permissions.data?.["manage_castings"] === true,
     retry: false,
   });
 
   const castingApplications = useQuery({
     queryKey: ["admin-casting-applications", selectedCastingId],
     queryFn: async () => {
-      const { data, error } = await db.rpc("admin_get_casting_applications", { _casting_id: selectedCastingId! });
+      const { data, error } = await db.rpc("admin_get_casting_applications", { _casting_id: selectedCastingId });
       if (error) throw error;
       return (data ?? []) as unknown as CastingApplication[];
     },
-    enabled: tab === "castings" && !!selectedCastingId && permissions.data?.manage_castings === true,
+    enabled: tab === "castings" && !!selectedCastingId && permissions.data?.["manage_castings"] === true,
     retry: false,
   });
 
@@ -299,7 +299,7 @@ function AdminToolsPage() {
       if (error) throw error;
       return (data ?? []) as unknown as AdminRow[];
     },
-    enabled: tab === "admins" && permissions.data?.superAdmin === true,
+    enabled: tab === "admins" && permissions.data?.["superAdmin"] === true,
     retry: false,
   });
 
@@ -348,21 +348,21 @@ function AdminToolsPage() {
   });
 
   const tabs = useMemo(() => [
-    { id: "members" as const, label: "Members & Premium", allowed: permissions.data?.manage_members === true },
-    { id: "contacts" as const, label: "Private contacts", allowed: permissions.data?.view_private_contacts === true },
-    { id: "chats" as const, label: "Chat review", allowed: permissions.data?.review_chats === true },
-    { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.view_audit_logs === true },
-    { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.manage_enquiries === true },
-    { id: "reports" as const, label: "Reports & moderation", allowed: permissions.data?.moderate_content === true },
-    { id: "castings" as const, label: "Casting & projects", allowed: permissions.data?.manage_castings === true },
-    { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.superAdmin === true },
+    { id: "members" as const, label: "Members & Premium", allowed: permissions.data?.["manage_members"] === true },
+    { id: "contacts" as const, label: "Private contacts", allowed: permissions.data?.["view_private_contacts"] === true },
+    { id: "chats" as const, label: "Chat review", allowed: permissions.data?.["review_chats"] === true },
+    { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.["view_audit_logs"] === true },
+    { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.["manage_enquiries"] === true },
+    { id: "reports" as const, label: "Reports & moderation", allowed: permissions.data?.["moderate_content"] === true },
+    { id: "castings" as const, label: "Casting & projects", allowed: permissions.data?.["manage_castings"] === true },
+    { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.["superAdmin"] === true },
   ], [permissions.data]);
 
   if (permissions.isLoading) {
     return <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44"><p className="text-sm text-muted-foreground">Checking administrator permissions…</p></section>;
   }
 
-  if (permissions.isError || permissions.data?.access_admin !== true || !tabs.some((item) => item.allowed)) {
+  if (permissions.isError || permissions.data?.["access_admin"] !== true || !tabs.some((item) => item.allowed)) {
     return <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44"><p className="eyebrow text-primary">Restricted area</p><h1 className="mt-5 text-5xl">Admin <em className="text-gold-gradient">tools.</em></h1><p role="alert" className="mt-6 border border-border p-5 text-sm text-muted-foreground">Your administrator account does not have permission to use these tools, or your administrator session needs to be refreshed.</p></section>;
   }
 

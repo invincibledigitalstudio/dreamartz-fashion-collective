@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 
-export type AccountType = Database["public"]["Enums"]["account_type"];
+export type AccountType = Database["public"]["Enums"]["account_type"] | "guardian";
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
 export const ACCOUNT_TYPES: { value: AccountType; label: string; blurb: string }[] = [

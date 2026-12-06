@@ -6,6 +6,7 @@ import { LockKeyhole, MessageSquare, Send, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useMemberApproval } from "@/hooks/use-member-approval";
 
 const db = supabase as unknown as SupabaseClient;
 
@@ -21,13 +22,18 @@ type ChatMessage = {
 type Partner = { id: string; full_name: string; account_type: string; city: string | null; country: string };
 
 export const Route = createFileRoute("/_authenticated/chat")({
-  validateSearch: (search: Record<string, unknown>): { to?: string } => ({
-    to: typeof search.to === "string" && /^[0-9a-f-]{36}$/i.test(search.to) ? search.to : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { to?: string } => {
+    const to = search["to"];
+    return typeof to === "string" && /^[0-9a-f-]{36}$/i.test(to) ? { to } : {};
+  },
   head: () => ({ meta: [
     { title: "Member Chat — DREAMARTZ" },
     { name: "description", content: "Private messaging for DREAMARTZ members." },
     { name: "robots", content: "noindex" },
+    { property: "og:title", content: "Member Chat — DREAMARTZ" },
+    { property: "og:description", content: "Private messaging for approved DREAMARTZ members." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ] }),
   component: ChatPage,
 });
@@ -37,15 +43,16 @@ function ChatPage() {
   const { to } = Route.useSearch();
   const queryClient = useQueryClient();
   const userId = session?.user.id;
+  const approval = useMemberApproval(userId);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
 
   const conversations = useQuery({
     queryKey: ["member-chat-conversations", userId],
-    enabled: !!userId,
+    enabled: !!userId && approval.access.chat,
     queryFn: async () => {
-      const { data, error } = await supabase.from("messages").select("*")
+      const { data, error } = await db.from("messages").select("*")
         .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
         .order("created_at", { ascending: false }).limit(500);
       if (error) throw error;
@@ -61,7 +68,7 @@ function ChatPage() {
 
   const partners = useQuery({
     queryKey: ["member-chat-partners", partnerIds.join(",")],
-    enabled: partnerIds.length > 0,
+    enabled: partnerIds.length > 0 && approval.access.chat,
     queryFn: async () => {
       const rows = await Promise.all(partnerIds.map(async (id) => {
         const { data, error } = await db.rpc("get_chat_partner", { _member_id: id });
@@ -76,9 +83,9 @@ function ChatPage() {
   const activeId = to ?? partners.data?.[0]?.id;
   const activePartner = useQuery({
     queryKey: ["member-chat-partner", activeId],
-    enabled: !!activeId,
+    enabled: !!activeId && approval.access.chat,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_chat_partner", { _member_id: activeId });
+      const { data, error } = await db.rpc("get_chat_partner", { _member_id: activeId });
       if (error) throw error;
       return ((data ?? []) as Partner[])[0] ?? null;
     },
@@ -87,9 +94,9 @@ function ChatPage() {
 
   const messages = useQuery({
     queryKey: ["member-chat-thread", userId, activeId],
-    enabled: !!userId && !!activeId,
+    enabled: !!userId && !!activeId && approval.access.chat,
     queryFn: async () => {
-      const { data, error } = await supabase.from("messages").select("*")
+      const { data, error } = await db.from("messages").select("*")
         .or(`and(sender_id.eq.${userId},recipient_id.eq.${activeId}),and(sender_id.eq.${activeId},recipient_id.eq.${userId})`)
         .order("created_at", { ascending: true }).limit(300);
       if (error) throw error;
@@ -99,22 +106,22 @@ function ChatPage() {
   });
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !approval.access.chat) return;
     const channel = supabase.channel(`dreamartz-chat-${userId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => {
         void queryClient.invalidateQueries({ queryKey: ["member-chat-conversations", userId] });
         void queryClient.invalidateQueries({ queryKey: ["member-chat-thread", userId] });
       }).subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [userId, queryClient]);
+  }, [userId, queryClient, approval.access.chat]);
 
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
-    if (!body || !userId || !activeId || sending) return;
+    if (!body || !userId || !activeId || sending || !approval.access.chat) return;
     setSending(true);
     setNotice("");
-    const { error } = await supabase.from("messages").insert({
+    const { error } = await db.from("messages").insert({
       sender_id: userId,
       recipient_id: activeId,
       body,
@@ -134,6 +141,13 @@ function ChatPage() {
       queryClient.invalidateQueries({ queryKey: ["member-chat-thread", userId, activeId] }),
     ]);
   }
+
+  if (!approval.access.chat) return <section className="container-luxe pb-24 pt-32 md:pt-44">
+    <LockKeyhole className="size-8 text-primary" />
+    <h1 className="mt-6 text-5xl">Your connections start here.</h1>
+    <p role="status" className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">{approval.isLoading ? "Checking Admin approval…" : "Chat is unavailable until Admin approval is confirmed. Email verification alone does not unlock messaging. You can keep building your private profile while review is being prepared."}</p>
+    <Button asChild variant="luxe" className="mt-8"><Link to="/account">Continue Building Profile</Link></Button>
+  </section>;
 
   return (
     <section className="container-luxe pb-24 pt-28 md:pt-40">

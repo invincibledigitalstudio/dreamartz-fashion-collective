@@ -1,5 +1,5 @@
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Briefcase,
@@ -7,6 +7,7 @@ import {
   Building2,
   Camera,
   MailCheck,
+  Loader2,
   Scissors,
   Sparkles,
   UsersRound,
@@ -25,6 +26,7 @@ import {
 } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { COUNTRIES, INDIAN_STATES } from "@/lib/locations";
+import { focusFirstInvalidField, registrationAccepted, safeRegistrationError } from "@/lib/registration";
 
 export const Route = createFileRoute("/join")({
   validateSearch: (search: Record<string, unknown>): { type?: AccountType } => {
@@ -67,7 +69,7 @@ const ICONS: Record<AccountType, typeof Sparkles> = {
   guardian: UsersRound,
 };
 
-function JoinPage() {
+export function JoinPage() {
   const { session } = useAuth();
   const { type: preselected } = Route.useSearch();
 
@@ -80,9 +82,27 @@ function JoinPage() {
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const submitting = useRef(false);
+  const [resending, setResending] = useState(false);
+  const [resendNotice, setResendNotice] = useState("");
+  const resendLock = useRef(false);
+
+  async function resendConfirmation() {
+    if (!sentTo || resendLock.current) return;
+    resendLock.current = true;
+    setResending(true);
+    try {
+      const { error } = await supabase.auth.resend({ type: "signup", email: sentTo, options: { emailRedirectTo: window.location.origin } });
+      setResendNotice(error ? "The resend request couldn't be accepted. Please wait before trying again, or contact DREAMARTZ." : "Confirmation-email request accepted again. Please check spam or junk; inbox delivery cannot be confirmed.");
+    } catch { setResendNotice("The resend request failed. Please try again later or contact DREAMARTZ."); }
+    finally { resendLock.current = false; setResending(false); }
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
     setFailure(null);
 
     const form = new FormData(e.currentTarget);
@@ -111,6 +131,9 @@ function JoinPage() {
 
     if (!parsed.success) {
       setErrors(firstError(parsed.error));
+      focusFirstInvalidField(e.currentTarget, String(parsed.error.issues[0]?.path[0] ?? "full_name"));
+      submitting.current = false;
+      setBusy(false);
       return;
     }
 
@@ -120,17 +143,16 @@ function JoinPage() {
     const { email } = parsed.data;
 
     try {
-      const { error } = await supabase.functions.invoke("register-member", {
+      const { data, error } = await supabase.functions.invoke("register-member", {
         body: parsed.data,
       });
 
-      if (error) {
-        let message = "We couldn't complete registration. Please check your details and try again.";
+      if (!registrationAccepted(data, error)) {
+        let message = safeRegistrationError(data);
         try {
           const context = (error as { context?: Response }).context;
           if (context) {
-            const body = await context.clone().json() as { error?: string };
-            if (body.error && body.error.length < 240) message = body.error;
+            message = safeRegistrationError(await context.clone().json());
           }
         } catch {
           // Keep the safe fallback message.
@@ -140,10 +162,12 @@ function JoinPage() {
       }
 
       setSentTo(email);
+      requestAnimationFrame(() => document.getElementById("registration-success")?.focus());
     } catch {
       setFailure("Registration is temporarily unavailable. Please try again later.");
     } finally {
       setBusy(false);
+      submitting.current = false;
     }
   }
 
@@ -164,27 +188,37 @@ function JoinPage() {
           <div className="max-w-xl border border-primary/40 p-8">
             <p className="text-lg">You're already a member.</p>
             <Button asChild variant="luxe" size="lg" className="mt-6">
-              <Link to="/account">Go to your account</Link>
+              <Link to="/account">Continue Building Profile</Link>
             </Button>
           </div>
         ) : sentTo ? (
           <div
+            id="registration-success"
+            tabIndex={-1}
             className="max-w-xl border border-primary/40 p-8 md:p-12"
             role="status"
           >
             <MailCheck className="size-8 text-primary" strokeWidth={1} />
-            <h2 className="mt-6 text-4xl">Check your email</h2>
+            <h2 className="mt-6 text-4xl">Welcome to DREAMARTZ.</h2>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              We sent a confirmation link to{" "}
-              <span className="text-foreground">{sentTo}</span>. Open it to
-              activate your DREAMARTZ account, then sign in.
+              Your account was created and the confirmation-email request was accepted for{" "}
+              <span className="break-all text-foreground">{sentTo}</span>. We cannot confirm inbox delivery. Check your inbox and spam folder, then follow the link to verify your email.
             </p>
+            <div className="mt-6 border-y border-border py-5">
+              <p className="eyebrow text-primary">Next · Admin review</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Email verification and Admin approval are separate. After verifying your email, sign in to build your profile and upload private photos. Public visibility, chat, likes, comments and casting applications remain unavailable until approval. Review status will appear in your account when available.</p>
+            </div>
             <Button asChild variant="couture" size="lg" className="mt-8">
-              <Link to="/login">Go to sign in</Link>
+              <Link to="/login" search={{ redirect: "/account" }}>Continue Building Profile</Link>
             </Button>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Button type="button" variant="quiet" disabled={resending} onClick={() => void resendConfirmation()}>{resending ? "Requesting…" : "Resend confirmation email"}</Button>
+              <Button asChild variant="quiet"><Link to="/contact">Get help</Link></Button>
+            </div>
+            {resendNotice && <p role="status" className="mt-4 text-sm text-muted-foreground">{resendNotice}</p>}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleSubmit} noValidate aria-busy={busy}>
             <div className="mb-10 flex flex-col gap-4 border border-primary/50 bg-card p-6 md:flex-row md:items-center md:justify-between md:p-8">
               <div className="max-w-xl">
                 <p className="eyebrow text-primary">For parents & legal guardians</p>
@@ -201,6 +235,9 @@ function JoinPage() {
               </legend>
 
               <div
+                id="account_type"
+                aria-invalid={!!errors.account_type}
+                aria-describedby={errors.account_type ? "account_type-error" : undefined}
                 className="mt-6 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3"
                 role="radiogroup"
                 aria-label="Choose your account type"
@@ -238,7 +275,7 @@ function JoinPage() {
               </div>
 
               {errors.account_type && (
-                <p className="mt-3 text-xs text-destructive">
+                <p id="account_type-error" role="alert" className="mt-3 text-xs text-destructive">
                   {errors.account_type}
                 </p>
               )}
@@ -278,6 +315,7 @@ function JoinPage() {
                         onChange={(event) => setGender(event.target.value as typeof gender)}
                         required
                         aria-invalid={!!errors.gender}
+                        aria-describedby={errors.gender ? "gender-error" : undefined}
                         className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
                       >
                         <option value="">Select your gender</option>
@@ -286,7 +324,7 @@ function JoinPage() {
                         <option value="non_binary">Non-binary</option>
                         <option value="other">Other / Prefer to self-describe</option>
                       </select>
-                      {errors.gender && <p className="mt-2 text-xs text-destructive">{errors.gender}</p>}
+                      {errors.gender && <p id="gender-error" role="alert" className="mt-2 text-xs text-destructive">{errors.gender}</p>}
                     </div>
 
                     {gender && (
@@ -360,6 +398,7 @@ function JoinPage() {
                       onChange={(event) => setCountry(event.target.value)}
                       required
                       aria-invalid={!!errors.country}
+                      aria-describedby={errors.country ? "country-error" : undefined}
                       autoComplete="country-name"
                       className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
                     >
@@ -368,7 +407,7 @@ function JoinPage() {
                       ))}
                     </select>
                     {errors.country && (
-                      <p className="mt-2 text-xs text-destructive">{errors.country}</p>
+                      <p id="country-error" role="alert" className="mt-2 text-xs text-destructive">{errors.country}</p>
                     )}
                   </div>
                 </div>
@@ -384,6 +423,7 @@ function JoinPage() {
                       defaultValue=""
                       required
                       aria-invalid={!!errors.state}
+                      aria-describedby={errors.state ? "state-error" : undefined}
                       className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
                     >
                       <option value="" disabled>Select your state or union territory</option>
@@ -400,7 +440,7 @@ function JoinPage() {
                     />
                   )}
                   {errors.state && country === "India" && (
-                    <p className="mt-2 text-xs text-destructive">{errors.state}</p>
+                    <p id="state-error" role="alert" className="mt-2 text-xs text-destructive">{errors.state}</p>
                   )}
                 </div>
 
@@ -472,8 +512,10 @@ function JoinPage() {
                 className="mt-12 w-full sm:w-auto"
                 disabled={busy}
               >
+                {busy && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
                 {busy ? "Creating account…" : "Create my account"}
               </Button>
+              {busy && <p role="status" className="mt-4 text-sm text-muted-foreground">Creating your account and requesting a confirmation email…</p>}
 
               {failure && (
                 <p

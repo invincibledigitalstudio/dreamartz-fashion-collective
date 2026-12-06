@@ -154,7 +154,7 @@ function RootComponent() {
       const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
       const recordedKey = `dreamartz_visit_recorded_${today}`;
       if (window.localStorage.getItem(recordedKey) !== "1") {
-        void db.rpc("record_website_visit", { _visitor_id: visitorId }).then(({ error }) => {
+        void Promise.resolve(db.rpc("record_website_visit", { _visitor_id: visitorId })).then(({ error }) => {
           if (!error) window.localStorage.setItem(recordedKey, "1");
         }).catch(() => undefined);
       }

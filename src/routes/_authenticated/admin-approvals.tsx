@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 type ApprovalItem = {
   model_id: string; full_name: string; city: string | null; state: string | null;
@@ -16,10 +17,10 @@ type ChildApprovalItem = {
   bio: string; talent_categories: string[]; skills: string[];
   approval_status: string; submitted_at: string;
 };
-const db = supabase as any;
+const db = supabase as unknown as SupabaseClient;
 
 export const Route = createFileRoute("/_authenticated/admin-approvals")({
-  head: () => [{ title: "Profile Approvals — DREAMARTZ" }, { name: "robots", content: "noindex" }],
+  head: () => ({ meta: [{ title: "Profile Approvals — DREAMARTZ" }, { name: "robots", content: "noindex" }, { name: "description", content: "Secure DREAMARTZ profile review." }, { property: "og:title", content: "Profile Approvals — DREAMARTZ" }, { property: "og:description", content: "Secure DREAMARTZ profile review." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminApprovalsPage,
 });
 
@@ -29,7 +30,7 @@ function AdminApprovalsPage() {
   const queue = useQuery({
     queryKey: ["admin-model-approval-queue"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_model_approval_queue");
+      const { data, error } = await db.rpc("get_model_approval_queue");
       if (error) throw error;
       return (data ?? []) as ApprovalItem[];
     },
@@ -46,7 +47,7 @@ function AdminApprovalsPage() {
   });
   const review = useMutation({
     mutationFn: async ({ id, decision }: { id: string; decision: "approved" | "rejected" | "changes_requested" }) => {
-      const { error } = await supabase.rpc("review_model_profile", { _model_id: id, _decision: decision, _note: notes[id]?.trim() || null });
+      const { error } = await db.rpc("review_model_profile", { _model_id: id, _decision: decision, _note: notes[id]?.trim() || null });
       if (error) throw error;
     },
     onSuccess: async () => {

@@ -43,6 +43,7 @@ import {
   type ModelProfileRow,
 } from "@/lib/model-profile";
 import { AVATAR_IMAGE, PORTFOLIO_IMAGE, imageErrorMessage, optimiseImage, optimisedPaths, type OptimisedImage } from "@/lib/image-optimise";
+import { pendingAccess } from "@/lib/registration";
 
 type EditorPhoto = ModelPhotoRow & { url: string | null };
 type EditorData = {
@@ -71,8 +72,8 @@ const editorQuery = (userId: string) =>
       const base = { accountType: profile?.account_type ?? null, fullName: profile?.full_name ?? "" };
       if (profile?.account_type !== "model") return { ...base, premiumActive: false, model: null, photos: [], avatarUrl: null };
       const { data: premiumRows, error: premiumError } = await db.rpc("get_my_premium_status");
-      if (premiumError) throw premiumError;
-      const premiumActive = ((premiumRows ?? []) as { is_active: boolean }[])[0]?.is_active === true;
+      if (premiumError && !["PGRST202", "42883"].includes(premiumError.code)) throw premiumError;
+      const premiumActive = !premiumError && ((premiumRows ?? []) as { is_active: boolean }[])[0]?.is_active === true;
 
       // Every model gets a (hidden) profile row the first time they open the editor.
       let { data: model, error } = await supabase.from("model_profiles").select("*").eq("id", userId).maybeSingle();
@@ -232,8 +233,10 @@ function Panel({ title, intro, children }: { title: string; intro?: string; chil
 
 function VisibilityPanel({ userId, model }: { userId: string; model: ModelProfileRow }) {
   const refresh = useRefreshProfile(userId);
+  const access = pendingAccess(model.approval_status);
   const toggle = useMutation({
     mutationFn: async (isPublic: boolean) => {
+      if (isPublic && !access.publish) throw new Error("Admin approval is required.");
       const { error } = await supabase.from("model_profiles").update({ is_public: isPublic }).eq("id", userId);
       if (error) throw error;
       return isPublic;
@@ -248,9 +251,10 @@ function VisibilityPanel({ userId, model }: { userId: string; model: ModelProfil
   return (
     <div className="flex flex-col gap-6 border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
       <div>
-        <p className="font-display text-2xl">{model.is_public ? "Your profile is public" : "Your profile is hidden"}</p>
+        <p className="font-display text-2xl">{!access.publish ? (model.approval_status === "pending" ? "Pending Admin review" : "Admin approval not confirmed") : model.is_public ? "Your profile is public" : "Your profile is hidden"}</p>
         <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          {model.is_public
+          {!access.publish ? "Email verification is separate from Admin approval. You can edit your profile and upload private photos now. Publishing and member interactions stay unavailable until approval."
+            : model.is_public
             ? "Anyone with the link can see your profile and portfolio photos."
             : "Only you can see your profile and photos. Turn this on when you're ready to be seen."}
         </p>
@@ -258,14 +262,14 @@ function VisibilityPanel({ userId, model }: { userId: string; model: ModelProfil
       <div className="flex flex-wrap items-center gap-6">
         <label className="flex items-center gap-3 text-sm">
           <Switch
-            checked={model.is_public}
-            disabled={toggle.isPending}
+            checked={access.publish && model.is_public}
+            disabled={toggle.isPending || !access.publish}
             onCheckedChange={(v) => toggle.mutate(v)}
             aria-label="Show my profile publicly"
           />
           Public profile
         </label>
-        {model.is_public && (
+        {access.publish && model.is_public && (
           <Button asChild variant="couture" size="lg">
             <Link to="/models/$modelId" params={{ modelId: userId }}>
               View public page <ExternalLink />
