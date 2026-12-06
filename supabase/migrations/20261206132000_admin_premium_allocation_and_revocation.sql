@@ -28,7 +28,7 @@ BEGIN
     RAISE EXCEPTION 'INVALID_PREMIUM_DURATION' USING ERRCODE = '22023';
   END IF;
 
-  IF _source NOT IN ('payment', 'manual', 'founding_trial') THEN
+  IF _source IS NULL OR _source NOT IN ('payment', 'manual', 'founding_trial') THEN
     RAISE EXCEPTION 'INVALID_PREMIUM_SOURCE' USING ERRCODE = '22023';
   END IF;
 
