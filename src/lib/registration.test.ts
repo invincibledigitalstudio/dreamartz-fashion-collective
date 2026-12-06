@@ -37,7 +37,25 @@ describe("pending account restrictions", () => {
     const access = pendingAccess(status);
     expect([access.publish, access.chat, access.react, access.apply]).toEqual([false, false, false, false]);
   });
-  it("recognises only explicit approval", () => { expect(pendingAccess("approved").chat).toBe(true); });
+  it("allows chat and casting applications during verified provisional access only", () => {
+    const access = pendingAccess("pending", true, "model");
+    expect(access.chat).toBe(true);
+    expect(access.apply).toBe(true);
+    expect(access.publish).toBe(false);
+    expect(access.react).toBe(false);
+  });
+  it("does not grant provisional access to child or guardian accounts", () => {
+    expect(pendingAccess("pending", true, "guardian").chat).toBe(true);
+    expect(pendingAccess("pending", true, "guardian").apply).toBe(false);
+    expect(pendingAccess("pending", true, "guardian").publish).toBe(false);
+  });
+  it("preserves member chat access for non-model account categories", () => {
+    expect(pendingAccess("not_applicable", false, "brand").chat).toBe(true);
+  });
+  it("recognises only explicit approval for model profile publication", () => {
+    expect(pendingAccess("approved", false, "model").chat).toBe(true);
+    expect(pendingAccess("approved", false, "model").publish).toBe(true);
+  });
   it("preserves 7 regular / 20 premium portfolio limits", () => {
     expect(MAX_PORTFOLIO_PHOTOS).toBe(7);
     expect(PREMIUM_PORTFOLIO_PHOTOS).toBe(20);
