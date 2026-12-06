@@ -21,7 +21,7 @@ export function safeRegistrationError(body: unknown): string {
 
 export function pendingAccess(status: unknown, provisional = false, accountType: unknown = "model") {
   const approved = status === "approved";
-  const isModel = accountType === "model";
+  const isModel = accountType === "model" || accountType == null;
   const serviceAccess = approved || provisional;
   return {
     editOwnProfile: true,
