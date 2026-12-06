@@ -89,6 +89,7 @@ function JoinPage() {
 
     const parsed = signUpSchema.safeParse({
       full_name: form.get("full_name"),
+      birth_date: form.get("birth_date"),
       account_type: accountType ?? undefined,
       city: form.get("city"),
       state: form.get("state"),
@@ -259,6 +260,11 @@ function JoinPage() {
                   autoComplete="name"
                   error={errors.full_name}
                 />
+
+                <div>
+                  <AuthField id="birth_date" name="birth_date" label="Date of Birth" type="date" autoComplete="bday" error={errors.birth_date} />
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Required for every account. Your date of birth is stored privately and is never shown on your public profile. You must be at least 18 to create an account. Parents and legal guardians can add children from their account.</p>
+                </div>
 
                 {accountType === "model" && (
                   <div className="space-y-8 border border-border p-6">
