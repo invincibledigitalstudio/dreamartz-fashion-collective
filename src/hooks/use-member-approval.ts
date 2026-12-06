@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { pendingAccess } from "@/lib/registration";
+
+const db = supabase as unknown as SupabaseClient;
 
 type MemberAccessRow = {
   account_type: string;
@@ -18,7 +21,7 @@ export function useMemberApproval(userId: string | undefined) {
     refetchInterval: 60_000,
     queryFn: async () => {
       if (!userId) return null;
-      const { data, error } = await supabase.rpc("get_my_member_access");
+      const { data, error } = await db.rpc("get_my_member_access");
       if (error) throw error;
       return ((data ?? []) as MemberAccessRow[])[0] ?? null;
     },
