@@ -61,6 +61,8 @@ const optionalModelText = (max: number, label: string) =>
 const baseProfileSchema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
 
+  birth_date: z.string().trim().optional().default(""),
+
   account_type: z.enum(accountTypeValues, {
     errorMap: () => ({ message: "Choose an account type" }),
   }),
@@ -142,6 +144,19 @@ export const signUpSchema = baseProfileSchema
   })
   .superRefine((data, ctx) => {
     validateModelPhoneDetails(data, ctx);
+    if (data.account_type === "model") {
+      const dob = data.birth_date;
+      const parsedDob = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00Z`) : null;
+      const validDate = parsedDob && !Number.isNaN(parsedDob.getTime()) && parsedDob.toISOString().slice(0, 10) === dob;
+      if (!validDate || parsedDob >= new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z")) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "Enter a valid date of birth." });
+      } else {
+        const today = new Date();
+        let age = today.getUTCFullYear() - parsedDob.getUTCFullYear();
+        if (today.getUTCMonth() < parsedDob.getUTCMonth() || (today.getUTCMonth() === parsedDob.getUTCMonth() && today.getUTCDate() < parsedDob.getUTCDate())) age--;
+        if (age < 18) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "People under 18 must be registered by a parent or legal guardian through the Child Artist section." });
+      }
+    }
     if (data.account_type === "model" && !data.gender) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -179,6 +194,7 @@ export type FieldErrors = {
   country?: string;
   contact_phone?: string;
   whatsapp_number?: string;
+  birth_date?: string;
   gender?: string;
   height_cm?: string;
   bust_cm?: string;
