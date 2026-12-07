@@ -64,6 +64,9 @@ function AdminToolsPage() {
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>(["access_admin"]);
   const [premiumMonths, setPremiumMonths] = useState("2");
+  const [premiumSource, setPremiumSource] = useState<"payment" | "manual" | "founding_trial">("payment");
+  const [premiumPaymentReference, setPremiumPaymentReference] = useState("");
+  const [premiumNote, setPremiumNote] = useState("");
   const [castingId, setCastingId] = useState<string | null>(null);
   const [selectedCastingId, setSelectedCastingId] = useState<string | null>(null);
   const [castingForm, setCastingForm] = useState({ title: "", description: "", requirements: "", city: "", state: "", country: "India", shoot_dates: "", compensation: "", application_deadline: "", status: "draft" });
@@ -96,12 +99,14 @@ function AdminToolsPage() {
   });
 
   const grantPremium = useMutation({
-    mutationFn: async ({ userId, months }: { userId: string; months: number }) => {
-      const { error } = await db.rpc("admin_grant_manual_premium", { _user_id: userId, _months: months });
+    mutationFn: async ({ userId, months, source, paymentReference, note }: { userId: string; months: number; source: "payment" | "manual" | "founding_trial"; paymentReference: string; note: string }) => {
+      const { error } = await db.rpc("admin_allocate_premium", { _user_id: userId, _months: months, _source: source, _payment_reference: paymentReference.trim() || null, _admin_note: note.trim() || null });
       if (error) throw error;
     },
     onSuccess: async () => {
-      toast.success("Manual Premium access granted");
+      toast.success("Premium membership allocated");
+      setPremiumPaymentReference("");
+      setPremiumNote("");
       await queryClient.invalidateQueries({ queryKey: ["admin-managed-members"] });
     },
     onError: (error) => toast.error(error.message || "Premium access could not be granted."),
@@ -109,7 +114,7 @@ function AdminToolsPage() {
 
   const revokePremium = useMutation({
     mutationFn: async (userId: string) => {
-      const { error } = await db.rpc("admin_revoke_manual_premium", { _user_id: userId });
+      const { error } = await db.rpc("admin_revoke_premium", { _user_id: userId });
       if (error) throw error;
     },
     onSuccess: async () => {
@@ -389,7 +394,7 @@ function AdminToolsPage() {
       {tab === "members" && activeTabAllowed && (
         <div className="mt-8">
           <h2 className="font-display text-3xl">Members & Premium access</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Search registered accounts and manage courtesy Premium access for approved models and complete Agency / Casting accounts. Manual grants do not renew automatically and do not process payments.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Allocate Premium after independently verifying payment, or grant a complimentary/founding membership. You can revoke any active membership. These controls do not collect or process payments.</p>
           <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Search by name or email" className="mt-6 h-12 w-full max-w-xl border border-border bg-background px-4 text-sm" />
           {members.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading member directory…</p>}
           {members.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Member directory could not be loaded. Check the manage-members permission and database migration.</p>}
@@ -404,16 +409,21 @@ function AdminToolsPage() {
                 </div>
                 {(member.account_type === "model" || member.account_type === "agency") && (
                   <div className="mt-4 flex shrink-0 flex-wrap items-center gap-2 md:mt-0">
-                    {member.premium_active && member.premium_source === "manual" ? (
-                      <Button variant="couture" size="sm" disabled={revokePremium.isPending} onClick={() => revokePremium.mutate(member.user_id)}>Revoke manual Premium</Button>
-                    ) : !member.premium_active && (member.account_type === "agency" || member.model_approval_status === "approved") ? (
-                      <>
+                    {member.premium_active ? (
+                      <Button variant="couture" size="sm" disabled={revokePremium.isPending} onClick={() => { if (window.confirm("Revoke Premium access for " + (member.full_name || member.email) + "?")) revokePremium.mutate(member.user_id); }}>Revoke Premium</Button>
+                    ) : (member.account_type === "agency" || member.model_approval_status === "approved") ? (
+                      <div className="flex flex-wrap items-center gap-2">
                         <select aria-label="Premium duration" value={premiumMonths} onChange={(event) => setPremiumMonths(event.target.value)} className="h-10 border border-border bg-background px-2 text-xs">
-                          <option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option>
+                          <option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option><option value="24">24 months</option>
                         </select>
-                        <Button variant="luxe" size="sm" disabled={grantPremium.isPending} onClick={() => grantPremium.mutate({ userId: member.user_id, months: Number(premiumMonths) })}>Grant Premium</Button>
-                      </>
-                    ) : !member.premium_active ? <span className="text-xs text-muted-foreground">Premium can be granted after model approval or agency profile completion</span> : <span className="text-xs text-muted-foreground">Founding / paid membership managed separately</span>}
+                        <select aria-label="Premium allocation type" value={premiumSource} onChange={(event) => setPremiumSource(event.target.value as typeof premiumSource)} className="h-10 border border-border bg-background px-2 text-xs">
+                          <option value="payment">Verified payment</option><option value="manual">Complimentary</option><option value="founding_trial">Founding offer</option>
+                        </select>
+                        {premiumSource === "payment" && <input aria-label="Verified payment transaction reference" value={premiumPaymentReference} onChange={(event) => setPremiumPaymentReference(event.target.value)} placeholder="UPI transaction reference" className="h-10 w-44 border border-border bg-background px-2 text-xs" />}
+                        <input aria-label="Premium allocation note" value={premiumNote} onChange={(event) => setPremiumNote(event.target.value)} placeholder="Admin note (optional)" className="h-10 w-40 border border-border bg-background px-2 text-xs" />
+                        <Button variant="luxe" size="sm" disabled={grantPremium.isPending || (premiumSource === "payment" && !premiumPaymentReference.trim())} onClick={() => grantPremium.mutate({ userId: member.user_id, months: Number(premiumMonths), source: premiumSource, paymentReference: premiumPaymentReference, note: premiumNote })}>Allocate Premium</Button>
+                      </div>
+                    ) : <span className="text-xs text-muted-foreground">Premium can be allocated after model approval or agency profile completion</span>}
                   </div>
                 )}
               </article>
