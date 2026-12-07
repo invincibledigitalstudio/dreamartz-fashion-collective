@@ -127,8 +127,21 @@ export const accountDetailsSchema = baseProfileSchema.pick({
   country: true,
 });
 
+const dateOfBirthSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth").refine((value) => {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day && date <= new Date();
+}, "Enter a valid date of birth that is not in the future").refine((value) => {
+  const [year, month, day] = value.split("-").map(Number);
+  const today = new Date();
+  let age = today.getUTCFullYear() - year;
+  if (today.getUTCMonth() + 1 < month || (today.getUTCMonth() + 1 === month && today.getUTCDate() < day)) age--;
+  return age >= 18;
+}, "You must be at least 18 to create an individual account. A parent or legal guardian must create a child artist profile.");
+
 export const signUpSchema = baseProfileSchema
   .extend({
+    date_of_birth: dateOfBirthSchema,
     email: emailSchema,
     password: passwordSchema,
     gender: z.enum(["female", "male", "non_binary", "other"]).optional(),
@@ -188,6 +201,7 @@ export function safeRedirect(value: unknown, fallback = "/account"): string {
 
 export type FieldErrors = {
   full_name?: string;
+  date_of_birth?: string;
   account_type?: string;
   city?: string;
   state?: string;

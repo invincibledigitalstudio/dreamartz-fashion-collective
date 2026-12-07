@@ -3,6 +3,7 @@ import { passwordSchema, safeRedirect, signUpSchema } from "./auth";
 
 const valid = {
   full_name: "Aanya Rao",
+  date_of_birth: "1990-01-01",
   account_type: "model",
   city: "Mumbai",
   state: "Maharashtra",
@@ -31,6 +32,14 @@ describe("sign-up rules", () => {
   it("only accepts the six DREAMARTZ account types", () => {
     expect(signUpSchema.safeParse({ ...valid, account_type: "admin" }).success).toBe(false);
     expect(signUpSchema.safeParse({ ...valid, account_type: "makeup_artist", gender: undefined }).success).toBe(true);
+  });
+
+  it("requires a valid date of birth and rejects under-18 registrations", () => {
+    const { date_of_birth: _dateOfBirth, ...withoutBirthDate } = valid;
+    expect(signUpSchema.safeParse(withoutBirthDate).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...valid, date_of_birth: "2015-06-01" }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...valid, date_of_birth: "2099-01-01" }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...valid, date_of_birth: "1990-02-31" }).success).toBe(false);
   });
 
   it("requires a city", () => {
