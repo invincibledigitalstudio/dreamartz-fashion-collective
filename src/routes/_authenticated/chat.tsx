@@ -145,7 +145,7 @@ function ChatPage() {
   if (!approval.access.chat) return <section className="container-luxe pb-24 pt-32 md:pt-44">
     <LockKeyhole className="size-8 text-primary" />
     <h1 className="mt-6 text-5xl">Your connections start here.</h1>
-    <p role="status" className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">{approval.isLoading ? "Checking Admin approval…" : "Chat is unavailable until Admin approval is confirmed. Email verification alone does not unlock messaging. You can keep building your private profile while review is being prepared."}</p>
+    <p role="status" className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">{approval.isLoading ? "Checking your account access…" : "Chat requires a confirmed email address. Adult Model accounts receive a 24-hour provisional chat window after registration; after that, Admin approval is required. You can continue editing your private profile while your application is reviewed."}</p>
     <Button asChild variant="luxe" className="mt-8"><Link to="/account">Continue Building Profile</Link></Button>
   </section>;
 
@@ -154,6 +154,7 @@ function ChatPage() {
       <p className="eyebrow text-primary">Member connections</p>
       <h1 className="mt-5 text-5xl md:text-7xl">Chat.</h1>
       <p className="mt-4 max-w-2xl text-sm text-muted-foreground">Send private messages to other registered DREAMARTZ members. Regular members can send 10 messages per day; Premium members have unlimited messaging.</p>
+      {approval.provisionalAccess && approval.provisionalExpiresAt && <p role="status" className="mt-5 border border-primary/30 bg-card p-4 text-sm text-muted-foreground">Your 24-hour provisional chat access is active until {new Date(approval.provisionalExpiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Your profile and photos remain private until Admin approval.</p>}
       <div className="mt-10 grid min-h-[32rem] border-y border-border md:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)]">
         <aside className="border-b border-border py-6 md:border-b-0 md:border-r md:pr-6">
           <div className="flex items-center justify-between gap-3">

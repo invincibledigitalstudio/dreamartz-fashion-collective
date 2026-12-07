@@ -19,9 +19,18 @@ export function safeRegistrationError(body: unknown): string {
   return REGISTRATION_FAILURE;
 }
 
-export function pendingAccess(status: unknown) {
+export function pendingAccess(status: unknown, provisional = false, accountType: unknown = "model") {
   const approved = status === "approved";
-  return { editOwnProfile: true, uploadOwnPhotosPrivately: true, publish: approved, chat: approved, react: approved, apply: approved };
+  const isModel = accountType === "model" || accountType == null;
+  const serviceAccess = approved || provisional;
+  return {
+    editOwnProfile: true,
+    uploadOwnPhotosPrivately: true,
+    publish: approved,
+    chat: isModel ? serviceAccess : true,
+    react: isModel ? approved : true,
+    apply: isModel && serviceAccess,
+  };
 }
 
 export function focusFirstInvalidField(form: HTMLFormElement, field: string) {

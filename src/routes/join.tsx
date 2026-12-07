@@ -207,7 +207,7 @@ export function JoinPage() {
             </p>
             <div className="mt-6 border-y border-border py-5">
               <p className="eyebrow text-primary">Next · Admin review</p>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Email verification and Admin approval are separate. After verifying your email, sign in to build your profile and upload private photos. Public visibility, chat, likes, comments and casting applications remain unavailable until approval. Review status will appear in your account when available.</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Email verification and Admin approval are separate. After verifying your email, sign in to complete your profile and upload private photos. Adult Model accounts can use chat and apply for casting calls during their first 24 hours after registration, even while awaiting review. These services stop after 24 hours unless the account is approved. Your profile and photos remain private until approval.</p>
             </div>
             <Button asChild variant="couture" size="lg" className="mt-8">
               <Link to="/login" search={{ redirect: "/account" }}>Continue Building Profile</Link>

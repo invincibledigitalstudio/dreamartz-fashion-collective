@@ -1,20 +1,39 @@
 import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { pendingAccess } from "@/lib/registration";
 
-/** Missing approval infrastructure is not approval. Owner reads remain RLS-scoped. */
+const db = supabase as unknown as SupabaseClient;
+
+type MemberAccessRow = {
+  account_type: string;
+  approval_status: string;
+  provisional_access: boolean;
+  provisional_expires_at: string | null;
+};
+
+/** Access is computed by a server-side RPC and independently enforced by RLS. */
 export function useMemberApproval(userId: string | undefined) {
   const query = useQuery({
     queryKey: ["member-approval", userId],
     enabled: !!userId,
     retry: false,
+    refetchInterval: 60_000,
     queryFn: async () => {
       if (!userId) return null;
-      const { data, error } = await supabase.from("model_profiles").select("*").eq("id", userId).maybeSingle();
+      const { data, error } = await db.rpc("get_my_member_access");
       if (error) throw error;
-      const status = (data as { approval_status?: unknown } | null)?.approval_status;
-      return typeof status === "string" ? status : null;
+      return ((data ?? []) as MemberAccessRow[])[0] ?? null;
     },
   });
-  return { ...query, access: pendingAccess(query.data) };
+  return {
+    ...query,
+    access: pendingAccess(
+      query.data?.approval_status,
+      query.data?.provisional_access === true,
+      query.data?.account_type,
+    ),
+    provisionalAccess: query.data?.provisional_access === true,
+    provisionalExpiresAt: query.data?.provisional_expires_at ?? null,
+  };
 }

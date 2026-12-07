@@ -75,6 +75,7 @@ function CastingsPage() {
     <>
       <PageHero eyebrow="Casting calls" title={<>Open <em className="text-gold-gradient">castings.</em></>} intro="Genuine opportunities from the DREAMARTZ team. Browse the details and apply directly from your model account." image={runway} />
       <section className="container-luxe py-16 md:py-24">
+        {approval.provisionalAccess && approval.provisionalExpiresAt && <p role="status" className="mb-8 border border-primary/30 bg-card p-4 text-sm text-muted-foreground">Your 24-hour provisional casting access is active until {new Date(approval.provisionalExpiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Your profile remains private until Admin approval.</p>}
         {castings.isLoading && <p className="text-sm text-muted-foreground">Loading current opportunities…</p>}
         {castings.isError && <p role="alert" className="border border-border p-5 text-sm text-muted-foreground">Casting calls could not be loaded. Please refresh.</p>}
         <div className="space-y-5">
@@ -97,7 +98,7 @@ function CastingsPage() {
                   <Button variant="luxe" onClick={() => setExpanded((value) => value === casting.id ? null : casting.id)}>{expanded === casting.id ? "Close application" : "Apply for this casting"}</Button>
                   {expanded === casting.id && <div className="mt-4 max-w-xl space-y-3"><label className="block text-sm">Short introduction (optional)<textarea rows={3} maxLength={1500} value={notes[casting.id] ?? ""} onChange={(event) => setNotes((current) => ({...current,[casting.id]:event.target.value}))} className="mt-2 w-full border border-border bg-background p-3 text-sm" placeholder="Tell the casting team why you are a good fit…" /></label><Button disabled={busy === casting.id} onClick={() => void apply(casting.id)}><Send className="size-4" />{busy === casting.id ? "Submitting…" : "Submit application"}</Button></div>}
                 </div>
-              ) : !session ? <Button asChild variant="couture" className="mt-6"><Link to="/login">Sign in as a model to apply</Link></Button> : <p className="mt-6 text-xs text-muted-foreground">Applications require an Admin-approved model account.</p>}
+              ) : !session ? <Button asChild variant="couture" className="mt-6"><Link to="/login">Sign in as a model to apply</Link></Button> : <p className="mt-6 text-xs text-muted-foreground">Adult Models can apply during their first 24 hours after registration once their email is verified. After that, Admin approval is required.</p>}
               {feedback[casting.id] && <p role="status" className="mt-4 border border-border p-3 text-sm text-muted-foreground">{feedback[casting.id]}</p>}
             </article>
           ))}
