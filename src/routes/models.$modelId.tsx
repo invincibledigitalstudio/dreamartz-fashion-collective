@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Globe, Instagram, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe, Instagram, MapPin, Crown, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getPublicModelProfile, type PublicModelProfile } from "@/lib/model-profile.functions";
@@ -110,7 +110,7 @@ function ModelProfilePage() {
           </div>
           <div>
             <p className="eyebrow animate-rise text-primary">Model</p>
-            <h1 className="mt-5 animate-rise text-5xl leading-[1] md:text-7xl lg:text-8xl">{profile.full_name || "DREAMARTZ model"}</h1>
+            <h1 className="mt-5 animate-rise text-5xl leading-[1] md:text-7xl lg:text-8xl">{profile.full_name || "DREAMARTZ model"}</h1>\n            {(profile.is_premium || profile.is_founding_member) && <div className="mt-5 flex flex-wrap gap-2">{profile.is_premium && <span className="inline-flex items-center gap-2 rounded-full border border-[#C8A34D]/70 bg-[#241C12] px-4 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[#F1D58A] shadow-[0_4px_18px_rgba(184,142,54,0.18)]"><Crown className="size-3.5" /> Premium Member</span>}{profile.is_founding_member && <span className="inline-flex items-center gap-2 rounded-full border border-[#C8A34D]/50 bg-[#C8A34D]/10 px-4 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[#B68B36]"><Sparkles className="size-3.5" /> Founding Member</span>}</div>}
             {location && (
               <p className="mt-6 flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-muted-foreground">
                 <MapPin className="size-4 text-primary" strokeWidth={1.25} /> {location}
