@@ -248,13 +248,13 @@ function AccountPage() {
       {adminPermission.data !== true && profile?.account_type === "model" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
           <div>
-            <p className="font-display text-2xl">Model profile</p>
+            <p className="font-display text-2xl">Model profile &amp; profile picture</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Edit your biography, portfolio photos and what's shown publicly.
+              Upload or replace your profile picture, build your portfolio, edit your biography and manage what appears publicly. You can upload your photo while your application is awaiting Admin review.
             </p>
           </div>
           <Button asChild variant="luxe" size="lg">
-              <Link to="/model-profile">Continue Building Profile</Link>
+              <Link to="/model-profile">Upload Profile Picture</Link>
           </Button>
         </div>
       )}
