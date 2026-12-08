@@ -327,24 +327,31 @@ function NewJoineesHome() {
       ))];
       const signed = new Map<string, string>();
       if (paths.length) {
-        const { data: urls, error: signError } = await supabase.storage
-          .from(MODEL_PHOTOS_BUCKET)
-          .createSignedUrls(paths, 3600);
-        for (const item of urls ?? []) {
-          if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+        // Photo signing is best-effort: a single inaccessible object must never
+        // turn the whole New Joinees section into a loading error.
+        try {
+          const { data: urls } = await supabase.storage
+            .from(MODEL_PHOTOS_BUCKET)
+            .createSignedUrls(paths, 3600);
+          for (const item of urls ?? []) {
+            if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+          }
+        } catch {
+          // Fall through to per-photo signing below.
         }
-        // A single inaccessible/missing object should not hide every joinee photo.
-        if (signError || signed.size < paths.length) {
-          const missingPaths = paths.filter((path) => !signed.has(path));
-          const fallbacks = await Promise.all(missingPaths.map(async (path) => {
+        const missingPaths = paths.filter((path) => !signed.has(path));
+        const fallbacks = await Promise.all(missingPaths.map(async (path) => {
+          try {
             const { data, error } = await supabase.storage
               .from(MODEL_PHOTOS_BUCKET)
               .createSignedUrl(path, 3600);
             return !error && data?.signedUrl ? [path, data.signedUrl] as const : null;
-          }));
-          for (const item of fallbacks) {
-            if (item) signed.set(item[0], item[1]);
+          } catch {
+            return null;
           }
+        }));
+        for (const item of fallbacks) {
+          if (item) signed.set(item[0], item[1]);
         }
       }
       return rows
