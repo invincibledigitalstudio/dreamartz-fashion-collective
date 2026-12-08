@@ -163,29 +163,62 @@ function ExploreSpotlight() {
 }
 
 function ModelWelcome() {
+  const panels = [
+    {
+      eyebrow: "For women models",
+      title: <>Women in <em className="text-gold-gradient">fashion.</em></>,
+      description: "From editorial and runway to beauty and commercial campaigns, make your next move with DREAMARTZ.",
+      image: hero,
+      imageAlt: "Female fashion model wearing a sculptural black couture gown in an editorial setting",
+      imageClass: "object-[68%_center]",
+      cta: "Explore opportunities",
+    },
+    {
+      eyebrow: "For men models",
+      title: <>Your presence. <em className="text-gold-gradient">Your next chapter.</em></>,
+      description: "From menswear and runway to commercial campaigns, bring your look and ambition to the right opportunities.",
+      image: maleModel,
+      imageAlt: "Male fashion model wearing a tailored charcoal suit",
+      imageClass: "object-center",
+      cta: "Join as a male model",
+    },
+  ];
+
   return (
     <section className="container-luxe py-20 md:py-28">
-      <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <div><p className="eyebrow text-primary">Every face. Every possibility.</p><h2 className="mt-5 text-4xl md:text-6xl">A stage for <em className="text-gold-gradient">all models.</em></h2></div>
-        <Button asChild variant="couture" size="lg"><Link to="/join" search={{ type: "model" }}>Join as a model</Link></Button>
+      <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div>
+          <p className="eyebrow text-primary">Every face. Every possibility.</p>
+          <h2 className="mt-5 text-4xl md:text-6xl">A stage for <em className="text-gold-gradient">all models.</em></h2>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            A place for every look, every story and every next step in fashion.
+          </p>
+        </div>
+        <Button asChild variant="couture" size="lg">
+          <Link to="/join" search={{ type: "model" }}>Join DREAMARTZ</Link>
+        </Button>
       </div>
-      <div className="grid md:grid-cols-2">
-        <div className="relative aspect-[4/3] overflow-hidden">
-          <img src={hero} alt="Female fashion model wearing a sculptural black couture gown in an editorial setting" loading="lazy" className="size-full object-cover object-[70%_center]" />
-          <div className="absolute inset-0 bg-fade-up" />
-          <p className="absolute bottom-8 left-8 font-display text-3xl text-foreground">Women in fashion.</p>
-        </div>
-        <div className="grid min-h-80 border border-border bg-card md:grid-cols-[0.9fr_1.1fr]">
-          <div className="flex items-center justify-center overflow-hidden bg-muted/20 p-4 md:p-6">
-            <img src={maleModel} alt="Male fashion model wearing a charcoal suit" loading="lazy" className="max-h-[520px] w-full object-contain object-center" />
-          </div>
-          <div className="flex flex-col justify-center p-8 md:p-12">
-            <p className="eyebrow text-primary">Male models</p>
-            <h3 className="mt-6 text-4xl leading-tight md:text-5xl">Your presence.<br /><em className="text-primary">Your next chapter.</em></h3>
-            <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">From menswear and runway to commercial campaigns, DREAMARTZ welcomes established and aspiring male models.</p>
-            <Button asChild variant="luxe" size="lg" className="mt-8 self-start"><Link to="/join" search={{ type: "model" }}>Join as a male model</Link></Button>
-          </div>
-        </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {panels.map((panel) => (
+          <article key={panel.eyebrow} className="group relative isolate h-[480px] overflow-hidden bg-card md:h-[600px]">
+            <img
+              src={panel.image}
+              alt={panel.imageAlt}
+              loading="lazy"
+              className={`absolute inset-0 size-full object-cover transition-transform duration-1000 group-hover:scale-[1.035] ${panel.imageClass}`}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/5" />
+            <div className="absolute inset-x-0 bottom-0 p-7 text-white sm:p-9 md:p-10">
+              <p className="eyebrow text-[#E6C77A]">{panel.eyebrow}</p>
+              <h3 className="mt-4 max-w-lg font-display text-4xl leading-[1.05] sm:text-5xl">{panel.title}</h3>
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80">{panel.description}</p>
+              <Button asChild variant="couture" size="lg" className="mt-6 border-white/70 text-white hover:bg-white hover:text-black">
+                <Link to="/join" search={{ type: "model" }}>{panel.cta}</Link>
+              </Button>
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   );
