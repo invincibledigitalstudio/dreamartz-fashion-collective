@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Trash2, Upload, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Trash2, Upload, Link2, Sparkles, Compass, Clapperboard, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -216,6 +216,17 @@ function ModelProfileEditor() {
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
         <DetailsForm userId={user.id} model={data.model} />
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
+        <section className="border border-primary/30 bg-card p-6 md:p-9">
+          <p className="eyebrow text-primary">Your DREAMARTZ journey</p>
+          <h2 className="mt-3 font-display text-3xl md:text-4xl">Your profile is the beginning, not the finish line.</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">While the community is growing, there are useful ways to build your presence, learn the industry and prepare for your next opportunity — even before your first message arrives.</p>
+          <div className="mt-7 grid gap-3 sm:grid-cols-2">
+            <Link to="/explore" className="group border border-border p-5 transition-colors hover:border-primary/60"><Compass className="size-5 text-primary" /><h3 className="mt-3 font-display text-xl">Explore fashion & modelling</h3><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Browse runway, portfolio, beauty, styling and behind-the-scenes inspiration.</p><span className="mt-4 block text-xs uppercase tracking-wider text-primary">Explore now ↗</span></Link>
+            <Link to="/castings" className="group border border-border p-5 transition-colors hover:border-primary/60"><Clapperboard className="size-5 text-primary" /><h3 className="mt-3 font-display text-xl">Prepare for opportunities</h3><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Check verified casting calls and learn what details to prepare before applying.</p><span className="mt-4 block text-xs uppercase tracking-wider text-primary">View opportunities ↗</span></Link>
+            <Link to="/discover" className="group border border-border p-5 transition-colors hover:border-primary/60"><Users className="size-5 text-primary" /><h3 className="mt-3 font-display text-xl">Discover the community</h3><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Find the brands, agencies and creative professionals joining DREAMARTZ.</p><span className="mt-4 block text-xs uppercase tracking-wider text-primary">Discover members ↗</span></Link>
+            <Link to="/premium-models" className="group border border-border p-5 transition-colors hover:border-primary/60"><Sparkles className="size-5 text-primary" /><h3 className="mt-3 font-display text-xl">See Premium benefits</h3><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Explore the founding offer, portfolio benefits and membership options.</p><span className="mt-4 block text-xs uppercase tracking-wider text-primary">Explore Premium ↗</span></Link>
+          </div>
+        </section>
       </div>
     </section>
   );
