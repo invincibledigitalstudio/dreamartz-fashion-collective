@@ -81,6 +81,7 @@ export function JoinPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [wasResubmitted, setWasResubmitted] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const submitting = useRef(false);
   const [resending, setResending] = useState(false);
@@ -162,6 +163,7 @@ export function JoinPage() {
         return;
       }
 
+      setWasResubmitted(data?.user_created === false);
       setSentTo(email);
       requestAnimationFrame(() => document.getElementById("registration-success")?.focus());
     } catch {
@@ -200,14 +202,14 @@ export function JoinPage() {
             role="status"
           >
             <MailCheck className="size-8 text-primary" strokeWidth={1} />
-            <h2 className="mt-6 text-4xl">Welcome to DREAMARTZ.</h2>
+            <h2 className="mt-6 text-4xl">{wasResubmitted ? "Welcome back to DREAMARTZ." : "Welcome to DREAMARTZ."}</h2>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              Your account was created and the confirmation-email request was accepted for{" "}
+              {wasResubmitted ? "Your application has been resubmitted and is awaiting review for " : "Your account was created and the confirmation-email request was accepted for " }{" "}
               <span className="break-all text-foreground">{sentTo}</span>. We cannot confirm inbox delivery. Check your inbox and spam folder, then follow the link to verify your email.
             </p>
             <div className="mt-6 border-y border-border py-5">
-              <p className="eyebrow text-primary">Next · Admin review</p>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Email verification and Admin approval are separate. After verifying your email, sign in to build your profile and upload private photos. Public visibility, chat, likes, comments and casting applications remain unavailable until approval. Review status will appear in your account when available.</p>
+              <p className="eyebrow text-primary">Your first 24 hours</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">After verifying your email, sign in to use the features available to your account category during the first 24 hours, while your application is reviewed. If approval is still pending after 24 hours, member-only features pause until an administrator completes the review. Model profiles will be welcomed in New Joinees; public portfolio publishing remains subject to approval.</p>
             </div>
             <Button asChild variant="couture" size="lg" className="mt-8">
               <Link to="/login" search={{ redirect: "/account" }}>Continue Building Profile</Link>
