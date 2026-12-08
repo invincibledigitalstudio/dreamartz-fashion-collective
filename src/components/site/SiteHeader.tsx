@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
 
 const NAV = [
+  { to: "/explore", label: "Explore" },
   { to: "/discover", label: "Discover" },
   { to: "/child-artists", label: "Child Artists" },
   { to: "/premium-models", label: "Premium Membership" },
