@@ -3,9 +3,9 @@
 create or replace function public.can_use_member_features(_user_id uuid default auth.uid())
 returns boolean language sql stable security definer set search_path=public,auth
 as $$
-  select exists (
+  select _user_id=auth.uid() and exists (
     select 1 from public.profiles p
-    where p.id=_user_id
+    where p.id=auth.uid()
       and (p.approval_status='approved' or
         (p.approval_status='pending'
          and p.provisional_access_started_at<=now()
