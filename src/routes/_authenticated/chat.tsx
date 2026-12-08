@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { LockKeyhole, MessageSquare, Send, RefreshCw } from "lucide-react";
+import { LockKeyhole, MessageSquare, Send, RefreshCw, Compass, Clapperboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -128,8 +128,8 @@ function ChatPage() {
     });
     setSending(false);
     if (error) {
-      if (error.message.includes("CHAT_DAILY_LIMIT_REACHED") || error.hint?.includes("10 messages")) {
-        setNotice("You have reached your 10-message daily limit. Upgrade to Premium for unlimited chat.");
+      if (error.message.includes("CHAT_DAILY_LIMIT_REACHED") || error.hint?.includes("20 messages")) {
+        setNotice("You have reached your 20-message daily limit. Upgrade to Premium for unlimited chat.");
       } else {
         setNotice(error.message || "Your message could not be sent. Please try again.");
       }
@@ -153,7 +153,7 @@ function ChatPage() {
     <section className="container-luxe pb-24 pt-28 md:pt-40">
       <p className="eyebrow text-primary">Member connections</p>
       <h1 className="mt-5 text-5xl md:text-7xl">Chat.</h1>
-      <p className="mt-4 max-w-2xl text-sm text-muted-foreground">Send private messages to other registered DREAMARTZ members. Regular members can send 10 messages per day; Premium members have unlimited messaging.</p>
+      <p className="mt-4 max-w-2xl text-sm text-muted-foreground">Send private messages to other registered DREAMARTZ members. Regular members can send 20 messages per day; Premium members have unlimited messaging.</p>
       <div className="mt-10 grid min-h-[32rem] border-y border-border md:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)]">
         <aside className="border-b border-border py-6 md:border-b-0 md:border-r md:pr-6">
           <div className="flex items-center justify-between gap-3">
@@ -169,7 +169,7 @@ function ChatPage() {
                 <span className="mt-1 block text-xs text-muted-foreground">{partner.account_type.replaceAll("_", " ")}{partner.city ? ` · ${partner.city}` : ""}</span>
               </a>
             ))}
-            {!conversations.isLoading && (conversations.data?.length ?? 0) === 0 && <p className="text-sm text-muted-foreground">No conversations yet. Open an approved model profile and choose Message to start a conversation.</p>}
+            {!conversations.isLoading && (conversations.data?.length ?? 0) === 0 && <div className="border border-border bg-card p-4"><p className="font-display text-xl">You are early to the community.</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Your inbox will grow as more members join. You do not need to wait here — explore fashion content, prepare your portfolio and check genuine opportunities in the meantime.</p><div className="mt-4 flex flex-wrap gap-2"><Button asChild size="sm" variant="couture"><Link to="/explore"><Compass className="mr-2 size-4" />Explore</Link></Button><Button asChild size="sm" variant="outline"><Link to="/castings"><Clapperboard className="mr-2 size-4" />Opportunities</Link></Button></div></div>}
           </div>
         </aside>
         <div className="flex min-h-[30rem] flex-col py-6 md:pl-7">
