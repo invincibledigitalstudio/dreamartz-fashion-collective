@@ -288,24 +288,37 @@ function NewJoineesHome() {
       const { data, error } = await db.rpc("get_new_joinees");
       if (error) throw error;
       const rows = (data ?? []) as NewJoinee[];
+      // Prefer the original avatar for reliable rendering; use the thumbnail only as a fallback.
       const paths = [...new Set(rows.flatMap((model) =>
-        [model.avatar_thumb_path, model.avatar_path].filter((path): path is string => Boolean(path)),
+        [model.avatar_path, model.avatar_thumb_path].filter((path): path is string => Boolean(path)),
       ))];
       const signed = new Map<string, string>();
       if (paths.length) {
         const { data: urls, error: signError } = await supabase.storage
           .from(MODEL_PHOTOS_BUCKET)
           .createSignedUrls(paths, 3600);
-        if (signError) throw signError;
         for (const item of urls ?? []) {
           if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+        }
+        // A single inaccessible/missing object should not hide every joinee photo.
+        if (signError || signed.size < paths.length) {
+          const missingPaths = paths.filter((path) => !signed.has(path));
+          const fallbacks = await Promise.all(missingPaths.map(async (path) => {
+            const { data, error } = await supabase.storage
+              .from(MODEL_PHOTOS_BUCKET)
+              .createSignedUrl(path, 3600);
+            return !error && data?.signedUrl ? [path, data.signedUrl] as const : null;
+          }));
+          for (const item of fallbacks) {
+            if (item) signed.set(item[0], item[1]);
+          }
         }
       }
       return rows
         .map((model) => ({
           ...model,
-          avatar_url: (model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) : null)
-            ?? (model.avatar_path ? signed.get(model.avatar_path) : null)
+          avatar_url: (model.avatar_path ? signed.get(model.avatar_path) : null)
+            ?? (model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) : null)
             ?? null,
         }))
         .filter((model) => Boolean(model.avatar_url));
