@@ -107,6 +107,22 @@ function AdminToolsPage() {
     onError: (error) => toast.error(error.message || "Premium access could not be granted."),
   });
 
+  const deleteMemberAccount = useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase.functions.invoke("delete-account", { body: { user_id: userId } });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Member account deleted");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-managed-members"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-deleted-account-history"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-dashboard-approval-count"] }),
+      ]);
+    },
+    onError: (error) => toast.error(error.message || "Account could not be deleted."),
+  });
+
   const revokePremium = useMutation({
     mutationFn: async (userId: string) => {
       const { error } = await db.rpc("admin_revoke_manual_premium", { _user_id: userId });
@@ -416,6 +432,9 @@ function AdminToolsPage() {
                     ) : !member.premium_active ? <span className="text-xs text-muted-foreground">Premium can be granted after model approval or agency profile completion</span> : <span className="text-xs text-muted-foreground">Founding / paid membership managed separately</span>}
                   </div>
                 )}
+                <div className="mt-4 flex justify-end">
+                  <Button variant="destructive" size="sm" disabled={deleteMemberAccount.isPending} onClick={() => { if (window.confirm(`Permanently delete ${member.full_name || member.email} and all account data?`)) deleteMemberAccount.mutate(member.user_id); }}>Delete account</Button>
+                </div>
               </article>
             ))}
             {members.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">No matching member accounts.</p>}

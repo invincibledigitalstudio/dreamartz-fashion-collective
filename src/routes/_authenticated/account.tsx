@@ -73,6 +73,22 @@ function AccountPage() {
   });
   const queryClient = useQueryClient();
   const signOut = useSignOut();
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  async function deleteMyAccount() {
+    if (!window.confirm("Permanently delete your DREAMARTZ account and associated profile data? This cannot be undone.")) return;
+    setDeletingAccount(true);
+    try {
+      const { error } = await supabase.functions.invoke("delete-account");
+      if (error) throw error;
+      toast.success("Your account has been deleted.");
+      await supabase.auth.signOut();
+      window.location.assign("/");
+    } catch (error) {
+      console.error("Account deletion failed", error);
+      toast.error(error instanceof Error ? error.message : "Your account could not be deleted. Please try again.");
+      setDeletingAccount(false);
+    }
+  }
 
   const [errors, setErrors] = useState<FieldErrors>({});
   const [agencyLogoFile, setAgencyLogoFile] = useState<File | null>(null);
@@ -374,6 +390,12 @@ function AccountPage() {
           </Button>
         </div>
       </form>}
+      <div className="mt-16 max-w-2xl border border-destructive/40 p-6">
+        <p className="eyebrow text-destructive">Account deletion</p>
+        <h2 className="mt-3 font-display text-2xl">Delete your account</h2>
+        <p className="mt-2 text-sm text-muted-foreground">You can permanently delete your DREAMARTZ account at any time. Your profile and account access will be removed. Deletion is irreversible.</p>
+        <Button type="button" variant="destructive" className="mt-5" disabled={deletingAccount} onClick={() => void deleteMyAccount()}>{deletingAccount ? "Deleting account…" : "Delete my account"}</Button>
+      </div>
     </section>
   );
 }

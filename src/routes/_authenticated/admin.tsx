@@ -16,7 +16,6 @@ import { supabase } from "@/integrations/supabase/client";
 
 const db = supabase as unknown as SupabaseClient;
 
-type ApprovalItem = { model_id: string; approval_status: string };
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
@@ -103,9 +102,9 @@ function AdminDashboard() {
   const approvals = useQuery({
     queryKey: ["admin-dashboard-approval-count"],
     queryFn: async () => {
-      const { data, error } = await db.rpc("get_model_approval_queue");
+      const { data, error } = await db.rpc("get_pending_account_approval_count");
       if (error) throw error;
-      return (data ?? []) as ApprovalItem[];
+      return Number(data ?? 0);
     },
     enabled: approvalPermission.data === true,
     retry: false,
@@ -142,7 +141,7 @@ function AdminDashboard() {
     { title: "Administrator permissions", description: "Super Admin only: add administrators, assign permissions and revoke access.", icon: Settings2, href: "/admin-tools?tab=admins", active: moduleAccess?.["superAdmin"] === true, tag: "Super Admin only" },
   ];
 
-  const pendingCount = approvals.data?.filter((item) => item.approval_status === "pending").length;
+  const pendingCount = approvals.data ?? 0;
 
   return (
     <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44">
@@ -159,9 +158,9 @@ function AdminDashboard() {
 
       <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="border border-border bg-card p-6">
-          <p className="eyebrow text-muted-foreground">Pending model reviews</p>
+          <p className="eyebrow text-muted-foreground">Pending account approvals</p>
           <p className="mt-4 font-display text-4xl">{approvals.isLoading ? "—" : approvalPermission.data ? (pendingCount ?? 0) : "—"}</p>
-          <p className="mt-2 text-xs text-muted-foreground">{approvalPermission.data ? "Profiles awaiting a decision" : "Approval permission not assigned"}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{approvalPermission.data ? "All account types awaiting admin approval" : "Approval permission not assigned"}</p>
         </div>
         <div className="border border-border bg-card p-6">
           <p className="eyebrow text-muted-foreground">Your administrator role</p>

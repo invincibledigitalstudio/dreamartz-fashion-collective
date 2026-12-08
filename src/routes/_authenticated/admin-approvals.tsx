@@ -11,6 +11,7 @@ type ApprovalItem = {
   country: string; bio: string; categories: string[]; skills: string[];
   avatar_path: string | null; approval_status: string; submitted_at: string;
 };
+type AccountApprovalItem = { user_id: string; full_name: string; email: string; account_type: string; city: string | null; state: string | null; country: string; approval_status: string; submitted_at: string; review_note: string | null; };
 type ChildApprovalItem = {
   child_id: string; child_name: string; age_years: number; guardian_id: string;
   guardian_name: string; city: string | null; state: string | null; country: string;
@@ -35,6 +36,29 @@ function AdminApprovalsPage() {
       return (data ?? []) as ApprovalItem[];
     },
     retry: false,
+  });
+  const accountQueue = useQuery({
+    queryKey: ["admin-account-approval-queue"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("get_account_approval_queue");
+      if (error) throw error;
+      return (data ?? []) as AccountApprovalItem[];
+    }, retry: false,
+  });
+  const reviewAccount = useMutation({
+    mutationFn: async ({ id, decision }: { id: string; decision: "approved" | "rejected" | "changes_requested" }) => {
+      const { error } = await db.rpc("review_member_account", { _user_id: id, _decision: decision, _note: notes[id]?.trim() || null });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Account review saved");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-account-approval-queue"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-model-approval-queue"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-dashboard-approval-count"] }),
+      ]);
+    },
+    onError: (error) => toast.error(error.message || "Account review could not be saved."),
   });
   const childQueue = useQuery({
     queryKey: ["admin-child-artist-approval-queue"],
@@ -80,7 +104,7 @@ function AdminApprovalsPage() {
     <section className="container-luxe pb-24 pt-32 md:pt-44">
       <p className="eyebrow text-primary">Administration</p>
       <h1 className="mt-6 text-5xl md:text-7xl">Profile <em className="text-gold-gradient">approvals.</em></h1>
-      <p className="mt-5 max-w-2xl text-sm text-muted-foreground">Review model and child artist profiles. Only administrators with the approve-models permission can access these queues or make decisions.</p>
+      <p className="mt-5 max-w-2xl text-sm text-muted-foreground">Review all member accounts, model profiles and child artist profiles. Only administrators with the approve-models permission can access these queues or make decisions.</p>
 
       <div className="mt-14">
         <h2 className="font-display text-3xl">Model profiles</h2>
@@ -96,6 +120,26 @@ function AdminApprovalsPage() {
               <p className="mt-2 text-xs text-muted-foreground">Skills: {item.skills?.join(", ") || "Not supplied"}</p>
               <label className="mt-6 block max-w-xl text-sm">Review note (optional)<textarea value={notes[item.model_id] ?? ""} onChange={(e) => setNotes((s) => ({ ...s, [item.model_id]: e.target.value.slice(0,1000) }))} rows={3} maxLength={1000} className="mt-2 w-full border border-border bg-background p-3 text-sm" /></label>
               {actions((decision) => review.mutate({ id: item.model_id, decision }), review.isPending)}
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-20">
+        <h2 className="font-display text-3xl">Other member accounts</h2>
+        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">Brands, agencies, photographers, makeup artists, stylists and guardian accounts remain restricted until approved.</p>
+        {accountQueue.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading account approval queue…</p>}
+        {accountQueue.isError && <p role="alert" className="mt-6 border border-border p-5 text-sm">The account approval queue is unavailable or your permission is missing.</p>}
+        {accountQueue.data?.length === 0 && <p className="mt-6 border border-border p-5 text-sm text-muted-foreground">There are no other accounts waiting for approval.</p>}
+        <div className="mt-6 space-y-5">
+          {accountQueue.data?.map((item) => (
+            <article key={item.user_id} className="border border-border bg-card p-6 md:p-8">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div><h3 className="font-display text-2xl">{item.full_name}</h3><p className="mt-2 break-all text-sm text-muted-foreground">{item.email}</p><p className="mt-1 text-xs text-muted-foreground">{item.account_type.replaceAll("_", " ")} · {[item.city, item.state, item.country].filter(Boolean).join(", ")}</p></div>
+                <span className="text-xs uppercase tracking-widest text-primary">{item.approval_status.replace("_", " ")}</span>
+              </div>
+              <label className="mt-6 block max-w-xl text-sm">Review note (optional)<textarea value={notes[item.user_id] ?? ""} onChange={(e) => setNotes((s) => ({ ...s, [item.user_id]: e.target.value.slice(0,1000) }))} rows={3} maxLength={1000} className="mt-2 w-full border border-border bg-background p-3 text-sm" /></label>
+              {actions((decision) => reviewAccount.mutate({ id: item.user_id, decision }), reviewAccount.isPending)}
             </article>
           ))}
         </div>

@@ -10,7 +10,7 @@ export function useMemberApproval(userId: string | undefined) {
     retry: false,
     queryFn: async () => {
       if (!userId) return null;
-      const { data, error } = await supabase.from("model_profiles").select("*").eq("id", userId).maybeSingle();
+      const { data, error } = await supabase.from("profiles").select("approval_status").eq("id", userId).maybeSingle();
       if (error) throw error;
       const status = (data as { approval_status?: unknown } | null)?.approval_status;
       return typeof status === "string" ? status : null;
