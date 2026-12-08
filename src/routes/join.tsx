@@ -204,8 +204,7 @@ export function JoinPage() {
             <MailCheck className="size-8 text-primary" strokeWidth={1} />
             <h2 className="mt-6 text-4xl">{wasResubmitted ? "Welcome back to DREAMARTZ." : "Welcome to DREAMARTZ."}</h2>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              {wasResubmitted ? "Your application has been resubmitted and is awaiting review for " : "Your account was created and the confirmation-email request was accepted for " }{" "}
-              <span className="break-all text-foreground">{sentTo}</span>. We cannot confirm inbox delivery. Check your inbox and spam folder, then follow the link to verify your email.
+              {wasResubmitted ? <>Your application has been resubmitted for <span className="break-all text-foreground">{sentTo}</span>. Sign in using the new password you entered. If your email still needs verification, use the confirmation link previously sent to you.</> : <>Your account was created and the confirmation-email request was accepted for <span className="break-all text-foreground">{sentTo}</span>. We cannot confirm inbox delivery. Check your inbox and spam folder, then follow the link to verify your email.</>}
             </p>
             <div className="mt-6 border-y border-border py-5">
               <p className="eyebrow text-primary">Your first 24 hours</p>
