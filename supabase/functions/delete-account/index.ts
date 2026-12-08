@@ -52,12 +52,16 @@ Deno.serve(async (request: Request) => {
   if (adminLookupError) return json(500, { error: "Could not verify administrator protection." });
   if (targetAdmin) {
     const { data: isSuper, error: superError } = await callerClient.rpc("is_super_admin");
-    if (isSuper !== true || superError) return json(403, { error: "Only a Super Admin can delete an administrator account." });
-    if (targetAdmin.is_super_admin) {
-      const { count, error: countError } = await admin.from("admin_users")
-        .select("user_id", { count: "exact", head: true }).eq("is_super_admin", true);
-      if (countError) return json(500, { error: "Could not verify Super Admin protection." });
-      if ((count ?? 0) <= 1) return json(409, { error: "The last Super Admin account cannot be deleted. Assign another Super Admin first." });
+    if (superError) return json(500, { error: "Could not verify administrator protection." });
+    if (!isSelf && isSuper !== true) return json(403, { error: "Only a Super Admin can delete another administrator account." });
+    const { count, error: countError } = await admin.from("admin_users")
+      .select("user_id", { count: "exact", head: true }).eq("is_super_admin", true);
+    if (countError) return json(500, { error: "Could not verify Super Admin protection." });
+    if (targetAdmin.is_super_admin && (count ?? 0) <= 1) {
+      return json(409, { error: "The last Super Admin account cannot be deleted. Assign another Super Admin first." });
+    }
+    if (isSelf && !targetAdmin.is_super_admin && (count ?? 0) < 1) {
+      return json(409, { error: "Assign a Super Admin before deleting this administrator account." });
     }
   }
 
