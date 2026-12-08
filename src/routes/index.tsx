@@ -48,6 +48,7 @@ function Index() {
     <>
       <Hero />
       <Marquee />
+      <ExploreSpotlight />
       <ModelWelcome />
       <Roles />
       <DiscoverModels />
@@ -132,6 +133,32 @@ function Marquee() {
         ))}
       </div>
     </div>
+  );
+}
+
+
+function ExploreSpotlight() {
+  return (
+    <section className="container-luxe py-16 md:py-24">
+      <div className="relative overflow-hidden border border-border bg-card">
+        <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="relative min-h-[300px] overflow-hidden">
+            <img src={runway} alt="Fashion runway" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 hover:scale-[1.03]" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+            <p className="absolute bottom-6 left-6 eyebrow text-primary">The DREAMARTZ edit</p>
+          </div>
+          <div className="flex flex-col justify-center p-7 md:p-12">
+            <p className="eyebrow text-primary">Explore beyond profiles</p>
+            <h2 className="mt-4 font-display text-4xl leading-tight md:text-5xl">Your front-row seat to <em className="text-gold-gradient">fashion.</em></h2>
+            <p className="mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground">Discover runway, modelling, beauty, photography and styling inspiration. Open to everyone — no account needed to explore.</p>
+            <div className="mt-7 flex flex-wrap gap-2 text-[0.65rem] uppercase tracking-wider text-foreground/70">
+              {["Runway","Modelling","Beauty","Photography","Styling"].map((label) => <span key={label} className="border border-border px-3 py-2">{label}</span>)}
+            </div>
+            <Button asChild variant="luxe" size="lg" className="mt-8 self-start"><Link to="/explore">Explore DREAMARTZ <ArrowUpRight className="ml-2 size-4" /></Link></Button>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
