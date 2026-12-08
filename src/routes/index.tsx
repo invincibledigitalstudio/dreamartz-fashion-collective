@@ -356,7 +356,12 @@ function NewJoineesHome() {
         }))
         .filter((model) => Boolean(model.avatar_url));
     },
-    staleTime: 60_000,
+    // Keep the public welcome gallery near real time. New members appear
+    // shortly after their avatar is uploaded, without visitors refreshing.
+    staleTime: 0,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
     retry: false,
   });
 
