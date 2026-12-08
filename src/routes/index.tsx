@@ -360,77 +360,111 @@ function NewJoineesHome() {
     retry: false,
   });
 
-  return (
-    <section className="container-luxe py-20 md:py-28">
-      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <SectionHeading
-          eyebrow="A warm welcome"
-          title={<>Meet our <em className="text-primary">new joinees.</em></>}
-          intro="A photo wall welcoming the newest models to the DREAMARTZ community."
-        />
-        <Button asChild variant="couture" size="lg">
-          <Link to="/join" search={{ type: "model" }}>Join the community</Link>
-        </Button>
-      </div>
+  const [failedPhotoIds, setFailedPhotoIds] = useState<Set<string>>(() => new Set());
 
-      {joinees.isLoading && <p className="mt-10 text-sm text-muted-foreground">Loading new model photos…</p>}
-      {joinees.isError && (
-        <p role="alert" className="mt-10 border border-border p-5 text-sm text-muted-foreground">
-          New Joinees could not be loaded right now.
-        </p>
-      )}
-      {joinees.data && joinees.data.length > 0 ? (
-        <div className="mt-12 grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4">
-          {joinees.data.map((model) => {
-            const photo = (
-              <img
-                src={model.avatar_url!}
-                alt="DREAMARTZ model profile photo"
-                loading="lazy"
-                decoding="async"
-                className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-              />
-            );
-            return model.is_approved ? (
-              <Link
-                key={model.id}
-                to="/models/$modelId"
-                params={{ modelId: model.id }}
-                aria-label="Open model profile"
-                className="group block aspect-square overflow-hidden bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {photo}
-              </Link>
-            ) : (
-              <button
-                key={model.id}
-                type="button"
-                onClick={() => setPendingPhotoPreview(model.avatar_url ?? null)}
-                aria-label="Preview model photo"
-                className="group block aspect-square overflow-hidden bg-card text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {photo}
-              </button>
-            );
-          })}
+  return (
+    <section className="relative overflow-hidden border-y border-border bg-[#0B0A09] py-20 text-white md:py-28">
+      <div className="pointer-events-none absolute -right-32 top-0 size-[28rem] rounded-full bg-[#C5A45B]/[0.07] blur-3xl" />
+      <div className="container-luxe relative">
+        <div className="grid gap-8 border-b border-white/10 pb-10 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:pb-12">
+          <div className="max-w-2xl">
+            <p className="eyebrow text-[#D9BD78]">The latest faces</p>
+            <h2 className="mt-5 font-display text-4xl leading-[1.04] sm:text-5xl md:text-6xl">
+              Meet the <em className="text-[#D9BD78]">new arrivals.</em>
+            </h2>
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-white/65 md:text-base">
+              A first look at the talent joining our creative community. Discover new faces and the people shaping what comes next.
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+            <span className="eyebrow text-white/45">Fresh talent · New perspectives</span>
+            <Button asChild variant="couture" size="lg" className="border-white/40 text-white hover:bg-white hover:text-black">
+              <Link to="/join" search={{ type: "model" }}>Join the community <ArrowUpRight className="ml-2 size-4" /></Link>
+            </Button>
+          </div>
         </div>
-      ) : joinees.data && joinees.data.length === 0 ? (
-        <p className="mt-10 border border-border p-6 text-sm text-muted-foreground">
-          New model photos will appear here as members join the community.
-        </p>
-      ) : null}
+
+        {joinees.isLoading && (
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div key={index} className="aspect-[4/5] animate-pulse bg-white/[0.06]" />
+            ))}
+          </div>
+        )}
+
+        {joinees.isError && (
+          <div role="alert" className="mt-10 flex flex-col gap-4 border border-white/15 bg-white/[0.03] p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-display text-2xl">The gallery is taking a moment.</p>
+              <p className="mt-2 text-sm text-white/60">Please try again shortly. We’ll show the latest member photos as soon as they’re available.</p>
+            </div>
+            <Button type="button" variant="couture" size="lg" onClick={() => void joinees.refetch()} className="shrink-0 border-white/40 text-white hover:bg-white hover:text-black">
+              Try again
+            </Button>
+          </div>
+        )}
+
+        {joinees.data && joinees.data.length > 0 && (
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+            {joinees.data.map((model, index) => {
+              const photoFailed = failedPhotoIds.has(model.id);
+              const cardContent = (
+                <div className="relative size-full overflow-hidden bg-[#191715]">
+                  {!photoFailed && model.avatar_url ? (
+                    <img
+                      src={model.avatar_url}
+                      alt="DREAMARTZ community member"
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => setFailedPhotoIds((current) => new Set(current).add(model.id))}
+                      className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
+                    />
+                  ) : (
+                    <div className="flex size-full items-center justify-center bg-gradient-to-br from-[#29251E] to-[#11100F]">
+                      <span className="font-display text-4xl text-[#D9BD78]/70">D</span>
+                    </div>
+                  )}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/10 opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
+                  <span className="absolute left-3 top-3 border border-white/30 bg-black/45 px-2.5 py-1.5 text-[0.55rem] uppercase tracking-[0.18em] text-white/90 backdrop-blur-sm sm:left-4 sm:top-4">
+                    New arrival
+                  </span>
+                  <span className="absolute bottom-3 right-3 flex size-8 items-center justify-center rounded-full border border-white/45 bg-black/30 text-white opacity-0 backdrop-blur-sm transition-all duration-300 group-hover:opacity-100 sm:bottom-4 sm:right-4">
+                    <ArrowUpRight className="size-4" />
+                  </span>
+                </div>
+              );
+              const cardClass = `group relative block aspect-[4/5] overflow-hidden bg-[#191715] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9BD78] ${index === 0 ? "sm:col-span-2 sm:row-span-2 sm:aspect-[4/5]" : ""}`;
+              return model.is_approved ? (
+                <Link key={model.id} to="/models/$modelId" params={{ modelId: model.id }} aria-label="Open model profile" className={cardClass}>
+                  {cardContent}
+                </Link>
+              ) : (
+                <button key={model.id} type="button" onClick={() => !photoFailed && setPendingPhotoPreview(model.avatar_url ?? null)} aria-label="Preview new member photo" className={cardClass}>
+                  {cardContent}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {joinees.data && joinees.data.length === 0 && (
+          <div className="mt-10 border border-white/10 bg-white/[0.025] px-6 py-12 text-center">
+            <p className="eyebrow text-[#D9BD78]">A new chapter begins</p>
+            <h3 className="mt-4 font-display text-3xl">Your face could be next.</h3>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/60">New member portraits will appear here as the community grows. Create your profile and introduce yourself to DREAMARTZ.</p>
+            <Button asChild variant="couture" size="lg" className="mt-6 border-white/40 text-white hover:bg-white hover:text-black">
+              <Link to="/join" search={{ type: "model" }}>Create your profile</Link>
+            </Button>
+          </div>
+        )}
+      </div>
 
       <Dialog open={Boolean(pendingPhotoPreview)} onOpenChange={(open) => !open && setPendingPhotoPreview(null)}>
         <DialogContent className="max-w-[min(96vw,1000px)] border-border bg-background p-3 sm:rounded-none md:p-5">
-          <DialogTitle className="sr-only">Model photo preview</DialogTitle>
+          <DialogTitle className="sr-only">New member photo preview</DialogTitle>
           <DialogDescription className="sr-only">Photo preview only.</DialogDescription>
           {pendingPhotoPreview && (
-            <img
-              src={pendingPhotoPreview}
-              alt="Model photo preview"
-              decoding="async"
-              className="mx-auto max-h-[82vh] w-auto max-w-full object-contain"
-            />
+            <img src={pendingPhotoPreview} alt="New member photo preview" decoding="async" className="mx-auto max-h-[82vh] w-auto max-w-full object-contain" />
           )}
         </DialogContent>
       </Dialog>
