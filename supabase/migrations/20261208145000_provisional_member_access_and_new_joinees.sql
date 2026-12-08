@@ -71,13 +71,13 @@ create or replace function public.get_new_joinees()
 returns table(id uuid,full_name text,city text,country text,joined_at timestamptz,approval_status text)
 language sql stable security definer set search_path=public
 as $$
-  select p.id,p.full_name,p.city,p.country,p.created_at,p.approval_status
+  select p.id,p.full_name,p.city,p.country,p.provisional_access_started_at,p.approval_status
   from public.profiles p join public.model_profiles m on m.id=p.id
   where p.account_type='model'
     and p.approval_status in ('pending','approved')
     and m.approval_status in ('pending','approved')
-    and p.created_at>=now()-interval '30 days'
-  order by p.created_at desc limit 12;
+    and p.provisional_access_started_at>=now()-interval '30 days'
+  order by p.provisional_access_started_at desc limit 12;
 $$;
 
 revoke all on function public.has_provisional_member_access(uuid) from public,anon;
