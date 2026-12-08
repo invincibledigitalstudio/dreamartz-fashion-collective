@@ -57,8 +57,8 @@ function FeaturedPremiumModels() {
             <Link key={model.id} to="/models/$modelId" params={{ modelId: model.id }} className="group block">
               <div className="relative aspect-[3/4] overflow-hidden bg-card">
                 {model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary">{model.full_name.split(/\\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
-                <span className="absolute left-3 top-3 flex items-center gap-2 bg-background/90 px-3 py-2 text-[0.6rem] uppercase tracking-widest text-primary"><Crown className="size-3" />Premium</span>
-                {model.is_founding_member && <span className="absolute bottom-3 left-3 bg-black/80 px-3 py-2 text-[0.6rem] uppercase tracking-widest text-white">Founding Member</span>}
+                <span className="absolute left-3 top-3 flex items-center gap-2 rounded-full border border-[#D8B65D]/70 bg-[#241C12]/95 px-3 py-2 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[#F1D58A] shadow-lg"><Crown className="size-3.5" />Premium Member</span>
+                {model.is_founding_member && <span className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full border border-[#D8B65D]/50 bg-[#241C12]/95 px-3 py-2 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-[#F1D58A]"><Sparkles className="size-3" />Founding Member</span>}
               </div>
               <h3 className="mt-4 font-display text-2xl">{model.full_name}</h3>
               {model.city && <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><MapPin className="size-3" />{model.city}, {model.country}</p>}
