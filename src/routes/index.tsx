@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ArrowUpRight, BadgeCheck, Flag, ShieldCheck, Sparkles, Crown, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -243,15 +245,43 @@ function DiscoverModels() {
 }
 
 
-type NewJoinee = { id: string; full_name: string; city: string | null; country: string; joined_at: string; approval_status: string };
+type NewJoinee = {
+  id: string;
+  is_approved: boolean;
+  avatar_path: string | null;
+  avatar_thumb_path: string | null;
+  avatar_url?: string | null;
+};
 
 function NewJoineesHome() {
+  const [pendingPhotoPreview, setPendingPhotoPreview] = useState<string | null>(null);
   const joinees = useQuery({
     queryKey: ["home-new-joinees"],
     queryFn: async () => {
       const { data, error } = await db.rpc("get_new_joinees");
       if (error) throw error;
-      return (data ?? []) as NewJoinee[];
+      const rows = (data ?? []) as NewJoinee[];
+      const paths = [...new Set(rows.flatMap((model) =>
+        [model.avatar_thumb_path, model.avatar_path].filter((path): path is string => Boolean(path)),
+      ))];
+      const signed = new Map<string, string>();
+      if (paths.length) {
+        const { data: urls, error: signError } = await supabase.storage
+          .from(MODEL_PHOTOS_BUCKET)
+          .createSignedUrls(paths, 3600);
+        if (signError) throw signError;
+        for (const item of urls ?? []) {
+          if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+        }
+      }
+      return rows
+        .map((model) => ({
+          ...model,
+          avatar_url: (model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) : null)
+            ?? (model.avatar_path ? signed.get(model.avatar_path) : null)
+            ?? null,
+        }))
+        .filter((model) => Boolean(model.avatar_url));
     },
     staleTime: 60_000,
     retry: false,
@@ -260,31 +290,77 @@ function NewJoineesHome() {
   return (
     <section className="container-luxe py-20 md:py-28">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <SectionHeading eyebrow="A warm welcome" title={<>Meet our <em className="text-primary">new joinees.</em></>} intro="Every new model deserves to be welcomed. Meet the latest talent joining the DREAMARTZ community." />
-        <Button asChild variant="couture" size="lg"><Link to="/join" search={{ type: "model" }}>Join the community</Link></Button>
+        <SectionHeading
+          eyebrow="A warm welcome"
+          title={<>Meet our <em className="text-primary">new joinees.</em></>}
+          intro="A photo wall welcoming the newest models to the DREAMARTZ community."
+        />
+        <Button asChild variant="couture" size="lg">
+          <Link to="/join" search={{ type: "model" }}>Join the community</Link>
+        </Button>
       </div>
-      {joinees.isLoading && <p className="mt-10 text-sm text-muted-foreground">Welcoming our newest models…</p>}
-      {joinees.isError && <p role="alert" className="mt-10 border border-border p-5 text-sm text-muted-foreground">New Joinees could not be loaded right now.</p>}
+
+      {joinees.isLoading && <p className="mt-10 text-sm text-muted-foreground">Loading new model photos…</p>}
+      {joinees.isError && (
+        <p role="alert" className="mt-10 border border-border p-5 text-sm text-muted-foreground">
+          New Joinees could not be loaded right now.
+        </p>
+      )}
       {joinees.data && joinees.data.length > 0 ? (
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {joinees.data.map((model) => (
-            <article key={model.id} className="flex items-center gap-4 border border-border bg-card p-5">
-              <div className="flex size-14 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/5 font-display text-xl text-primary">
-                {model.full_name.trim().split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <h3 className="truncate font-display text-xl">{model.full_name}</h3>
-                {(model.city || model.country) && <p className="mt-1 text-xs text-muted-foreground">{[model.city, model.country].filter(Boolean).join(", ")}</p>}
-                <span className="mt-2 inline-flex border border-primary/40 px-2 py-1 text-[0.58rem] uppercase tracking-wider text-primary">
-                  {model.approval_status === "approved" ? "New member" : "New joinee · Review pending"}
-                </span>
-              </div>
-            </article>
-          ))}
+        <div className="mt-12 grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4">
+          {joinees.data.map((model) => {
+            const photo = (
+              <img
+                src={model.avatar_url!}
+                alt="DREAMARTZ model profile photo"
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+              />
+            );
+            return model.is_approved ? (
+              <Link
+                key={model.id}
+                to="/models/$modelId"
+                params={{ modelId: model.id }}
+                aria-label="Open model profile"
+                className="group block aspect-square overflow-hidden bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {photo}
+              </Link>
+            ) : (
+              <button
+                key={model.id}
+                type="button"
+                onClick={() => setPendingPhotoPreview(model.avatar_url ?? null)}
+                aria-label="Preview model photo"
+                className="group block aspect-square overflow-hidden bg-card text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {photo}
+              </button>
+            );
+          })}
         </div>
       ) : joinees.data && joinees.data.length === 0 ? (
-        <p className="mt-10 border border-border p-6 text-sm text-muted-foreground">Our newest models will be welcomed here as soon as they join. Be the first to join the community.</p>
+        <p className="mt-10 border border-border p-6 text-sm text-muted-foreground">
+          New model photos will appear here as members join the community.
+        </p>
       ) : null}
+
+      <Dialog open={Boolean(pendingPhotoPreview)} onOpenChange={(open) => !open && setPendingPhotoPreview(null)}>
+        <DialogContent className="max-w-[min(96vw,1000px)] border-border bg-background p-3 sm:rounded-none md:p-5">
+          <DialogTitle className="sr-only">Model photo preview</DialogTitle>
+          <DialogDescription className="sr-only">Photo preview only.</DialogDescription>
+          {pendingPhotoPreview && (
+            <img
+              src={pendingPhotoPreview}
+              alt="Model photo preview"
+              decoding="async"
+              className="mx-auto max-h-[82vh] w-auto max-w-full object-contain"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
