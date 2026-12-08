@@ -4,9 +4,14 @@
 alter table public.profiles
   add column if not exists provisional_access_started_at timestamptz not null default now();
 
-update public.profiles
-set provisional_access_started_at = created_at
-where provisional_access_started_at is null;
+update public.profiles p
+set provisional_access_started_at = p.created_at
+where not exists (
+  select 1 from public.admin_audit_logs a
+  where a.action = 'member_account_resubmitted'
+    and a.target_type = 'account'
+    and a.target_id = p.id::text
+);
 
 create or replace function public.has_provisional_member_access(_user_id uuid default auth.uid())
 returns boolean language sql stable security definer set search_path=public,auth
