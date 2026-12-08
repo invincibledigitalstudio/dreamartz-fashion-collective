@@ -76,7 +76,10 @@ function AdminApprovalsPage() {
     },
     onSuccess: async () => {
       toast.success("Model review saved");
-      await queryClient.invalidateQueries({ queryKey: ["admin-model-approval-queue"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-model-approval-queue"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-dashboard-approval-count"] }),
+      ]);
     },
     onError: () => toast.error("You don't have permission to review models, or the request failed."),
   });
