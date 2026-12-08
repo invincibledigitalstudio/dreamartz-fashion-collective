@@ -170,7 +170,9 @@ function ModelWelcome() {
       description: "From editorial and runway to beauty and commercial campaigns, make your next move with DREAMARTZ.",
       image: hero,
       imageAlt: "Female fashion model wearing a sculptural black couture gown in an editorial setting",
-      imageClass: "object-[68%_center]",
+      imageClass: "object-cover object-[68%_center]",
+      imageBackground: "bg-[#171513]",
+      imageSide: "left",
       cta: "Explore opportunities",
     },
     {
@@ -179,7 +181,9 @@ function ModelWelcome() {
       description: "From menswear and runway to commercial campaigns, bring your look and ambition to the right opportunities.",
       image: maleModel,
       imageAlt: "Male fashion model wearing a tailored charcoal suit",
-      imageClass: "object-center",
+      imageClass: "object-contain object-center",
+      imageBackground: "bg-[#d9c9b7]",
+      imageSide: "right",
       cta: "Join as a male model",
     },
   ];
@@ -199,21 +203,25 @@ function ModelWelcome() {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         {panels.map((panel) => (
-          <article key={panel.eyebrow} className="group relative isolate h-[480px] overflow-hidden bg-card md:h-[600px]">
-            <img
-              src={panel.image}
-              alt={panel.imageAlt}
-              loading="lazy"
-              className={`absolute inset-0 size-full object-cover transition-transform duration-1000 group-hover:scale-[1.035] ${panel.imageClass}`}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/5" />
-            <div className="absolute inset-x-0 bottom-0 p-7 text-white sm:p-9 md:p-10">
-              <p className="eyebrow text-[#E6C77A]">{panel.eyebrow}</p>
-              <h3 className="mt-4 max-w-lg font-display text-4xl leading-[1.05] sm:text-5xl">{panel.title}</h3>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80">{panel.description}</p>
-              <Button asChild variant="couture" size="lg" className="mt-6 border-white/70 text-white hover:bg-white hover:text-black">
+          <article
+            key={panel.eyebrow}
+            className={`grid min-h-[560px] overflow-hidden border border-border bg-card sm:grid-cols-2 ${panel.imageSide === "right" ? "lg:grid-flow-col-dense" : ""}`}
+          >
+            <div className={`relative min-h-[360px] overflow-hidden ${panel.imageBackground} ${panel.imageSide === "right" ? "sm:col-start-2" : ""}`}>
+              <img
+                src={panel.image}
+                alt={panel.imageAlt}
+                loading="lazy"
+                className={`absolute inset-0 size-full transition-transform duration-700 hover:scale-[1.02] ${panel.imageClass}`}
+              />
+            </div>
+            <div className={`flex flex-col justify-center px-7 py-10 sm:px-8 lg:px-9 ${panel.imageSide === "right" ? "sm:col-start-1 sm:row-start-1" : ""}`}>
+              <p className="eyebrow text-primary">{panel.eyebrow}</p>
+              <h3 className="mt-5 font-display text-4xl leading-[1.08] sm:text-[2.7rem]">{panel.title}</h3>
+              <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground">{panel.description}</p>
+              <Button asChild variant="luxe" size="lg" className="mt-7 self-start">
                 <Link to="/join" search={{ type: "model" }}>{panel.cta}</Link>
               </Button>
             </div>
