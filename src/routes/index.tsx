@@ -49,6 +49,7 @@ function Index() {
       <ModelWelcome />
       <Roles />
       <DiscoverModels />
+      <NewJoineesHome />
       <ChildArtistsHome />
       <PremiumModelsHome />
       <Castings />
