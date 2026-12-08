@@ -145,7 +145,7 @@ function ChatPage() {
   if (!approval.access.chat) return <section className="container-luxe pb-24 pt-32 md:pt-44">
     <LockKeyhole className="size-8 text-primary" />
     <h1 className="mt-6 text-5xl">Your connections start here.</h1>
-    <p role="status" className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">{approval.isLoading ? "Checking Admin approval…" : "Chat is unavailable until Admin approval is confirmed. Email verification alone does not unlock messaging. You can keep building your private profile while review is being prepared."}</p>
+    <p role="status" className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">{approval.isLoading ? "Checking your member access…" : approval.data?.approval_status === "pending" ? "Your 24-hour provisional access has ended. Chat will be available again when an administrator approves your account. You can continue building your private profile in the meantime." : "Chat is unavailable because your account is not currently approved. You can continue building your private profile while the review is resolved."}</p>
     <Button asChild variant="luxe" className="mt-8"><Link to="/account">Continue Building Profile</Link></Button>
   </section>;
 
