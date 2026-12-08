@@ -1,4 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
+import { MapPin } from "lucide-react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Crown, Camera, Sparkles, BarChart3, MessageSquare, Building2, Bell, ShieldCheck, Link2, type LucideIcon } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { Button } from "@/components/ui/button";
@@ -14,6 +19,59 @@ export const Route = createFileRoute("/premium-models")({
   ] }),
   component: PremiumModelsPage,
 });
+
+const db = supabase as unknown as SupabaseClient;
+type PremiumModel = { id: string; full_name: string; city: string | null; country: string; bio: string; avatar_path: string | null; avatar_thumb_path: string | null; premium_ends_at: string | null; avatar_url?: string | null };
+
+function FeaturedPremiumModels() {
+  const models = useQuery({
+    queryKey: ["premium-page-models"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("get_premium_models");
+      if (error) throw error;
+      const rows = (data ?? []) as PremiumModel[];
+      const paths = rows.flatMap((model) => model.avatar_thumb_path ? [model.avatar_thumb_path] : model.avatar_path ? [model.avatar_path] : []);
+      const signed = new Map<string, string>();
+      if (paths.length) {
+        const { data: urls, error: signError } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, 3600);
+        if (signError) throw signError;
+        for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+      }
+      return rows.map((model) => ({ ...model, avatar_url: model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) ?? null : model.avatar_path ? signed.get(model.avatar_path) ?? null : null }));
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  return (
+    <section className="container-luxe pb-16 md:pb-24">
+      <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+        <div><p className="eyebrow text-primary">Meet our featured talent</p><h2 className="mt-3 font-display text-3xl md:text-5xl">Premium <em className="text-gold-gradient">models.</em></h2><p className="mt-3 max-w-2xl text-sm text-muted-foreground">Discover real DREAMARTZ models who have been granted Premium visibility. Male and female talent are welcome on the same stage.</p></div>
+        <Button asChild variant="couture"><Link to="/discover">Explore all models</Link></Button>
+      </div>
+      {models.isLoading && <p className="mt-8 text-sm text-muted-foreground">Loading featured models…</p>}
+      {models.isError && <p role="alert" className="mt-8 border border-border p-5 text-sm text-muted-foreground">Featured models are temporarily unavailable. Please try again shortly.</p>}
+      {models.data && models.data.length > 0 ? (
+        <div className="mt-9 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {models.data.map((model) => (
+            <Link key={model.id} to="/models/$modelId" params={{ modelId: model.id }} className="group block">
+              <div className="relative aspect-[3/4] overflow-hidden bg-card">
+                {model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary">{model.full_name.split(/\\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
+                <span className="absolute left-3 top-3 flex items-center gap-2 bg-background/90 px-3 py-2 text-[0.6rem] uppercase tracking-widest text-primary"><Crown className="size-3" />Premium</span>
+                <span className="absolute bottom-3 left-3 bg-black/75 px-3 py-2 text-[0.6rem] uppercase tracking-widest text-white">Founding community</span>
+              </div>
+              <h3 className="mt-4 font-display text-2xl">{model.full_name}</h3>
+              {model.city && <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><MapPin className="size-3" />{model.city}, {model.country}</p>}
+              <p className="mt-3 text-xs uppercase tracking-wider text-primary">View portfolio ↗</p>
+            </Link>
+          ))}
+        </div>
+      ) : models.data && models.data.length === 0 ? (
+        <div className="mt-9 border border-border bg-card p-7"><p className="font-display text-2xl">The first featured model could be you.</p><p className="mt-2 max-w-xl text-sm text-muted-foreground">As the founding community grows, Premium profiles will appear here. Our first 20 eligible models can receive two months of complimentary Premium.</p><Button asChild variant="luxe" className="mt-5"><Link to="/join" search={{ type: "model" }}>Join as a model</Link></Button></div>
+      ) : null}
+    </section>
+  );
+}
 
 const modelBenefits: [LucideIcon, string][] = [
   [Camera, "Up to 20 portfolio photos"],
@@ -82,7 +140,7 @@ function PremiumModelsPage() {
       title={<>Step into <em className="text-gold-gradient">Premium.</em></>}
       intro="More visibility, stronger connections and dedicated tools for the people building their careers in fashion and casting."
     />
-    <section className="container-luxe py-14 md:py-20">
+    <FeaturedPremiumModels />\n    <section className="container-luxe py-14 md:py-20">
       <div className="mx-auto max-w-3xl text-center">
         <p className="eyebrow text-primary">Introductory launch pricing</p>
         <h2 className="mt-4 font-display text-3xl md:text-5xl">Choose the membership that fits your work.</h2>
