@@ -152,6 +152,33 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // Rejected applications may be resubmitted with the same email.
+  let rejectedExistingUser: { id: string } | null = null;
+  for (let page = 1; page <= 20 && !rejectedExistingUser; page++) {
+    const { data: usersPage, error: listError } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (listError) {
+      console.error("Unable to check existing registration identity:", listError.message);
+      return json(503, { code: "registration_unavailable", error: "Registration is temporarily unavailable." });
+    }
+    const match = usersPage.users.find((user) => user.email?.toLowerCase() === email);
+    if (match) {
+      const { data: existingProfile, error: profileError } = await admin
+        .from("profiles").select("approval_status,account_type").eq("id", match.id).maybeSingle();
+      if (profileError) {
+        console.error("Existing account status lookup failed:", profileError.code);
+        return json(503, { code: "registration_unavailable", error: "Registration is temporarily unavailable." });
+      }
+      if (existingProfile?.approval_status === "rejected") {
+        if (existingProfile.account_type !== accountType) {
+          return json(409, { code: "account_category_unchanged", error: "This rejected account can be resubmitted using its original account category. Please contact DREAMARTZ if you need to change it." });
+        }
+        rejectedExistingUser = { id: match.id };
+      }
+      break;
+    }
+    if (usersPage.users.length < 1000) break;
+  }
+
   const token = crypto.randomUUID();
   const { error: tokenError } = await admin.from("registration_tokens").insert({
     token_id: token,
@@ -179,6 +206,23 @@ Deno.serve(async (request: Request) => {
   if (tokenError) {
     console.error("Registration token creation failed:", tokenError.code);
     return json(503, { code: "registration_unavailable", error: "Registration is temporarily unavailable." });
+  }
+
+  if (rejectedExistingUser) {
+    const { error: resubmitError } = await admin.rpc("resubmit_rejected_member_account", {
+      _user_id: rejectedExistingUser.id, _token_id: token,
+    });
+    if (resubmitError) {
+      await admin.from("registration_tokens").delete().eq("token_id", token);
+      console.error("Rejected account resubmission failed:", resubmitError.code);
+      return json(400, { code: "resubmission_failed", error: "We couldn't resubmit this account. Please check your details or contact DREAMARTZ." });
+    }
+    const { error: passwordError } = await admin.auth.admin.updateUserById(rejectedExistingUser.id, { password });
+    if (passwordError) {
+      console.error("Resubmitted account password update failed:", passwordError.message);
+      return json(503, { code: "password_update_failed", error: "Your application was resubmitted, but we couldn't update the password. Please use Forgot Password to set a new password." });
+    }
+    return json(200, { accepted: true, user_created: false, message: "Your application has been resubmitted and is pending administrator review." });
   }
 
   const siteUrl = Deno.env.get("SITE_URL") ?? "https://dreamartz.vercel.app";
