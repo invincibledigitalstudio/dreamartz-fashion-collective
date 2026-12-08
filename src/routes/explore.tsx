@@ -46,7 +46,7 @@ function ExplorePage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             {EDITS.map((edit) => (
-              <Link key={edit.title} to="/about" className="group relative min-h-48 overflow-hidden bg-card sm:min-h-56">
+              <article key={edit.title} className="group relative min-h-48 overflow-hidden bg-card sm:min-h-56">
                 <img src={edit.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-4 md:p-5">
@@ -54,7 +54,7 @@ function ExplorePage() {
                   <h3 className="font-display text-xl text-white md:text-2xl">{edit.title}</h3>
                   <p className="mt-1 text-[0.68rem] text-white/70">{edit.kicker}</p>
                 </div>
-              </Link>
+              </article>
             ))}
           </div>
         </div>
