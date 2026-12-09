@@ -11,7 +11,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
-import maleModel from "@/assets/male-model-home.webp";
 import runway from "@/assets/runway.jpg";
 import backstage from "@/assets/backstage-makeup.jpg";
 import photographer from "@/assets/photographer.jpg";
@@ -177,7 +176,7 @@ function ModelWelcome() {
       eyebrow: "For men models",
       title: <>Your presence. <em className="text-gold-gradient">Your next chapter.</em></>,
       description: "From menswear and runway to commercial campaigns, bring your look and ambition to the right opportunities.",
-      image: maleModel,
+      image: "/male-model-home.webp",
       imageAlt: "Male fashion model wearing a tailored charcoal suit",
       imageClass: "object-cover object-top",
       cta: "Join as a male model",
