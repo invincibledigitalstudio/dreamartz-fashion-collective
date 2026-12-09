@@ -179,7 +179,7 @@ function ModelWelcome() {
       description: "From menswear and runway to commercial campaigns, bring your look and ambition to the right opportunities.",
       image: maleModel,
       imageAlt: "Male fashion model wearing a tailored charcoal suit",
-      imageClass: "object-cover object-[center_14%]",
+      imageClass: "object-cover object-top",
       cta: "Join as a male model",
     },
   ];
