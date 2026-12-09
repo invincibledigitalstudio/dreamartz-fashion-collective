@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
+import maleModel from "@/assets/male-model-home.webp";
 import runway from "@/assets/runway.jpg";
 import backstage from "@/assets/backstage-makeup.jpg";
 import photographer from "@/assets/photographer.jpg";
@@ -176,7 +177,7 @@ function ModelWelcome() {
       eyebrow: "For men models",
       title: <>Your presence. <em className="text-gold-gradient">Your next chapter.</em></>,
       description: "From menswear and runway to commercial campaigns, bring your look and ambition to the right opportunities.",
-      image: "/male-model-home.webp",
+      image: maleModel,
       imageAlt: "Male fashion model wearing a tailored charcoal suit",
       imageClass: "object-cover object-top",
       cta: "Join as a male model",
@@ -204,7 +205,9 @@ function ModelWelcome() {
             <img
               src={panel.image}
               alt={panel.imageAlt}
-              loading="lazy"
+              loading={panel.eyebrow === "For men models" ? "eager" : "lazy"}
+              fetchPriority={panel.eyebrow === "For men models" ? "high" : "auto"}
+              decoding="async"
               className={`absolute inset-0 size-full transition-transform duration-700 group-hover:scale-[1.025] ${panel.imageClass}`}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-black/5" />
