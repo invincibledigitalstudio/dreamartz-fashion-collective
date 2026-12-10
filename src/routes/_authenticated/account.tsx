@@ -391,9 +391,9 @@ function AccountPage() {
         </div>
       </form>}
       <div className="mt-16 max-w-2xl border border-destructive/40 p-6">
-        <p className="eyebrow text-destructive">Account deletion</p>
-        <h2 className="mt-3 font-display text-2xl">Delete your account</h2>
-        <p className="mt-2 text-sm text-muted-foreground">You can permanently delete your DREAMARTZ account at any time. Your profile and account access will be removed. Deletion is irreversible.</p>
+        <p className="eyebrow text-destructive">Profile and account deletion</p>
+        <h2 className="mt-3 font-display text-2xl">Delete your profile and account</h2>
+        <p className="mt-2 text-sm text-muted-foreground">You can permanently remove your public model profile (or other member profile) and close your DREAMARTZ account at any time. Your profile, uploaded account files and account access will be removed. This cannot be undone.</p>
         <Button type="button" variant="destructive" className="mt-5" disabled={deletingAccount} onClick={() => void deleteMyAccount()}>{deletingAccount ? "Deleting account…" : "Delete my account"}</Button>
       </div>
     </section>
