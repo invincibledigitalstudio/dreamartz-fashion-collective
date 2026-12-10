@@ -397,7 +397,8 @@ function AdminToolsPage() {
     { id: "chats" as const, label: "Chat review", allowed: permissions.data?.["review_chats"] === true },
     { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.["view_audit_logs"] === true },
     { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.["manage_enquiries"] === true },
-    { id: "reports" as const, label: "Reports", allowed: permissions.data?.["moderate_content"] === true },\n    { id: "media" as const, label: "Media review", allowed: permissions.data?.["superAdmin"] === true },
+    { id: "reports" as const, label: "Reports", allowed: permissions.data?.["moderate_content"] === true },
+    { id: "media" as const, label: "Media review", allowed: permissions.data?.["superAdmin"] === true },
     { id: "castings" as const, label: "Casting & projects", allowed: permissions.data?.["manage_castings"] === true },
     { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.["superAdmin"] === true },
   ], [permissions.data]);
