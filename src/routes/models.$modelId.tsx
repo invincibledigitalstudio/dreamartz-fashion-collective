@@ -20,7 +20,7 @@ export const Route = createFileRoute("/models/$modelId")({
   loader: async ({ context, params }) => {
     const profile = await context.queryClient.ensureQueryData(publicModelQuery(params.modelId));
     if (!profile) throw notFound();
-    return { name: profile.full_name, city: profile.city, bio: profile.bio };
+    return { name: profile.full_name, city: profile.city, bio: profile.bio, avatarUrl: profile.avatar_url };
   },
   head: ({ loaderData }) => {
     const title = loaderData ? `${loaderData.name || "Model"} — Model Portfolio · DREAMARTZ` : "Profile unavailable — DREAMARTZ";
@@ -34,7 +34,10 @@ export const Route = createFileRoute("/models/$modelId")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "profile" },
+        { property: "og:site_name", content: "DREAMARTZ" },
+        ...(loaderData?.avatarUrl ? [{ property: "og:image", content: loaderData.avatarUrl }] : []),
         { name: "twitter:card", content: "summary_large_image" },
+        ...(loaderData?.avatarUrl ? [{ name: "twitter:image", content: loaderData.avatarUrl }] : []),
         ...(loaderData ? [] : [{ name: "robots", content: "noindex" }]),
       ],
     };
