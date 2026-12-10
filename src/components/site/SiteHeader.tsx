@@ -1,26 +1,35 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Menu, MessageCircle, ShieldCheck } from "lucide-react";
+import {
+  BookOpen,
+  Camera,
+  Crown,
+  Info,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Baby,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Wordmark } from "./Wordmark";
 import { cn } from "@/lib/utils";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
 
 const NAV = [
-  { to: "/explore", label: "DREAMARTZ Editorial" },
-  { to: "/discover", label: "Discover" },
-  { to: "/child-artists", label: "Child Artists" },
-  { to: "/premium-models", label: "Premium Membership" },
-  { to: "/castings", label: "Castings" },
-  { to: "/about", label: "About" },
+  { to: "/discover", label: "Discover", icon: Users },
+  { to: "/child-artists", label: "Child Artists", icon: Baby },
+  { to: "/premium-models", label: "Premium", icon: Crown },
+  { to: "/castings", label: "Castings", icon: Camera },
+  { to: "/explore", label: "Editorial", icon: BookOpen },
+  { to: "/about", label: "About", icon: Info },
+  { to: "/chat", label: "Chat", icon: MessageCircle },
 ] as const;
 
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const { session, ready } = useAuth();
   const signOut = useSignOut();
-  const adminLinkVisible = Boolean(session);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -31,110 +40,74 @@ export function SiteHeader() {
 
   return (
     <>
-    <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-500",
-        scrolled ? "border-b border-border bg-background/85 backdrop-blur-xl" : "bg-transparent",
-      )}
-    >
-      <div className="container-luxe flex h-16 items-center justify-between md:h-20">
-        <Wordmark />
-
-        <nav className="hidden items-center gap-6 xl:flex" aria-label="Main">
-          {NAV.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="text-xs uppercase tracking-[0.1em] text-foreground/75 transition-colors hover:text-primary"
-              activeProps={{ className: "text-primary" }}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className={cn("hidden items-center gap-3 transition-opacity xl:flex", !ready && "opacity-0")}>
-          {session ? (
-            <>
-              <Button variant="quiet" size="sm" onClick={() => void signOut()}>
-                Sign out
-              </Button>
-              <Button asChild variant="luxe" size="lg">
-                <Link to="/account">My account</Link>
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button asChild variant="quiet" size="sm">
-                <Link to="/login">Sign in</Link>
-              </Button>
-              <Button asChild variant="luxe" size="lg">
-                <Link to="/join">Join</Link>
-              </Button>
-            </>
-          )}
-        </div>
-
-        {adminLinkVisible && (
-          <Link to="/admin" aria-label="Open Admin Panel" title="Admin Panel" className="mr-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-primary transition-colors hover:text-foreground">
-            <ShieldCheck className="size-5" /> <span className="hidden sm:inline">Admin Panel</span>
-          </Link>
+      <header
+        className={cn(
+          "sticky inset-x-0 top-0 z-50 border-b transition-all duration-300",
+          scrolled
+            ? "border-border bg-background/95 shadow-lg shadow-black/10 backdrop-blur-xl"
+            : "border-border/70 bg-background/90 backdrop-blur-lg",
         )}
+      >
+        <div className="container-luxe">
+          <div className="flex min-h-16 items-center justify-between gap-3 md:min-h-[4.5rem]">
+            <Wordmark />
 
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="quiet" size="icon" className="text-foreground xl:hidden" aria-label="Open menu">
-              <Menu className="size-6" strokeWidth={1.25} />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="w-full overflow-y-auto border-border bg-background sm:max-w-sm">
-            <SheetTitle className="sr-only">Menu</SheetTitle>
-            <div className="flex min-h-full flex-col px-6 pb-10 pt-12">
-              <nav className="flex flex-col gap-5" aria-label="Mobile">
-                {NAV.map((item) => (
-                  <SheetClose asChild key={item.to}>
-                    <Link to={item.to} className="font-display text-3xl transition-colors hover:text-primary">
-                      {item.label}
-                    </Link>
-                  </SheetClose>
-                ))}
-              </nav>
-              <div className="gold-rule my-10" />
-              <div className="mt-auto flex flex-col gap-3">
-                {session ? (
-                  <>
-                    <SheetClose asChild>
-                      <Button asChild variant="luxe" size="xl">
-                        <Link to="/account">My account</Link>
-                      </Button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <Button variant="couture" size="xl" onClick={() => void signOut()}>
-                        Sign out
-                      </Button>
-                    </SheetClose>
-                  </>
-                ) : (
-                  <>
-                    <SheetClose asChild>
-                      <Button asChild variant="luxe" size="xl">
-                        <Link to="/join">Join DREAMARTZ</Link>
-                      </Button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <Button asChild variant="couture" size="xl">
-                        <Link to="/login">Sign in</Link>
-                      </Button>
-                    </SheetClose>
-                  </>
-                )}
-              </div>
+            <div className={cn("flex shrink-0 items-center gap-2 transition-opacity sm:gap-3", !ready && "opacity-0")}>
+              {session ? (
+                <>
+                  <Link
+                    to="/admin"
+                    aria-label="Admin Panel"
+                    title="Admin Panel"
+                    className="inline-flex items-center gap-1.5 rounded-sm px-2 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+                  >
+                    <ShieldCheck className="size-4" />
+                    <span className="hidden sm:inline">Admin</span>
+                  </Link>
+                  <Button variant="quiet" size="sm" onClick={() => void signOut()} className="hidden sm:inline-flex">
+                    Sign out
+                  </Button>
+                  <Button asChild variant="luxe" size="sm">
+                    <Link to="/account">My Account</Link>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button asChild variant="quiet" size="sm">
+                    <Link to="/login">Sign in</Link>
+                  </Button>
+                  <Button asChild variant="luxe" size="sm">
+                    <Link to="/join">Join</Link>
+                  </Button>
+                </>
+              )}
             </div>
-          </SheetContent>
-        </Sheet>
-      </div>
-    </header>
-    <Link
+          </div>
+
+          <nav
+            className="grid grid-cols-4 gap-1 border-t border-border/70 py-2 sm:grid-cols-7 sm:gap-2"
+            aria-label="Main navigation"
+          >
+            {NAV.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  activeOptions={{ exact: true }}
+                  className="group flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-sm px-1 py-1.5 text-center text-[10px] font-medium uppercase tracking-[0.04em] text-foreground/70 transition-colors hover:bg-primary/10 hover:text-primary sm:min-h-11 sm:flex-row sm:gap-2 sm:px-2 sm:text-[11px] sm:tracking-[0.06em]"
+                  activeProps={{ className: "bg-primary/10 text-primary" }}
+                >
+                  <Icon className="size-4 shrink-0 sm:size-4" strokeWidth={1.7} />
+                  <span className="whitespace-nowrap">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+
+      <Link
         to={session ? "/chat" : "/login"}
         aria-label={session ? "Open chat" : "Sign in to chat"}
         title={session ? "Chat" : "Sign in to chat"}
