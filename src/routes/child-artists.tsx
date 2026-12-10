@@ -19,8 +19,8 @@ const db = supabase as any;
 
 export const Route = createFileRoute("/child-artists")({
   head: () => ({ meta: [
-    { title: "Child Artists — DREAMARTZ" },
-    { name: "description", content: "Discover approved child artist profiles managed by parents and legal guardians on DREAMARTZ." },
+    { title: "Child Artists — DreamArtz" },
+    { name: "description", content: "Discover approved child artist profiles managed by parents and legal guardians on DreamArtz." },
     { name: "robots", content: "index, follow" },
   ] }),
   component: ChildArtistsPage,
@@ -42,7 +42,7 @@ function ChildArtistsPage() {
     <>
       <PageHero eyebrow="Child Artists · Ages 0–17" title={<>Young talent. <em className="text-gold-gradient">Safely represented.</em></>} intro="Discover child artist profiles submitted and managed by parents or legal guardians. Every profile is reviewed before it appears here." />
       <section className="container-luxe py-16 md:py-24">
-        <div className="mb-10 max-w-3xl border border-border bg-card p-5 text-sm leading-relaxed text-muted-foreground">All profiles are managed by a parent or legal guardian. Children do not have independent accounts or direct chat access. DREAMARTZ does not display private contact details. Profiles are shown only while the child is under 18.</div>
+        <div className="mb-10 max-w-3xl border border-border bg-card p-5 text-sm leading-relaxed text-muted-foreground">All profiles are managed by a parent or legal guardian. Children do not have independent accounts or direct chat access. DreamArtz does not display private contact details. Profiles are shown only while the child is under 18.</div>
         <div className="mb-12 flex flex-col gap-4 border border-primary/50 bg-card p-6 md:flex-row md:items-center md:justify-between md:p-8">
           <div className="max-w-xl">
             <p className="eyebrow text-primary">Are you a parent or legal guardian?</p>
