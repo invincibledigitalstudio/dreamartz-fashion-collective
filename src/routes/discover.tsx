@@ -23,10 +23,10 @@ const FILTERS = [
 
 export const Route = createFileRoute("/discover")({
   head: () => ({ meta: [
-    { title: "Discover Talent — DREAMARTZ" },
-    { name: "description", content: "Discover approved public model portfolios on DREAMARTZ." },
-    { property: "og:title", content: "Discover Talent — DREAMARTZ" },
-    { property: "og:description", content: "Discover fashion talent on DREAMARTZ." },
+    { title: "Discover Talent — DreamArtz" },
+    { name: "description", content: "Discover approved public model portfolios on DreamArtz." },
+    { property: "og:title", content: "Discover Talent — DreamArtz" },
+    { property: "og:description", content: "Discover fashion talent on DreamArtz." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
