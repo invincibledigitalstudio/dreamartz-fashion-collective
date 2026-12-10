@@ -48,7 +48,7 @@ function ChatPage() {
     queryKey: ["chat-admin-access", userId],
     queryFn: async () => {
       const [{ data: superAdmin }, { data: chatReviewer }] = await Promise.all([
-        db.rpc("is_super_admin"),
+        db.rpc("is_platform_admin"),
         db.rpc("has_admin_permission", { _permission: "review_chats" }),
       ]);
       return Boolean(superAdmin || chatReviewer);
