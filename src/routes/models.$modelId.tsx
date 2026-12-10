@@ -23,9 +23,9 @@ export const Route = createFileRoute("/models/$modelId")({
     return { name: profile.full_name, city: profile.city, bio: profile.bio, avatarUrl: profile.avatar_url };
   },
   head: ({ loaderData }) => {
-    const title = loaderData ? `${loaderData.name || "Model"} — Model Portfolio · DREAMARTZ` : "Profile unavailable — DREAMARTZ";
+    const title = loaderData ? `${loaderData.name || "Model"} — Model Portfolio · DreamArtz` : "Profile unavailable — DreamArtz";
     const description = loaderData
-      ? (loaderData.bio || `Portfolio of ${loaderData.name}${loaderData.city ? `, model based in ${loaderData.city}` : ""}, on DREAMARTZ.`).slice(0, 155)
+      ? (loaderData.bio || `Portfolio of ${loaderData.name}${loaderData.city ? `, model based in ${loaderData.city}` : ""}, on DreamArtz.`).slice(0, 155)
       : "This model profile is not available.";
     return {
       meta: [
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/models/$modelId")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "profile" },
-        { property: "og:site_name", content: "DREAMARTZ" },
+        { property: "og:site_name", content: "DreamArtz" },
         ...(loaderData?.avatarUrl ? [{ property: "og:image", content: loaderData.avatarUrl }] : []),
         { name: "twitter:card", content: "summary_large_image" },
         ...(loaderData?.avatarUrl ? [{ name: "twitter:image", content: loaderData.avatarUrl }] : []),
@@ -121,7 +121,7 @@ function ModelProfilePage() {
           </div>
           <div>
             <p className="eyebrow animate-rise text-primary">Model</p>
-            <div className="mt-5 flex flex-wrap items-center gap-4"><h1 className="animate-rise text-5xl leading-[1] md:text-7xl lg:text-8xl">{profile.full_name || "DREAMARTZ model"}</h1>{(profile.is_premium || profile.is_founding_member) && <span className="inline-flex items-center gap-2 border border-primary/40 bg-primary/10 px-4 py-2 text-[0.65rem] uppercase tracking-[0.18em] text-primary"><Crown className="size-3.5" />Premium</span>}</div>
+            <div className="mt-5 flex flex-wrap items-center gap-4"><h1 className="animate-rise text-5xl leading-[1] md:text-7xl lg:text-8xl">{profile.full_name || "DreamArtz model"}</h1>{(profile.is_premium || profile.is_founding_member) && <span className="inline-flex items-center gap-2 border border-primary/40 bg-primary/10 px-4 py-2 text-[0.65rem] uppercase tracking-[0.18em] text-primary"><Crown className="size-3.5" />Premium</span>}</div>
             {location && (
               <p className="mt-6 flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-muted-foreground">
                 <MapPin className="size-4 text-primary" strokeWidth={1.25} /> {location}
@@ -158,23 +158,23 @@ function ModelProfilePage() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Button type="button" variant="luxe" size="lg" onClick={async () => {
                 const url = window.location.href;
-                const shareData = { title: profile.full_name + " — Portfolio | DREAMARTZ", text: "Explore " + profile.full_name + " on DREAMARTZ.", url };
+                const shareData = { title: profile.full_name + " — Portfolio | DreamArtz", text: "Explore " + profile.full_name + " on DreamArtz.", url };
                 try {
                   if (navigator.share) await navigator.share(shareData);
                   else {
                     await navigator.clipboard.writeText(url);
-                    toast.success("DREAMARTZ portfolio link copied.");
+                    toast.success("DreamArtz portfolio link copied.");
                   }
                 } catch (error) {
                   if (error instanceof Error && error.name !== "AbortError") toast.error("Unable to share this portfolio right now.");
                 }
               }}>
-                <Share2 className="size-4" /> Share DREAMARTZ portfolio
+                <Share2 className="size-4" /> Share DreamArtz portfolio
               </Button>
               <Button type="button" variant="couture" size="lg" onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(window.location.href);
-                  toast.success("DREAMARTZ portfolio link copied.");
+                  toast.success("DreamArtz portfolio link copied.");
                 } catch {
                   toast.error("Please copy the portfolio address from your browser.");
                 }
