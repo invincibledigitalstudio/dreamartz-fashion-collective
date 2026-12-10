@@ -44,13 +44,25 @@ function ChatPage() {
   const queryClient = useQueryClient();
   const userId = session?.user.id;
   const approval = useMemberApproval(userId);
+  const adminAccess = useQuery({
+    queryKey: ["chat-admin-access", userId],
+    queryFn: async () => {
+      const [{ data: superAdmin }, { data: chatReviewer }] = await Promise.all([
+        db.rpc("is_super_admin"),
+        db.rpc("has_admin_permission", { _permission: "review_chats" }),
+      ]);
+      return Boolean(superAdmin || chatReviewer);
+    },
+    enabled: Boolean(userId), retry: false,
+  });
+  const canChat = approval.access.chat || adminAccess.data === true;
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
 
   const conversations = useQuery({
     queryKey: ["member-chat-conversations", userId],
-    enabled: !!userId && approval.access.chat,
+    enabled: !!userId && canChat,
     queryFn: async () => {
       const { data, error } = await db.from("messages").select("*")
         .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
@@ -68,7 +80,7 @@ function ChatPage() {
 
   const partners = useQuery({
     queryKey: ["member-chat-partners", partnerIds.join(",")],
-    enabled: partnerIds.length > 0 && approval.access.chat,
+    enabled: partnerIds.length > 0 && canChat,
     queryFn: async () => {
       const rows = await Promise.all(partnerIds.map(async (id) => {
         const { data, error } = await db.rpc("get_chat_partner", { _member_id: id });
@@ -83,7 +95,7 @@ function ChatPage() {
   const activeId = to ?? partners.data?.[0]?.id;
   const activePartner = useQuery({
     queryKey: ["member-chat-partner", activeId],
-    enabled: !!activeId && approval.access.chat,
+    enabled: !!activeId && canChat,
     queryFn: async () => {
       const { data, error } = await db.rpc("get_chat_partner", { _member_id: activeId });
       if (error) throw error;
@@ -94,7 +106,7 @@ function ChatPage() {
 
   const messages = useQuery({
     queryKey: ["member-chat-thread", userId, activeId],
-    enabled: !!userId && !!activeId && approval.access.chat,
+    enabled: !!userId && !!activeId && canChat,
     queryFn: async () => {
       const { data, error } = await db.from("messages").select("*")
         .or(`and(sender_id.eq.${userId},recipient_id.eq.${activeId}),and(sender_id.eq.${activeId},recipient_id.eq.${userId})`)
@@ -106,19 +118,19 @@ function ChatPage() {
   });
 
   useEffect(() => {
-    if (!userId || !approval.access.chat) return;
+    if (!userId || !canChat) return;
     const channel = supabase.channel(`dreamartz-chat-${userId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => {
         void queryClient.invalidateQueries({ queryKey: ["member-chat-conversations", userId] });
         void queryClient.invalidateQueries({ queryKey: ["member-chat-thread", userId] });
       }).subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [userId, queryClient, approval.access.chat]);
+  }, [userId, queryClient, canChat]);
 
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
-    if (!body || !userId || !activeId || sending || !approval.access.chat) return;
+    if (!body || !userId || !activeId || sending || !canChat) return;
     setSending(true);
     setNotice("");
     const { error } = await db.from("messages").insert({
@@ -142,7 +154,7 @@ function ChatPage() {
     ]);
   }
 
-  if (!approval.access.chat) return <section className="container-luxe pb-24 pt-32 md:pt-44">
+  if (!canChat) return <section className="container-luxe pb-24 pt-32 md:pt-44">
     <LockKeyhole className="size-8 text-primary" />
     <h1 className="mt-6 text-5xl">Your connections start here.</h1>
     <p role="status" className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">{approval.isLoading ? "Checking your member access…" : approval.data?.approval_status === "pending" ? "Your 24-hour provisional access has ended. Chat will be available again when an administrator approves your account. You can continue building your private profile in the meantime." : "Chat is unavailable because your account is not currently approved. You can continue building your private profile while the review is resolved."}</p>
@@ -153,7 +165,7 @@ function ChatPage() {
     <section className="container-luxe pb-24 pt-28 md:pt-40">
       <p className="eyebrow text-primary">Member connections</p>
       <h1 className="mt-5 text-5xl md:text-7xl">Chat.</h1>
-      <p className="mt-4 max-w-2xl text-sm text-muted-foreground">Send private messages to other registered DREAMARTZ members. Regular members can send 10 messages per day; Premium members have unlimited messaging.</p>
+      <p className="mt-4 max-w-2xl text-sm text-muted-foreground">Send private messages to DREAMARTZ members and the administration team. Regular members can send 10 messages per day; Premium members have unlimited messaging.</p>
       <div className="mt-10 grid min-h-[32rem] border-y border-border md:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)]">
         <aside className="border-b border-border py-6 md:border-b-0 md:border-r md:pr-6">
           <div className="flex items-center justify-between gap-3">
@@ -169,7 +181,7 @@ function ChatPage() {
                 <span className="mt-1 block text-xs text-muted-foreground">{partner.account_type.replaceAll("_", " ")}{partner.city ? ` · ${partner.city}` : ""}</span>
               </a>
             ))}
-            {!conversations.isLoading && (conversations.data?.length ?? 0) === 0 && <p className="text-sm text-muted-foreground">No conversations yet. Open an approved model profile and choose Message to start a conversation.</p>}
+            {!conversations.isLoading && (conversations.data?.length ?? 0) === 0 && <p className="text-sm text-muted-foreground">No conversations yet. Open an approved model profile or use the Admin contact option to start a conversation.</p>}
           </div>
         </aside>
         <div className="flex min-h-[30rem] flex-col py-6 md:pl-7">
@@ -204,7 +216,7 @@ function ChatPage() {
           ) : to ? (
             <div className="flex flex-1 flex-col items-center justify-center text-center">
               <LockKeyhole className="size-10 text-primary" />
-              <p className="mt-5 max-w-md text-sm text-muted-foreground">This member is not available for messaging. Only approved public model profiles or existing conversation partners can be contacted.</p>
+              <p className="mt-5 max-w-md text-sm text-muted-foreground">This member is not available for messaging. Only approved public models, existing conversation partners, or authorised administration accounts can be contacted.</p>
               <Button asChild variant="couture" className="mt-6"><Link to="/discover">Discover talent</Link></Button>
             </div>
           ) : (
