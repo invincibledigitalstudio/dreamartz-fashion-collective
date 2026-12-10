@@ -15,6 +15,7 @@ const NAV = [
   { to: "/premium-models", label: "Premium Membership" },
   { to: "/castings", label: "Castings" },
   { to: "/about", label: "About" },
+  { to: "/portfolio", label: "Platform Portfolio" },
 ] as const;
 
 export function SiteHeader() {
