@@ -19,7 +19,7 @@ const ADMIN_PERMISSIONS = [
   ["view_audit_logs", "View audit and deletion history"],
 ] as const;
 
-type AdminTab = "members" | "deletions" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "media" | "castings" | "admins";
+type AdminTab = "members" | "deletions" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "media" | "editorial" | "castings" | "admins";
 type Member = {
   user_id: string; email: string; full_name: string; account_type: string | null; model_approval_status: string | null;
   premium_active: boolean; premium_status: string | null; premium_source: string | null; premium_ends_at: string | null;
@@ -49,7 +49,7 @@ const dateLabel = (value: string | null | undefined) =>
 
 export const Route = createFileRoute("/_authenticated/admin-tools")({
   validateSearch: (search: Record<string, unknown>): { tab: AdminTab } => ({
-    tab: ["members", "deletions", "contacts", "chats", "audit", "enquiries", "reports", "media", "castings", "admins"].includes(String(search["tab"])) ? search["tab"] as AdminTab : "members",
+    tab: ["members", "deletions", "contacts", "chats", "audit", "enquiries", "reports", "media", "editorial", "castings", "admins"].includes(String(search["tab"])) ? search["tab"] as AdminTab : "members",
   }),
   head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }, { name: "description", content: "DREAMARTZ member management tools." }, { property: "og:title", content: "Admin Tools — DREAMARTZ" }, { property: "og:description", content: "DREAMARTZ member management tools." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminToolsPage,
@@ -289,7 +289,7 @@ function AdminToolsPage() {
         return { ...item, preview_url: signed?.signedUrl ?? null };
       }));
     },
-    enabled: tab === "media" && (permissions.data?.["superAdmin"] === true || permissions.data?.["moderate_content"] === true),
+    enabled: (tab === "media" || tab === "editorial") && (permissions.data?.["superAdmin"] === true || permissions.data?.["moderate_content"] === true),
     retry: false,
   });
 
@@ -430,6 +430,7 @@ function AdminToolsPage() {
     { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.["manage_enquiries"] === true },
     { id: "reports" as const, label: "Reports", allowed: permissions.data?.["moderate_content"] === true },
     { id: "media" as const, label: "Media review", allowed: permissions.data?.["superAdmin"] === true || permissions.data?.["moderate_content"] === true },
+    { id: "editorial" as const, label: "Editorial video approval", allowed: permissions.data?.["superAdmin"] === true || permissions.data?.["moderate_content"] === true },
     { id: "castings" as const, label: "Casting & projects", allowed: permissions.data?.["manage_castings"] === true },
     { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.["superAdmin"] === true },
   ], [permissions.data]);
@@ -670,14 +671,14 @@ function AdminToolsPage() {
         </div>
       )}
 
-      {tab === "media" && activeTabAllowed && (
+      {(tab === "media" || tab === "editorial") && activeTabAllowed && (
         <div className="mt-8">
-          <h2 className="font-display text-3xl">Platform-wide media review</h2>
+          <h2 className="font-display text-3xl">{tab === "editorial" ? "Editorial video approval" : "Platform-wide media review"}</h2>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">The Super Administrator and administrators granted content-moderation permission can approve or reject uploads. New media stays private until approved. Review images, videos, model profile photos, avatars, agency logos and child media here. Reject any nudity, pornography, sexually explicit or exploitative content.</p>
           {mediaQueue.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading media awaiting review…</p>}
           {mediaQueue.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">The media queue could not be loaded. Refresh your Super Administrator session.</p>}
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            {mediaQueue.data?.map((item) => (
+            {(tab === "editorial" ? mediaQueue.data?.filter((item) => item.media_scope === "editorial_video") : mediaQueue.data)?.map((item) => (
               <article key={item.id} className="border border-border bg-card p-5">
                 <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
                   <div><h3 className="font-medium">{item.owner_name}</h3><p className="mt-1 text-xs uppercase tracking-wider text-primary">{item.account_type.replaceAll("_"," ")} · {item.media_scope.replaceAll("_"," ")}</p><p className="mt-1 text-xs text-muted-foreground">{item.mime_type} · {(item.file_size_bytes / (1024 * 1024)).toFixed(1)} MB · {dateLabel(item.created_at)}</p></div>
@@ -693,7 +694,7 @@ function AdminToolsPage() {
                 </div>
               </article>
             ))}
-            {mediaQueue.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">No media is currently waiting for review.</p>}
+            {(tab === "editorial" ? mediaQueue.data?.filter((item) => item.media_scope === "editorial_video").length === 0 : mediaQueue.data?.length === 0) && <p className="border border-border p-5 text-sm text-muted-foreground">{tab === "editorial" ? "No Editorial videos are waiting for approval." : "No media is currently waiting for review."}</p>}
           </div>
         </div>
       )}
@@ -709,6 +710,7 @@ function AdminToolsPage() {
               <input type="text" required minLength={2} value={adminEmail} onChange={(event) => setAdminEmail(event.target.value)} placeholder="Member name, email, city or location" className="h-12 min-w-0 flex-1 border border-border bg-background px-4 text-sm" />
               <Button type="submit" variant="couture" disabled={findCandidate.isPending || adminUsers.isLoading || adminUsers.isError}>{findCandidate.isPending ? "Searching…" : "Search members"}</Button>
             </form>
+            {findCandidate.isError && <p role="alert" className="mt-4 text-sm text-destructive">Member search failed: {findCandidate.error.message}. Please refresh the page and sign in again.</p>}
             {candidateResults.length > 0 && <div className="mt-5 space-y-2 border-t border-border pt-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Matching accounts — select the correct member</p>{candidateResults.map((item) => <button type="button" key={item.user_id} onClick={() => { setCandidate(item); setSelectedPermissions(item.is_admin ? (adminUsers.data?.find((admin) => admin.user_id === item.user_id)?.permissions ?? ["access_admin"]) : ["access_admin"]); }} className={`w-full border p-4 text-left transition-colors ${candidate?.user_id === item.user_id ? "border-primary bg-primary/5" : "border-border hover:border-primary/60"}`}><span className="block font-medium">{item.full_name || "DREAMARTZ member"}</span><span className="mt-1 block text-xs text-muted-foreground">{item.city || "City not added"}{item.state ? `, ${item.state}` : ""}{item.country ? `, ${item.country}` : ""}</span><span className="mt-1 block text-xs text-muted-foreground">{item.email} · {item.account_type?.replaceAll("_"," ") || "Account"}{item.is_admin ? " · Existing admin" : ""}</span></button>)}</div>}
             {candidate && <div className="mt-6 border-t border-border pt-5"><p className="font-medium">{candidate.full_name || "DREAMARTZ account"}</p><p className="mt-1 text-xs text-muted-foreground">{candidate.city || "City not added"}{candidate.state ? `, ${candidate.state}` : ""}{candidate.country ? `, ${candidate.country}` : ""} · {candidate.email}</p>{candidate.is_super_admin ? <p className="mt-4 text-sm text-primary">This is the protected Super Administrator account. Its permissions cannot be changed or revoked here.</p> : <><div className="mt-5 grid gap-3 sm:grid-cols-2">{ADMIN_PERMISSIONS.map(([key,label]) => <label key={key} className="flex items-start gap-3 text-sm"><input type="checkbox" checked={selectedPermissions.includes(key)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current,key] : current.filter((value) => value !== key))} className="mt-1" /><span>{label}</span></label>)}</div><div className="mt-5 flex flex-wrap gap-3"><Button variant="luxe" disabled={saveAdminPermissions.isPending || selectedPermissions.length===0 || !selectedPermissions.includes("access_admin") || candidate.is_super_admin} onClick={() => saveAdminPermissions.mutate()}>{candidate.is_admin ? "Save permissions" : "Grant administrator access"}</Button><Button variant="quiet" onClick={() => setCandidate(null)}>Cancel</Button></div></>}</div>}
           </div>
