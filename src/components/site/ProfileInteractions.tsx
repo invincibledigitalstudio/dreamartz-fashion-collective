@@ -11,7 +11,7 @@ import { useMemberApproval } from "@/hooks/use-member-approval";
 
 const db = supabase as unknown as SupabaseClient;
 type Summary = { likes: number; dislikes: number; comments: number; my_reaction: "like" | "dislike" | null };
-type Comment = { id: string; user_id: string; author_name: string; body: string; created_at: string };
+type Comment = { id: string; author_name: string; body: string; created_at: string };
 
 export function ProfileInteractions({ modelId }: { modelId: string }) {
   const { session, ready } = useAuth();
