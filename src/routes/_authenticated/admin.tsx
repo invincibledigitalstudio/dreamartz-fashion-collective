@@ -11,6 +11,7 @@ import {
   Users,
   Flag,
   Settings2,
+  Video,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -135,6 +136,7 @@ function AdminDashboard() {
     { title: "Casting & projects", description: "Create and publish casting calls, then review and shortlist model applications.", icon: FolderKanban, href: "/admin-tools?tab=castings", active: moduleAccess?.["manage_castings"] === true, tag: moduleAccess?.["manage_castings"] ? "Available" : "Permission required" },
     { title: "Enquiries", description: "Review, track and delete messages submitted through the public Contact page.", icon: MessageSquareText, href: "/admin-tools?tab=enquiries", active: moduleAccess?.["manage_enquiries"] === true, tag: moduleAccess?.["manage_enquiries"] ? "Available" : "Permission required" },
     { title: "Reports & moderation", description: "Review member reports about fake, inappropriate or impersonating public profiles.", icon: Flag, href: "/admin-tools?tab=reports", active: moduleAccess?.["moderate_content"] === true, tag: moduleAccess?.["moderate_content"] ? "Available" : "Permission required" },
+    { title: "Editorial video approval", description: "Review submitted community videos and approve, reject or block them before publication.", icon: Video, href: "/admin-tools?tab=editorial", active: moduleAccess?.["superAdmin"] === true || moduleAccess?.["moderate_content"] === true, tag: moduleAccess?.["superAdmin"] || moduleAccess?.["moderate_content"] ? "Available" : "Permission required" },
     { title: "Private contacts", description: "Search model and agency records and reveal private contact details with an audit trail.", icon: ShieldCheck, href: "/admin-tools?tab=contacts", active: moduleAccess?.["view_private_contacts"] === true, tag: "Permission-controlled" },
     { title: "Chat review", description: "Review recent platform messages for authorised safety and moderation purposes.", icon: MessageSquareText, href: "/admin-tools?tab=chats", active: moduleAccess?.["review_chats"] === true, tag: "Permission-controlled" },
     { title: "Audit & deletion history", description: "Review administrator actions and retained account-deletion records.", icon: ClipboardCheck, href: "/admin-tools?tab=audit", active: moduleAccess?.["view_audit_logs"] === true, tag: "Permission-controlled" },
