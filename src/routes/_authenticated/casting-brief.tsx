@@ -22,9 +22,9 @@ const accountTypeQuery = (userId: string) =>
 export const Route = createFileRoute("/_authenticated/casting-brief")({
   head: () => ({
     meta: [
-      { title: "AI Casting Brief Writer — DREAMARTZ" },
+      { title: "AI Casting Brief Writer — DreamArtz" },
       { name: "description", content: "Turn rough casting notes into a polished, structured casting brief with AI." },
-      { property: "og:title", content: "AI Casting Brief Writer — DREAMARTZ" },
+      { property: "og:title", content: "AI Casting Brief Writer — DreamArtz" },
       { property: "og:description", content: "Turn rough casting notes into a polished, structured casting brief with AI." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
