@@ -148,15 +148,14 @@ function ModelWelcome() {
           <div className="absolute inset-0 bg-fade-up" />
           <p className="absolute bottom-8 left-8 font-display text-3xl text-foreground">Women in fashion.</p>
         </div>
-        <div className="grid min-h-80 border border-border bg-card md:grid-cols-[0.9fr_1.1fr]">
-          <div className="relative flex min-h-[520px] items-center justify-center overflow-hidden bg-black">
-            <img src={maleModel} alt="Male fashion model in a tailored black suit against a dramatic black studio background" loading="lazy" decoding="async" className="size-full max-h-[620px] object-contain object-center" />
-          </div>
-          <div className="flex flex-col justify-center p-8 md:p-12">
+        <div className="relative aspect-[4/3] overflow-hidden bg-black">
+          <img src={maleModel} alt="Male fashion model in a black suit, photographed in monochrome against a dramatic black studio background" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover object-[35%_center] grayscale" />
+          <div className="absolute inset-0 bg-gradient-to-l from-black/95 via-black/65 to-transparent" />
+          <div className="absolute inset-y-0 right-0 flex w-[58%] flex-col justify-center p-5 sm:p-7 md:p-8">
             <p className="eyebrow text-primary">Male models</p>
-            <h3 className="mt-6 text-4xl leading-tight md:text-5xl">Your presence.<br /><em className="text-primary">Your next chapter.</em></h3>
-            <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">From menswear and runway to commercial campaigns, DREAMARTZ welcomes established and aspiring male models.</p>
-            <Button asChild variant="luxe" size="lg" className="mt-8 self-start"><Link to="/join" search={{ type: "model" }}>Join as a male model</Link></Button>
+            <h3 className="mt-4 text-3xl leading-tight md:text-4xl">Your presence.<br /><em className="text-primary">Your next chapter.</em></h3>
+            <p className="mt-4 text-sm leading-relaxed text-white/75 md:text-base">From menswear and runway to commercial campaigns, DREAMARTZ welcomes established and aspiring male models.</p>
+            <Button asChild variant="luxe" size="lg" className="mt-6 self-start"><Link to="/join" search={{ type: "model" }}>Join as a male model</Link></Button>
           </div>
         </div>
       </div>
