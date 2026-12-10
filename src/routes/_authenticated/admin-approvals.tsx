@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useMemo } from "react";
+import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
 import { supabase } from "@/integrations/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -121,6 +123,7 @@ function AdminApprovalsPage() {
               <p className="mt-5 whitespace-pre-wrap text-sm">{item.bio || "No biography supplied."}</p>
               <p className="mt-4 text-xs text-muted-foreground">Categories: {item.categories?.join(", ") || "Not supplied"}</p>
               <p className="mt-2 text-xs text-muted-foreground">Skills: {item.skills?.join(", ") || "Not supplied"}</p>
+              <AdminModelDetails modelId={item.model_id} />
               <label className="mt-6 block max-w-xl text-sm">Review note (optional)<textarea value={notes[item.model_id] ?? ""} onChange={(e) => setNotes((s) => ({ ...s, [item.model_id]: e.target.value.slice(0,1000) }))} rows={3} maxLength={1000} className="mt-2 w-full border border-border bg-background p-3 text-sm" /></label>
               {actions((decision) => review.mutate({ id: item.model_id, decision }), review.isPending)}
             </article>
@@ -168,5 +171,65 @@ function AdminApprovalsPage() {
         </div>
       </div>
     </section>
+  );
+}
+
+
+function AdminModelDetails({ modelId }: { modelId: string }) {
+  const [open, setOpen] = useState(false);
+  const details = useQuery({
+    queryKey: ["admin-full-model-profile", modelId],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_model_review_profile", { _model_id: modelId });
+      if (error) throw error;
+      const result = data as { profile: Record<string, unknown>; model: Record<string, unknown>; photos: Record<string, unknown>[]; premium: Record<string, unknown>[] };
+      const paths = [
+        typeof result.model.avatar_path === "string" ? result.model.avatar_path : null,
+        ...(result.photos ?? []).flatMap((photo) => [photo.storage_path, photo.thumb_path].filter((v): v is string => typeof v === "string" && v.length > 0)),
+      ].filter((v): v is string => Boolean(v));
+      const signed = new Map<string, string>();
+      if (paths.length) {
+        const { data: urls, error: urlError } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls([...new Set(paths)], 1800);
+        if (urlError) throw urlError;
+        for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+      }
+      return { ...result, signed };
+    },
+    retry: false,
+  });
+  const profile = details.data?.profile;
+  const model = details.data?.model;
+  const fields = useMemo(() => {
+    if (!profile || !model) return [];
+    const values: [string, unknown][] = [
+      ["Account email", profile.email], ["Account type", profile.account_type], ["Date of birth", model.birth_date],
+      ["Gender", model.gender], ["Height (cm)", model.height_cm], ["Experience (years)", model.experience_years],
+      ["Bust (cm)", model.bust_cm], ["Chest (cm)", model.chest_cm], ["Waist (cm)", model.waist_cm],
+      ["Hips (cm)", model.hips_cm], ["Clothing size", model.clothing_size], ["Hair colour", model.hair_colour],
+      ["Eye colour", model.eye_colour], ["Instagram", model.instagram_url], ["Website", model.website_url],
+      ["Profile visibility", model.is_public], ["Model approval", model.approval_status],
+      ["Account approval", profile.approval_status], ["Joined", profile.created_at],
+    ];
+    return values.filter(([, value]) => value !== null && value !== undefined && value !== "");
+  }, [profile, model]);
+
+  return (
+    <div className="mt-6 border-y border-border py-4">
+      <Button type="button" variant="quiet" size="sm" onClick={() => setOpen((value) => !value)}>{open ? "Hide full profile" : "View full model profile"}</Button>
+      {open && details.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading complete profile and private review images…</p>}
+      {open && details.isError && <p role="alert" className="mt-4 text-sm text-destructive">The full profile could not be loaded. Check the approve-models permission.</p>}
+      {open && profile && model && (
+        <div className="mt-5 space-y-6">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {fields.map(([label, value]) => <div key={label} className="border border-border p-3"><p className="text-[0.62rem] uppercase tracking-widest text-muted-foreground">{label}</p><p className="mt-2 break-words text-sm">{typeof value === "boolean" ? (value ? "Yes" : "No") : String(value)}</p></div>)}
+          </div>
+          <div><h4 className="font-display text-xl">Biography</h4><p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{String(model.bio || "No biography supplied.")}</p></div>
+          <div><h4 className="font-display text-xl">Categories and skills</h4><p className="mt-2 text-sm text-muted-foreground">Categories: {Array.isArray(model.categories) ? model.categories.join(", ") : "Not supplied"}</p><p className="mt-1 text-sm text-muted-foreground">Skills: {Array.isArray(model.skills) ? model.skills.join(", ") : "Not supplied"}</p></div>
+          <div><h4 className="font-display text-xl">Portfolio photos · {details.data.photos.length}</h4><div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{details.data.photos.map((photo) => { const path = String(photo.storage_path ?? ""); const thumb = typeof photo.thumb_path === "string" ? photo.thumb_path : path; const url = details.data.signed.get(thumb) ?? details.data.signed.get(path); return <figure key={String(photo.id)} className="border border-border p-2">{url ? <img src={url} alt={String(photo.caption || "Model portfolio photo")} className="aspect-[3/4] w-full bg-card object-cover" /> : <div className="flex aspect-[3/4] items-center justify-center text-xs text-muted-foreground">Preview unavailable</div>}<figcaption className="mt-2 text-xs text-muted-foreground">Status: {String(photo.moderation_status ?? "unknown")} · {String(photo.caption || "No caption")}</figcaption></figure>; })}</div></div>
+          <p className="text-xs text-muted-foreground">Private phone numbers, WhatsApp details and private contact records are intentionally excluded from this profile view.</p>
+        </div>
+      )}
+    </div>
   );
 }
