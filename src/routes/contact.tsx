@@ -9,10 +9,10 @@ const db = supabase as unknown as SupabaseClient;
 
 export const Route = createFileRoute("/contact")({
   head: () => ({ meta: [
-    { title: "Contact DREAMARTZ" },
-    { name: "description", content: "Contact the DREAMARTZ team for talent, brands, agencies and partnerships." },
-    { property: "og:title", content: "Contact DREAMARTZ" },
-    { property: "og:description", content: "Get in touch with the DREAMARTZ team." },
+    { title: "Contact DreamArtz" },
+    { name: "description", content: "Contact the DreamArtz team for talent, brands, agencies and partnerships." },
+    { property: "og:title", content: "Contact DreamArtz" },
+    { property: "og:description", content: "Get in touch with the DreamArtz team." },
     { property: "og:type", content: "website" },
   ] }),
   component: ContactPage,
@@ -63,7 +63,7 @@ function ContactPage() {
           <label className="block"><span className="eyebrow text-[0.6rem] text-muted-foreground">Topic</span><select name="topic" className="mt-2 h-12 w-full border-b border-input bg-transparent text-sm focus:border-primary focus:outline-none">{TOPICS.map((topic) => <option key={topic.value} value={topic.value}>{topic.title}</option>)}</select></label>
           <label className="block"><span className="eyebrow text-[0.6rem] text-muted-foreground">Message</span><textarea name="message" required minLength={10} maxLength={4000} rows={5} className="mt-2 w-full resize-y border-b border-input bg-transparent pb-3 focus:border-primary focus:outline-none" /></label>
           <Button type="submit" variant="luxe" size="xl" className="w-full sm:w-auto" disabled={busy}>{busy ? "Sending…" : "Send message"}</Button>
-          {sent && <p role="status" className="border border-primary/40 p-4 text-sm text-foreground/80">Thank you. Your enquiry has been received by the DREAMARTZ team.</p>}
+          {sent && <p role="status" className="border border-primary/40 p-4 text-sm text-foreground/80">Thank you. Your enquiry has been received by the DreamArtz team.</p>}
           {error && <p role="alert" className="border border-destructive/40 p-4 text-sm text-destructive">{error}</p>}
         </form>
       </section>
