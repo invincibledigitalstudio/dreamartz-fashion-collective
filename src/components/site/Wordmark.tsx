@@ -5,7 +5,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <Link
       to="/"
-      aria-label="DREAMARTZ home"
+      aria-label="DreamArtz home"
       className={cn("group inline-flex items-baseline font-display text-xl tracking-[0.28em] md:text-2xl", className)}
     >
       <span>DREAM</span>
