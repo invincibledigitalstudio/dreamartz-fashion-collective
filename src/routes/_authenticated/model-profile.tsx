@@ -118,10 +118,10 @@ const editorQuery = (userId: string) =>
 export const Route = createFileRoute("/_authenticated/model-profile")({
   head: () => ({
     meta: [
-      { title: "Model Profile Editor — DREAMARTZ" },
-      { name: "description", content: "Edit your DREAMARTZ model profile, portfolio photos and privacy settings." },
-      { property: "og:title", content: "Model Profile Editor — DREAMARTZ" },
-      { property: "og:description", content: "Edit your DREAMARTZ model profile and portfolio." },
+      { title: "Model Profile Editor — DreamArtz" },
+      { name: "description", content: "Edit your DreamArtz model profile, portfolio photos and privacy settings." },
+      { property: "og:title", content: "Model Profile Editor — DreamArtz" },
+      { property: "og:description", content: "Edit your DreamArtz model profile and portfolio." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -187,8 +187,8 @@ function ModelProfileEditor() {
       </p>
 
       <div className="mt-8 border border-primary/40 bg-card p-6">
-          <p className="eyebrow text-primary">Your DREAMARTZ portfolio link</p>
-          <h2 className="mt-3 font-display text-2xl">Share your DREAMARTZ portfolio</h2>
+          <p className="eyebrow text-primary">Your DreamArtz portfolio link</p>
+          <h2 className="mt-3 font-display text-2xl">Share your DreamArtz portfolio</h2>
           {data.model.approval_status === "approved" && data.model.is_public ? (
             <>
               <p className="mt-2 text-sm text-muted-foreground">Copy your personal portfolio link and share it with clients, casting teams and collaborators.</p>
