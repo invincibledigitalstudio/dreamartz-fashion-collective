@@ -10,6 +10,7 @@ import { useAuth, useSignOut } from "@/hooks/use-auth";
 const NAV = [
   { to: "/explore", label: "DREAMARTZ Editorial" },
   { to: "/discover", label: "Discover" },
+  { to: "/new-joinees", label: "New Joinees" },
   { to: "/child-artists", label: "Child Artists" },
   { to: "/premium-models", label: "Premium Membership" },
   { to: "/castings", label: "Castings" },
