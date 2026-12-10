@@ -18,6 +18,8 @@ export type PublicModelProfile = {
   experience_years: number;
   instagram_url: string | null;
   website_url: string | null;
+  is_premium: boolean;
+  is_founding_member: boolean;
   avatar_url: string | null;
   /** thumbUrl is for galleries; fullUrl is loaded only when a visitor opens the photo. */
   photos: { id: string; caption: string; thumbUrl: string; fullUrl: string; width: number | null; height: number | null }[];
@@ -56,10 +58,11 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       .from("model_photos")
       .select("id, caption, storage_path, thumb_path, width, height, sort_order")
       .eq("model_id", profile.id)
+      .eq("moderation_status", "approved")
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
 
-    // Signing a link doesn't download anything; the browser fetches each file only when it's displayed.
+    // Only approved gallery photos are considered for public signed URLs.
     const paths = [
       ...(photos ?? []).flatMap((p) => (p.thumb_path ? [p.storage_path, p.thumb_path] : [p.storage_path])),
       ...(profile.avatar_path ? [profile.avatar_path] : []),
@@ -86,6 +89,8 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       experience_years: profile.experience_years,
       instagram_url: profile.instagram_url,
       website_url: profile.website_url,
+      is_premium: Boolean(profile.is_premium),
+      is_founding_member: Boolean(profile.is_founding_member),
       avatar_url: profile.avatar_path ? (urls.get(profile.avatar_path) ?? null) : null,
       photos: (photos ?? []).flatMap((p) => {
         const fullUrl = urls.get(p.storage_path);
