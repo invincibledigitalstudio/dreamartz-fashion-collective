@@ -11,7 +11,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
-const maleModel = "data:image/webp;base64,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";
 import runway from "@/assets/runway.jpg";
 import backstage from "@/assets/backstage-makeup.jpg";
 import photographer from "@/assets/photographer.jpg";
@@ -136,22 +135,52 @@ function Marquee() {
 }
 
 function ModelWelcome() {
+  const [activeGender, setActiveGender] = useState<"female" | "male">("female");
+  const isFemale = activeGender === "female";
+
   return (
     <section className="container-luxe py-20 md:py-28">
-      <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <div><p className="eyebrow text-primary">Every face. Every possibility.</p><h2 className="mt-5 text-4xl md:text-6xl">A stage for <em className="text-gold-gradient">all models.</em></h2></div>
-        <Button asChild variant="couture" size="lg"><Link to="/join" search={{ type: "model" }}>Join as a model</Link></Button>
-      </div>
-      <div className="grid w-full grid-cols-1 items-stretch gap-0 md:grid-cols-2">
-        <div className="relative h-[clamp(320px,40vw,560px)] min-w-0 w-full overflow-hidden">
-          <img src={hero} alt="Female fashion model wearing a sculptural black couture gown in an editorial setting" loading="lazy" className="size-full object-cover object-[70%_center]" />
-          <div className="absolute inset-0 bg-fade-up" />
-          <p className="absolute bottom-8 left-8 font-display text-3xl text-foreground">Women in fashion.</p>
+      <div className="mx-auto max-w-3xl text-center">
+        <p className="eyebrow text-primary">Every face. Every possibility.</p>
+        <h2 className="mt-5 text-4xl md:text-6xl">A stage for <em className="text-gold-gradient">all models.</em></h2>
+        <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-muted-foreground md:text-base">
+          Explore the DREAMARTZ fashion collective and discover talent across every style.
+        </p>
+        <div className="mx-auto mt-10 grid max-w-xl grid-cols-2 border border-border" role="tablist" aria-label="Choose model category">
+          <button
+            type="button"
+            role="tab"
+            id="female-models-tab"
+            aria-selected={isFemale}
+            aria-controls="model-category-panel"
+            onClick={() => setActiveGender("female")}
+            className={`px-5 py-4 font-display text-xl transition-colors md:text-2xl ${isFemale ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"}`}
+          >
+            Female Models
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="male-models-tab"
+            aria-selected={!isFemale}
+            aria-controls="model-category-panel"
+            onClick={() => setActiveGender("male")}
+            className={`border-l border-border px-5 py-4 font-display text-xl transition-colors md:text-2xl ${!isFemale ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"}`}
+          >
+            Male Models
+          </button>
         </div>
-        <div className="relative h-[clamp(320px,40vw,560px)] min-w-0 w-full overflow-hidden bg-black">
-          <img src={maleModel} alt="Male fashion model in a black suit, photographed in monochrome against a dramatic black studio background" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover object-top grayscale" />
-          <div className="absolute inset-0 bg-fade-up" />
-          <p className="absolute bottom-8 left-8 font-display text-3xl text-foreground">Mens in fashion.</p>
+        <div id="model-category-panel" role="tabpanel" aria-labelledby={isFemale ? "female-models-tab" : "male-models-tab"} className="mx-auto mt-8 max-w-xl">
+          <h3 className="font-display text-3xl md:text-4xl">{isFemale ? "Women in fashion." : "Men in fashion."}</h3>
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">
+            {isFemale
+              ? "Discover female fashion talent, explore creative opportunities and build your professional portfolio."
+              : "Discover male fashion talent, explore creative opportunities and build your professional portfolio."}
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Button asChild variant="couture" size="lg"><Link to="/discover">Discover models</Link></Button>
+            <Button asChild variant="outline" size="lg"><Link to="/join" search={{ type: "model" }}>Join as a model</Link></Button>
+          </div>
         </div>
       </div>
     </section>
