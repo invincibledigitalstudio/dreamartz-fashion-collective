@@ -142,13 +142,13 @@ function ModelWelcome() {
         <div><p className="eyebrow text-primary">Every face. Every possibility.</p><h2 className="mt-5 text-4xl md:text-6xl">A stage for <em className="text-gold-gradient">all models.</em></h2></div>
         <Button asChild variant="couture" size="lg"><Link to="/join" search={{ type: "model" }}>Join as a model</Link></Button>
       </div>
-      <div className="grid grid-cols-1 items-stretch gap-0 md:grid-cols-2">
-        <div className="relative aspect-[4/3] w-full overflow-hidden">
+      <div className="grid w-full grid-cols-1 items-stretch gap-0 md:grid-cols-2">
+        <div className="relative h-[clamp(320px,40vw,560px)] min-w-0 w-full overflow-hidden">
           <img src={hero} alt="Female fashion model wearing a sculptural black couture gown in an editorial setting" loading="lazy" className="size-full object-cover object-[70%_center]" />
           <div className="absolute inset-0 bg-fade-up" />
           <p className="absolute bottom-8 left-8 font-display text-3xl text-foreground">Women in fashion.</p>
         </div>
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
+        <div className="relative h-[clamp(320px,40vw,560px)] min-w-0 w-full overflow-hidden bg-black">
           <img src={maleModel} alt="Male fashion model in a black suit, photographed in monochrome against a dramatic black studio background" loading="lazy" decoding="async" className="absolute inset-0 size-full object-contain object-center grayscale" />
           <div className="absolute inset-0 bg-fade-up" />
           <p className="absolute bottom-8 left-8 font-display text-3xl text-foreground">Mens in fashion.</p>
