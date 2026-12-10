@@ -143,7 +143,7 @@ function AdminApprovalsPage() {
               <p className="mt-5 whitespace-pre-wrap text-sm">{item.bio || "No biography supplied."}</p>
               <p className="mt-4 text-xs text-muted-foreground">Categories: {item.categories?.join(", ") || "Not supplied"}</p>
               <p className="mt-2 text-xs text-muted-foreground">Skills: {item.skills?.join(", ") || "Not supplied"}</p>
-              <AdminModelDetails modelId={item.model_id} />
+              <div className="mt-5 flex flex-wrap gap-3"><AdminModelDetails modelId={item.model_id} /><Button asChild variant="quiet" size="sm"><a href={`/chat?to=${item.model_id}`}>Message this model</a></Button></div>
               <label className="mt-6 block max-w-xl text-sm">Review note (optional)<textarea value={notes[item.model_id] ?? ""} onChange={(e) => setNotes((s) => ({ ...s, [item.model_id]: e.target.value.slice(0,1000) }))} rows={3} maxLength={1000} className="mt-2 w-full border border-border bg-background p-3 text-sm" /></label>
               {actions((decision) => review.mutate({ id: item.model_id, decision }), review.isPending)}
             </article>
