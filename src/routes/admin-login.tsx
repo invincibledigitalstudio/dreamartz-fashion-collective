@@ -10,11 +10,11 @@ const SUPER_ADMIN_EMAIL = "nitinkmr69@gmail.com";
 
 export const Route = createFileRoute("/admin-login")({
   head: () => ({ meta: [
-    { title: "Administrator Sign In — DREAMARTZ" },
+    { title: "Administrator Sign In — DreamArtz" },
     { name: "robots", content: "noindex, nofollow" },
-    { name: "description", content: "Secure DREAMARTZ administrator sign in." },
-    { property: "og:title", content: "Administrator Sign In — DREAMARTZ" },
-    { property: "og:description", content: "Secure DREAMARTZ administrator sign in." },
+    { name: "description", content: "Secure DreamArtz administrator sign in." },
+    { property: "og:title", content: "Administrator Sign In — DreamArtz" },
+    { property: "og:description", content: "Secure DreamArtz administrator sign in." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -61,7 +61,7 @@ function AdminLoginPage() {
   return (
     <section className="container-luxe flex min-h-[75vh] items-center justify-center pb-24 pt-32 md:pt-40">
       <div className="w-full max-w-lg border border-border bg-card p-6 md:p-9">
-        <p className="eyebrow text-primary">DREAMARTZ control room</p>
+        <p className="eyebrow text-primary">DreamArtz control room</p>
         <h1 className="mt-4 font-display text-4xl md:text-5xl">Administrator <em className="text-gold-gradient">sign in.</em></h1>
         <p className="mt-4 text-sm text-muted-foreground">Sign in with your authorised administrator email and password.</p>
         <form onSubmit={signInAdmin} className="mt-7 space-y-5">
@@ -74,7 +74,7 @@ function AdminLoginPage() {
           <Button type="submit" variant="luxe" size="xl" className="w-full" disabled={busy || !email.trim() || !password}>{busy ? "Signing in…" : "Sign in"}</Button>
         </form>
         {message && <p role="status" className="mt-5 border border-border p-4 text-sm text-muted-foreground">{message}</p>}
-        <p className="mt-8 text-xs text-muted-foreground"><Link to="/" className="text-primary underline">Return to DREAMARTZ</Link></p>
+        <p className="mt-8 text-xs text-muted-foreground"><Link to="/" className="text-primary underline">Return to DreamArtz</Link></p>
       </div>
     </section>
   );
