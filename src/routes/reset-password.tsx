@@ -8,10 +8,10 @@ import { passwordSchema } from "@/lib/auth";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Choose a New Password — DREAMARTZ" },
-      { name: "description", content: "Set a new password for your DREAMARTZ account." },
-      { property: "og:title", content: "Choose a New Password — DREAMARTZ" },
-      { property: "og:description", content: "Set a new password for your DREAMARTZ account." },
+      { title: "Choose a New Password — DreamArtz" },
+      { name: "description", content: "Set a new password for your DreamArtz account." },
+      { property: "og:title", content: "Choose a New Password — DreamArtz" },
+      { property: "og:description", content: "Set a new password for your DreamArtz account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
