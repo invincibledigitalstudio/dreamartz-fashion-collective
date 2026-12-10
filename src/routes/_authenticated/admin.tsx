@@ -152,6 +152,7 @@ function AdminDashboard() {
           <p className="eyebrow text-primary">DREAMARTZ control room</p>
           <h1 className="mt-6 text-5xl md:text-7xl">Admin <em className="text-gold-gradient">dashboard.</em></h1>
           <p className="mt-5 max-w-2xl text-sm text-muted-foreground">Manage the platform, review activity and keep the DREAMARTZ community safe.</p>
+          {moduleAccess?.["superAdmin"] === true && <a href="/admin-tools?tab=editorial" className="mt-6 inline-flex items-center gap-3 border border-primary bg-primary/10 px-5 py-3 text-sm font-medium text-primary hover:bg-primary/15"><Video className="size-4" /> Open Editorial video approvals <ArrowUpRight className="size-4" /></a>}
         </div>
         <div className="flex items-center gap-2 border border-border px-4 py-3 text-xs text-muted-foreground">
           <ShieldCheck className="size-4 text-primary" /> Secure administrator area
