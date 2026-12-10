@@ -105,6 +105,24 @@ function AdminApprovalsPage() {
     },
     onError: () => toast.error("You don't have permission to review models, or the request failed."),
   });
+  const deleteModelAccount = useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase.functions.invoke("delete-account", { body: { user_id: userId } });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Model account and profile deleted");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-model-approval-queue"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-account-approval-queue"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-managed-members"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-deleted-account-history"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-dashboard-approval-count"] }),
+      ]);
+    },
+    onError: (error) => toast.error(error.message || "Model account could not be deleted."),
+  });
+
   const reviewChild = useMutation({
     mutationFn: async ({ id, decision }: { id: string; decision: "approved" | "rejected" | "changes_requested" }) => {
       const { error } = await db.rpc("admin_review_child_artist", { _child_id: id, _decision: decision, _note: notes[id]?.trim() || null });
@@ -143,7 +161,7 @@ function AdminApprovalsPage() {
               <p className="mt-5 whitespace-pre-wrap text-sm">{item.bio || "No biography supplied."}</p>
               <p className="mt-4 text-xs text-muted-foreground">Categories: {item.categories?.join(", ") || "Not supplied"}</p>
               <p className="mt-2 text-xs text-muted-foreground">Skills: {item.skills?.join(", ") || "Not supplied"}</p>
-              <div className="mt-5 flex flex-wrap gap-3"><AdminModelDetails modelId={item.model_id} /><Button asChild variant="quiet" size="sm"><a href={`/chat?to=${item.model_id}`}>Message this model</a></Button></div>
+              <div className="mt-5 flex flex-wrap gap-3"><AdminModelDetails modelId={item.model_id} /><Button asChild variant="quiet" size="sm"><a href={`/chat?to=${item.model_id}`}>Message this model</a></Button><Button variant="destructive" size="sm" disabled={deleteModelAccount.isPending} onClick={() => { if (window.confirm(`Permanently delete ${item.full_name || "this model"} and all associated account data? This cannot be undone.`)) deleteModelAccount.mutate(item.model_id); }}>Delete model account</Button></div>
               <label className="mt-6 block max-w-xl text-sm">Review note (optional)<textarea value={notes[item.model_id] ?? ""} onChange={(e) => setNotes((s) => ({ ...s, [item.model_id]: e.target.value.slice(0,1000) }))} rows={3} maxLength={1000} className="mt-2 w-full border border-border bg-background p-3 text-sm" /></label>
               {actions((decision) => review.mutate({ id: item.model_id, decision }), review.isPending)}
             </article>
