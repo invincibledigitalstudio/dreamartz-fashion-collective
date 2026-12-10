@@ -25,11 +25,11 @@ type EditorialVideo = {
 
 export const Route = createFileRoute("/explore")({
   head: () => ({ meta: [
-    { title: "DREAMARTZ Editorial — Community Videos" },
-    { name: "description", content: "Watch fashion, beauty, styling and creative videos shared by the DREAMARTZ community." },
-    { property: "og:site_name", content: "DREAMARTZ" },
-    { property: "og:title", content: "DREAMARTZ Editorial" },
-    { property: "og:description", content: "Community videos from the DREAMARTZ creative industry." },
+    { title: "DreamArtz Editorial — Community Videos" },
+    { name: "description", content: "Watch fashion, beauty, styling and creative videos shared by the DreamArtz community." },
+    { property: "og:site_name", content: "DreamArtz" },
+    { property: "og:title", content: "DreamArtz Editorial" },
+    { property: "og:description", content: "Community videos from the DreamArtz creative industry." },
   ] }),
   component: EditorialPage,
 });
@@ -60,9 +60,9 @@ function EditorialPage() {
       if (!selectedFile) throw new Error("Please choose a video first.");
       if (!["video/mp4", "video/webm"].includes(selectedFile.type)) throw new Error("Please upload an MP4 or WebM video.");
       if (selectedFile.size > MAX_VIDEO_BYTES) throw new Error("The maximum video size is 50 MB.");
-      if (!policyAccepted) throw new Error("Please accept the DREAMARTZ content rules before uploading.");
+      if (!policyAccepted) throw new Error("Please accept the DreamArtz content rules before uploading.");
       const { data: auth, error: authError } = await db.auth.getUser();
-      if (authError || !auth.user) throw new Error("Please sign in with an eligible DREAMARTZ member account to upload.");
+      if (authError || !auth.user) throw new Error("Please sign in with an eligible DreamArtz member account to upload.");
       const extension = selectedFile.type === "video/webm" ? "webm" : "mp4";
       const storagePath = `${auth.user.id}/editorial/${crypto.randomUUID()}.${extension}`;
       const { error: registerError } = await db.rpc("register_platform_media", {
@@ -98,7 +98,7 @@ function EditorialPage() {
   });
 
   return <>
-    <PageHero eyebrow="DREAMARTZ Editorial" title={<>Community stories, <em className="text-gold-gradient">in motion.</em></>} intro="A space for models and creative professionals to share their work, ideas and videos with the DREAMARTZ community." />
+    <PageHero eyebrow="DreamArtz Editorial" title={<>Community stories, <em className="text-gold-gradient">in motion.</em></>} intro="A space for models and creative professionals to share their work, ideas and videos with the DreamArtz community." />
     <section className="container-luxe py-12 md:py-20">
       <div className="mx-auto max-w-3xl border border-border bg-card p-6 md:p-8">
         <div className="flex items-start gap-3">
@@ -124,7 +124,7 @@ function EditorialPage() {
           </Button>
           <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-primary" /> Private until Super Admin approval</span>
         </div>
-        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Uploads are not published automatically. DREAMARTZ reviews each submission and may reject or remove content that breaks the platform rules.</p>
+        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Uploads are not published automatically. DreamArtz reviews each submission and may reject or remove content that breaks the platform rules.</p>
       </div>
 
       <div className="mt-16 flex items-end justify-between gap-4 border-b border-border pb-5">
@@ -152,13 +152,13 @@ function EditorialPage() {
         </div> : <div className="py-16 text-center">
           <Video className="mx-auto size-8 text-muted-foreground" />
           <h3 className="mt-4 font-display text-2xl">No videos published yet</h3>
-          <p className="mt-2 text-sm text-muted-foreground">Be among the first to share a video with the DREAMARTZ community.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Be among the first to share a video with the DreamArtz community.</p>
         </div>}
 
       <div className="mt-16 border-t border-border pt-10 text-center">
         <h2 className="font-display text-3xl md:text-4xl">Be part of the story.</h2>
-        <p className="mt-3 text-sm text-muted-foreground">Join the creative community and share your work with DREAMARTZ.</p>
-        <Link to="/join" className="mt-6 inline-flex items-center gap-2 text-sm text-primary">Join DREAMARTZ <ArrowUpRight className="size-4" /></Link>
+        <p className="mt-3 text-sm text-muted-foreground">Join the creative community and share your work with DreamArtz.</p>
+        <Link to="/join" className="mt-6 inline-flex items-center gap-2 text-sm text-primary">Join DreamArtz <ArrowUpRight className="size-4" /></Link>
       </div>
     </section>
   </>;
