@@ -24,7 +24,7 @@ type ChildApprovalItem = {
 const db = supabase as unknown as SupabaseClient;
 
 export const Route = createFileRoute("/_authenticated/admin-approvals")({
-  head: () => ({ meta: [{ title: "Profile Approvals — DREAMARTZ" }, { name: "robots", content: "noindex" }, { name: "description", content: "Secure DREAMARTZ profile review." }, { property: "og:title", content: "Profile Approvals — DREAMARTZ" }, { property: "og:description", content: "Secure DREAMARTZ profile review." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Profile Approvals — DreamArtz" }, { name: "robots", content: "noindex" }, { name: "description", content: "Secure DreamArtz profile review." }, { property: "og:title", content: "Profile Approvals — DreamArtz" }, { property: "og:description", content: "Secure DreamArtz profile review." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminApprovalsPage,
 });
 
