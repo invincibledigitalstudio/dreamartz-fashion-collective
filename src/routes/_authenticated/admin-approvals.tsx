@@ -14,6 +14,7 @@ type ApprovalItem = {
   avatar_path: string | null; approval_status: string; submitted_at: string;
 };
 type AccountApprovalItem = { user_id: string; full_name: string; email: string; account_type: string; city: string | null; state: string | null; country: string; approval_status: string; submitted_at: string; review_note: string | null; };
+type CommentApprovalItem = { id: string; model_id: string; model_name: string; user_id: string; author_name: string; body: string; created_at: string; };
 type ChildApprovalItem = {
   child_id: string; child_name: string; age_years: number; guardian_id: string;
   guardian_name: string; city: string | null; state: string | null; country: string;
@@ -61,6 +62,25 @@ function AdminApprovalsPage() {
       ]);
     },
     onError: (error) => toast.error(error.message || "Account review could not be saved."),
+  });
+  const commentQueue = useQuery({
+    queryKey: ["admin-model-comment-queue"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_model_comment_queue");
+      if (error) throw error;
+      return (data ?? []) as CommentApprovalItem[];
+    }, retry: false,
+  });
+  const reviewComment = useMutation({
+    mutationFn: async ({ id, decision }: { id: string; decision: "approved" | "rejected" | "removed" }) => {
+      const { error } = await db.rpc("admin_review_model_comment", { _comment_id: id, _decision: decision });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Comment review saved");
+      await queryClient.invalidateQueries({ queryKey: ["admin-model-comment-queue"] });
+    },
+    onError: (error) => toast.error(error.message || "Comment review could not be saved."),
   });
   const childQueue = useQuery({
     queryKey: ["admin-child-artist-approval-queue"],
@@ -148,6 +168,25 @@ function AdminApprovalsPage() {
               {actions((decision) => reviewAccount.mutate({ id: item.user_id, decision }), reviewAccount.isPending)}
             </article>
           ))}
+        </div>
+      </div>
+
+      <div className="mt-20">
+        <h2 className="font-display text-3xl">Model comments awaiting review</h2>
+        <p className="mt-3 text-sm text-muted-foreground">New comments remain private until an authorised administrator approves them.</p>
+        {commentQueue.isLoading && <p className="mt-5 text-sm text-muted-foreground">Loading comments…</p>}
+        {commentQueue.isError && <p role="alert" className="mt-5 text-sm text-destructive">The comment queue is unavailable or your permission is missing.</p>}
+        {commentQueue.data?.length === 0 && <p className="mt-5 border border-border p-5 text-sm text-muted-foreground">There are no comments waiting for review.</p>}
+        <div className="mt-5 space-y-4">
+          {commentQueue.data?.map((item) => <article key={item.id} className="border border-border bg-card p-5">
+            <p className="text-xs uppercase tracking-widest text-primary">{item.author_name} · on {item.model_name}</p>
+            <p className="mt-3 whitespace-pre-wrap text-sm">{item.body}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button size="sm" variant="luxe" disabled={reviewComment.isPending} onClick={() => reviewComment.mutate({ id: item.id, decision: "approved" })}>Approve comment</Button>
+              <Button size="sm" variant="quiet" disabled={reviewComment.isPending} onClick={() => reviewComment.mutate({ id: item.id, decision: "rejected" })}>Reject</Button>
+              <Button size="sm" variant="quiet" disabled={reviewComment.isPending} onClick={() => reviewComment.mutate({ id: item.id, decision: "removed" })}>Remove</Button>
+            </div>
+          </article>)}
         </div>
       </div>
 
