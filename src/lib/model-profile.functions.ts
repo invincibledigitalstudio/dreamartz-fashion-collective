@@ -16,6 +16,13 @@ export type PublicModelProfile = {
   categories: string[];
   skills: string[];
   experience_years: number;
+  bust_cm: number | null;
+  chest_cm: number | null;
+  waist_cm: number | null;
+  hips_cm: number | null;
+  clothing_size: string | null;
+  hair_colour: string | null;
+  eye_colour: string | null;
   instagram_url: string | null;
   website_url: string | null;
   is_premium: boolean;
@@ -87,6 +94,13 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       categories: profile.categories ?? [],
       skills: profile.skills ?? [],
       experience_years: profile.experience_years,
+      bust_cm: profile.bust_cm,
+      chest_cm: profile.chest_cm,
+      waist_cm: profile.waist_cm,
+      hips_cm: profile.hips_cm,
+      clothing_size: profile.clothing_size,
+      hair_colour: profile.hair_colour,
+      eye_colour: profile.eye_colour,
       instagram_url: profile.instagram_url,
       website_url: profile.website_url,
       is_premium: Boolean(profile.is_premium),
