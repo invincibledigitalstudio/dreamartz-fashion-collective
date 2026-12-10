@@ -4,10 +4,10 @@ import { LegalPage } from "@/components/site/LegalPage";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy — DREAMARTZ" },
-      { name: "description", content: "How DREAMARTZ collects, uses and protects your personal information." },
-      { property: "og:title", content: "Privacy Policy — DREAMARTZ" },
-      { property: "og:description", content: "How DREAMARTZ collects, uses and protects your personal information." },
+      { title: "Privacy Policy — DreamArtz" },
+      { name: "description", content: "How DreamArtz collects, uses and protects your personal information." },
+      { property: "og:title", content: "Privacy Policy — DreamArtz" },
+      { property: "og:description", content: "How DreamArtz collects, uses and protects your personal information." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/privacy")({
     <LegalPage
       eyebrow="Legal"
       title="Privacy Policy"
-      intro="Your trust matters. Here's how we handle your information on DREAMARTZ."
+      intro="Your trust matters. Here's how we handle your information on DreamArtz."
       sections={[
         { heading: "Information we collect", body: "Account details you provide, such as your name, email, profile information, photos and videos, and how you use the platform." },
         { heading: "How we use it", body: "To run your profile, show your portfolio to brands and agencies you choose, process applications, enable messaging and keep the community safe." },
