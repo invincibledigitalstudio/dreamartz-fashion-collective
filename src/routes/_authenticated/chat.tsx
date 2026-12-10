@@ -27,11 +27,11 @@ export const Route = createFileRoute("/_authenticated/chat")({
     return typeof to === "string" && /^[0-9a-f-]{36}$/i.test(to) ? { to } : {};
   },
   head: () => ({ meta: [
-    { title: "Member Chat — DREAMARTZ" },
-    { name: "description", content: "Private messaging for DREAMARTZ members." },
+    { title: "Member Chat — DreamArtz" },
+    { name: "description", content: "Private messaging for DreamArtz members." },
     { name: "robots", content: "noindex" },
-    { property: "og:title", content: "Member Chat — DREAMARTZ" },
-    { property: "og:description", content: "Private messaging for approved DREAMARTZ members." },
+    { property: "og:title", content: "Member Chat — DreamArtz" },
+    { property: "og:description", content: "Private messaging for approved DreamArtz members." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -165,7 +165,7 @@ function ChatPage() {
     <section className="container-luxe pb-24 pt-28 md:pt-40">
       <p className="eyebrow text-primary">Member connections</p>
       <h1 className="mt-5 text-5xl md:text-7xl">Chat.</h1>
-      <p className="mt-4 max-w-2xl text-sm text-muted-foreground">Send private messages to DREAMARTZ members and the administration team. Regular members can send 10 messages per day; Premium members have unlimited messaging.</p>
+      <p className="mt-4 max-w-2xl text-sm text-muted-foreground">Send private messages to DreamArtz members and the administration team. Regular members can send 10 messages per day; Premium members have unlimited messaging.</p>
       <div className="mt-10 grid min-h-[32rem] border-y border-border md:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)]">
         <aside className="border-b border-border py-6 md:border-b-0 md:border-r md:pr-6">
           <div className="flex items-center justify-between gap-3">
