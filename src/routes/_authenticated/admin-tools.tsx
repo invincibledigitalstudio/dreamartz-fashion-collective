@@ -15,7 +15,7 @@ const ADMIN_PERMISSIONS = [
   ["manage_members", "Manage members and Premium access"],
   ["manage_castings", "Manage castings and applications"],
   ["manage_enquiries", "Manage support enquiries"],
-  ["moderate_content", "Moderate comments and reports"],
+  ["moderate_content", "Moderate reports, comments and member media"],
   ["view_audit_logs", "View audit and deletion history"],
 ] as const;
 
@@ -288,7 +288,7 @@ function AdminToolsPage() {
         return { ...item, preview_url: signed?.signedUrl ?? null };
       }));
     },
-    enabled: tab === "media" && permissions.data?.["superAdmin"] === true,
+    enabled: tab === "media" && (permissions.data?.["superAdmin"] === true || permissions.data?.["moderate_content"] === true),
     retry: false,
   });
 
@@ -427,7 +427,7 @@ function AdminToolsPage() {
     { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.["view_audit_logs"] === true },
     { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.["manage_enquiries"] === true },
     { id: "reports" as const, label: "Reports", allowed: permissions.data?.["moderate_content"] === true },
-    { id: "media" as const, label: "Media review", allowed: permissions.data?.["superAdmin"] === true },
+    { id: "media" as const, label: "Media review", allowed: permissions.data?.["superAdmin"] === true || permissions.data?.["moderate_content"] === true },
     { id: "castings" as const, label: "Casting & projects", allowed: permissions.data?.["manage_castings"] === true },
     { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.["superAdmin"] === true },
   ], [permissions.data]);
@@ -671,7 +671,7 @@ function AdminToolsPage() {
       {tab === "media" && activeTabAllowed && (
         <div className="mt-8">
           <h2 className="font-display text-3xl">Platform-wide media review</h2>
-          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Only the Super Administrator can approve or reject uploads. New media stays private until approved. Review images, videos, model profile photos, avatars, agency logos and child media here. Reject any nudity, pornography, sexually explicit or exploitative content.</p>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">The Super Administrator and administrators granted content-moderation permission can approve or reject uploads. New media stays private until approved. Review images, videos, model profile photos, avatars, agency logos and child media here. Reject any nudity, pornography, sexually explicit or exploitative content.</p>
           {mediaQueue.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading media awaiting review…</p>}
           {mediaQueue.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">The media queue could not be loaded. Refresh your Super Administrator session.</p>}
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
