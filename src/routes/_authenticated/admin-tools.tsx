@@ -19,7 +19,7 @@ const ADMIN_PERMISSIONS = [
   ["view_audit_logs", "View audit and deletion history"],
 ] as const;
 
-type AdminTab = "members" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "castings" | "admins";
+type AdminTab = "members" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "media" | "castings" | "admins";
 type Member = {
   user_id: string; email: string; full_name: string; account_type: string | null; model_approval_status: string | null;
   premium_active: boolean; premium_status: string | null; premium_source: string | null; premium_ends_at: string | null;
@@ -38,7 +38,7 @@ type DeletedRow = { id: string; user_id: string; full_name_snapshot: string | nu
 type AdminRow = { user_id: string; email: string; permissions: string[]; is_super_admin: boolean; created_at: string };
 type Candidate = { user_id: string; email: string; full_name: string | null; account_type: string | null; is_admin: boolean; is_super_admin: boolean };
 type Enquiry = { id: string; name: string; email: string; topic: string; message: string; status: string; created_at: string; resolved_at: string | null };
-type ContentReport = { id: string; reporter_id: string; target_user_id: string; target_name: string | null; reason: string; details: string; status: string; created_at: string; reviewed_at: string | null; admin_note: string | null };
+type ContentReport = { id: string; reporter_id: string; target_user_id: string; target_name: string | null; reason: string; details: string; status: string; created_at: string; reviewed_at: string | null; admin_note: string | null };\ntype MediaReview = { id: string; owner_id: string; owner_name: string; account_type: string; media_scope: string; media_type: string; bucket_id: string; storage_path: string; subject_id: string | null; caption: string; mime_type: string; file_size_bytes: number; guardian_consent: boolean; moderation_status: string; created_at: string; preview_url: string | null };
 type CastingRow = { id: string; title: string; description: string; requirements: string; city: string | null; state: string | null; country: string; shoot_dates: string | null; compensation: string | null; application_deadline: string; status: string; created_at: string };
 type CastingApplication = { id: string; casting_id: string; applicant_id: string; applicant_name: string; applicant_email: string; cover_note: string; status: string; created_at: string };
 
@@ -47,7 +47,7 @@ const dateLabel = (value: string | null | undefined) =>
 
 export const Route = createFileRoute("/_authenticated/admin-tools")({
   validateSearch: (search: Record<string, unknown>): { tab: AdminTab } => ({
-    tab: ["members", "contacts", "chats", "audit", "enquiries", "reports", "castings", "admins"].includes(String(search["tab"])) ? search["tab"] as AdminTab : "members",
+    tab: ["members", "contacts", "chats", "audit", "enquiries", "reports", "media", "castings", "admins"].includes(String(search["tab"])) ? search["tab"] as AdminTab : "members",
   }),
   head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }, { name: "description", content: "DREAMARTZ member management tools." }, { property: "og:title", content: "Admin Tools — DREAMARTZ" }, { property: "og:description", content: "DREAMARTZ member management tools." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminToolsPage,
@@ -248,6 +248,33 @@ function AdminToolsPage() {
     onError: (error) => toast.error(error.message || "Could not update report."),
   });
 
+  const mediaQueue = useQuery({
+    queryKey: ["admin-platform-media-moderation"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_media_moderation_queue", { _limit: 100 });
+      if (error) throw error;
+      const rows = (data ?? []) as unknown as Omit<MediaReview, "preview_url">[];
+      return Promise.all(rows.map(async (item) => {
+        const { data: signed } = await db.storage.from(item.bucket_id).createSignedUrl(item.storage_path, 900);
+        return { ...item, preview_url: signed?.signedUrl ?? null };
+      }));
+    },
+    enabled: tab === "media" && permissions.data?.["superAdmin"] === true,
+    retry: false,
+  });
+
+  const reviewMedia = useMutation({
+    mutationFn: async ({ id, decision }: { id: string; decision: "approved" | "rejected" | "removed" | "blocked" }) => {
+      const { error } = await db.rpc("admin_review_platform_media", { _media_id: id, _decision: decision, _note: null });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Media moderation decision saved");
+      await queryClient.invalidateQueries({ queryKey: ["admin-platform-media-moderation"] });
+    },
+    onError: (error) => toast.error(error.message || "Media review could not be saved."),
+  });
+
   const castingCalls = useQuery({
     queryKey: ["admin-casting-calls"],
     queryFn: async () => {
@@ -369,7 +396,7 @@ function AdminToolsPage() {
     { id: "chats" as const, label: "Chat review", allowed: permissions.data?.["review_chats"] === true },
     { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.["view_audit_logs"] === true },
     { id: "enquiries" as const, label: "Enquiries", allowed: permissions.data?.["manage_enquiries"] === true },
-    { id: "reports" as const, label: "Reports & moderation", allowed: permissions.data?.["moderate_content"] === true },
+    { id: "reports" as const, label: "Reports", allowed: permissions.data?.["moderate_content"] === true },\n    { id: "media" as const, label: "Media review", allowed: permissions.data?.["superAdmin"] === true },
     { id: "castings" as const, label: "Casting & projects", allowed: permissions.data?.["manage_castings"] === true },
     { id: "admins" as const, label: "Admin permissions", allowed: permissions.data?.["superAdmin"] === true },
   ], [permissions.data]);
@@ -558,6 +585,34 @@ function AdminToolsPage() {
               </article>
             ))}
             {reports.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">There are no profile reports to review.</p>}
+          </div>
+        </div>
+      )}
+
+      {tab === "media" && activeTabAllowed && (
+        <div className="mt-8">
+          <h2 className="font-display text-3xl">Platform-wide media review</h2>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Only the Super Administrator can approve or reject uploads. New media stays private until approved. Review images, videos, model profile photos, avatars, agency logos and child media here. Reject any nudity, pornography, sexually explicit or exploitative content.</p>
+          {mediaQueue.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading media awaiting review…</p>}
+          {mediaQueue.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">The media queue could not be loaded. Refresh your Super Administrator session.</p>}
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            {mediaQueue.data?.map((item) => (
+              <article key={item.id} className="border border-border bg-card p-5">
+                <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                  <div><h3 className="font-medium">{item.owner_name}</h3><p className="mt-1 text-xs uppercase tracking-wider text-primary">{item.account_type.replaceAll("_"," ")} · {item.media_scope.replaceAll("_"," ")}</p><p className="mt-1 text-xs text-muted-foreground">{item.mime_type} · {(item.file_size_bytes / (1024 * 1024)).toFixed(1)} MB · {dateLabel(item.created_at)}</p></div>
+                  <span className="text-xs uppercase tracking-wider text-muted-foreground">{item.moderation_status}</span>
+                </div>
+                {item.preview_url && item.media_type === "video" ? <video controls playsInline preload="metadata" src={item.preview_url} className="max-h-[420px] w-full bg-black" /> : item.preview_url ? <img src={item.preview_url} alt="Media submitted for review" className="max-h-[420px] w-full bg-muted object-contain" /> : <p className="border border-border p-5 text-sm text-muted-foreground">Preview is unavailable. The media file may not have finished uploading.</p>}
+                {item.caption && <p className="mt-4 whitespace-pre-wrap text-sm">{item.caption}</p>}
+                {item.media_scope === "child_artist_photo" && <p className="mt-3 text-xs text-muted-foreground">Guardian consent recorded: {item.guardian_consent ? "Yes" : "No"}. Child profile approval is also required.</p>}
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
+                  <Button size="sm" variant="luxe" disabled={reviewMedia.isPending || !item.preview_url} onClick={() => reviewMedia.mutate({id:item.id,decision:"approved"})}>Approve & publish</Button>
+                  <Button size="sm" variant="couture" disabled={reviewMedia.isPending} onClick={() => reviewMedia.mutate({id:item.id,decision:"rejected"})}>Reject</Button>
+                  <Button size="sm" variant="quiet" disabled={reviewMedia.isPending} onClick={() => reviewMedia.mutate({id:item.id,decision:"blocked"})}>Block</Button>
+                </div>
+              </article>
+            ))}
+            {mediaQueue.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">No media is currently waiting for review.</p>}
           </div>
         </div>
       )}
