@@ -19,7 +19,7 @@ const ADMIN_PERMISSIONS = [
   ["view_audit_logs", "View audit and deletion history"],
 ] as const;
 
-type AdminTab = "members" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "media" | "castings" | "admins";
+type AdminTab = "members" | "deletions" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "media" | "castings" | "admins";
 type Member = {
   user_id: string; email: string; full_name: string; account_type: string | null; model_approval_status: string | null;
   premium_active: boolean; premium_status: string | null; premium_source: string | null; premium_ends_at: string | null;
@@ -48,7 +48,7 @@ const dateLabel = (value: string | null | undefined) =>
 
 export const Route = createFileRoute("/_authenticated/admin-tools")({
   validateSearch: (search: Record<string, unknown>): { tab: AdminTab } => ({
-    tab: ["members", "contacts", "chats", "audit", "enquiries", "reports", "media", "castings", "admins"].includes(String(search["tab"])) ? search["tab"] as AdminTab : "members",
+    tab: ["members", "deletions", "contacts", "chats", "audit", "enquiries", "reports", "media", "castings", "admins"].includes(String(search["tab"])) ? search["tab"] as AdminTab : "members",
   }),
   head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }, { name: "description", content: "DREAMARTZ member management tools." }, { property: "og:title", content: "Admin Tools — DREAMARTZ" }, { property: "og:description", content: "DREAMARTZ member management tools." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminToolsPage,
@@ -92,7 +92,7 @@ function AdminToolsPage() {
       if (error) throw error;
       return (data ?? []) as unknown as Member[];
     },
-    enabled: tab === "members" && permissions.data?.["manage_members"] === true,
+    enabled: (tab === "members" || tab === "deletions") && permissions.data?.["manage_members"] === true,
     retry: false,
   });
 
@@ -393,6 +393,7 @@ function AdminToolsPage() {
 
   const tabs = useMemo(() => [
     { id: "members" as const, label: "Members & Premium", allowed: permissions.data?.["manage_members"] === true },
+    { id: "deletions" as const, label: "Delete member accounts", allowed: permissions.data?.["manage_members"] === true },
     { id: "contacts" as const, label: "Private contacts", allowed: permissions.data?.["view_private_contacts"] === true },
     { id: "chats" as const, label: "Chat review", allowed: permissions.data?.["review_chats"] === true },
     { id: "audit" as const, label: "Audit & history", allowed: permissions.data?.["view_audit_logs"] === true },
@@ -461,9 +462,6 @@ function AdminToolsPage() {
                     ) : !member.premium_active ? <span className="text-xs text-muted-foreground">Premium can be granted after model approval or agency profile completion</span> : <span className="text-xs text-muted-foreground">Founding / paid membership managed separately</span>}
                   </div>
                 )}
-                <div className="mt-4 flex justify-end">
-                  <Button variant="destructive" size="sm" disabled={deleteMemberAccount.isPending} onClick={() => { if (window.confirm(`Permanently delete ${member.full_name || member.email} and all account data?`)) deleteMemberAccount.mutate(member.user_id); }}>{member.account_type === "model" ? "Delete model profile & account" : "Delete account"}</Button>
-                </div>
               </article>
             ))}
             {members.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">No matching member accounts.</p>}
@@ -471,6 +469,35 @@ function AdminToolsPage() {
         </div>
       )}
 
+      {tab === "deletions" && activeTabAllowed && (
+        <div className="mt-8">
+          <h2 className="font-display text-3xl">Delete member accounts</h2>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Search for a model or another member account. Review the name, email and account type before permanently deleting it. This removes the account and its owned uploaded files. The action is recorded in the administrator audit history. The last Super Admin account is protected.</p>
+          <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Search by model name or email" className="mt-6 h-12 w-full max-w-xl border border-border bg-background px-4 text-sm" />
+          {members.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading member directory…</p>}
+          {members.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Member directory could not be loaded. Check the account-management permission.</p>}
+          <div className="mt-6 space-y-3">
+            {members.data?.map((member) => (
+              <article key={member.user_id} className="border border-border bg-card p-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl">{member.full_name || "DREAMARTZ member"}</h3>
+                    <p className="mt-1 break-all text-xs text-muted-foreground">{member.email}</p>
+                    <p className="mt-2 text-xs uppercase tracking-wider text-muted-foreground">{member.account_type?.replace("_", " ") || "Administrator account"} · {member.model_approval_status || "—"}</p>
+                  </div>
+                  <Button variant="destructive" size="sm" disabled={deleteMemberAccount.isPending} onClick={() => {
+                    const label = `${member.full_name || member.email} (${member.email})`;
+                    if (window.confirm(`PERMANENTLY DELETE ${label} and all account data and uploaded files? This cannot be undone.`)) {
+                      deleteMemberAccount.mutate(member.user_id);
+                    }
+                  }}>{member.account_type === "model" ? "Delete model account" : "Delete account"}</Button>
+                </div>
+              </article>
+            ))}
+            {members.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">No matching accounts found.</p>}
+          </div>
+        </div>
+      )}
       {tab === "contacts" && activeTabAllowed && (
         <div className="mt-8">
           <h2 className="font-display text-3xl">Private model & agency contacts</h2>
