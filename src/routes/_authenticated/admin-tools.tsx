@@ -37,7 +37,7 @@ type ChatMessage = {
 type AuditRow = { id: string; admin_id: string | null; action: string; target_type: string | null; target_id: string | null; metadata: Record<string, unknown>; created_at: string };
 type DeletedRow = { id: string; user_id: string; full_name_snapshot: string | null; account_type_snapshot: string | null; deleted_at: string };
 type AdminRow = { user_id: string; email: string; permissions: string[]; is_super_admin: boolean; created_at: string };
-type Candidate = { user_id: string; email: string; full_name: string | null; account_type: string | null; is_admin: boolean; is_super_admin: boolean };
+type Candidate = { user_id: string; email: string; full_name: string | null; account_type: string | null; city: string | null; state: string | null; country: string | null; is_admin: boolean; is_super_admin: boolean };
 type Enquiry = { id: string; name: string; email: string; topic: string; message: string; status: string; created_at: string; resolved_at: string | null };
 type ContentReport = { id: string; reporter_id: string; target_user_id: string; target_name: string | null; reason: string; details: string; status: string; created_at: string; reviewed_at: string | null; admin_note: string | null };
 type MediaReview = { id: string; owner_id: string; owner_name: string; account_type: string; media_scope: string; media_type: string; bucket_id: string; storage_path: string; subject_id: string | null; caption: string; mime_type: string; file_size_bytes: number; guardian_consent: boolean; moderation_status: string; created_at: string; preview_url: string | null };
@@ -64,6 +64,7 @@ function AdminToolsPage() {
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [adminEmail, setAdminEmail] = useState("");
   const [candidate, setCandidate] = useState<Candidate | null>(null);
+  const [candidateResults, setCandidateResults] = useState<Candidate[]>([]);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>(["access_admin"]);
   const [premiumMonths, setPremiumMonths] = useState("2");
   const [castingId, setCastingId] = useState<string | null>(null);
@@ -379,12 +380,13 @@ function AdminToolsPage() {
     mutationFn: async (email: string) => {
       const { data, error } = await db.rpc("admin_find_user_by_email", { _email: email.trim() });
       if (error) throw error;
-      return ((data ?? []) as unknown as Candidate[])[0] ?? null;
+      return (data ?? []) as unknown as Candidate[];
     },
-    onSuccess: (result) => {
-      setCandidate(result);
-      setSelectedPermissions(result?.is_admin ? (adminUsers.data?.find((item) => item.user_id === result.user_id)?.permissions ?? []) : ["access_admin"]);
-      if (!result) toast.error("No confirmed DREAMARTZ account was found for that email.");
+    onSuccess: (results) => {
+      setCandidate(null);
+      setCandidateResults(results);
+      setSelectedPermissions(["access_admin"]);
+      if (!results.length) toast.error("No confirmed DREAMARTZ account matched that name, email or location.");
     },
     onError: (error) => toast.error(error.message || "Could not look up this account. Confirm your administrator session."),
   });
@@ -702,11 +704,13 @@ function AdminToolsPage() {
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Only the Super Administrator can add administrators, change their permissions or revoke their access. The Super Administrator account is protected.</p>
           <div className="mt-8 border border-border bg-card p-5 md:p-7">
             <h3 className="font-display text-2xl">Add or update an administrator</h3>
-            <form className="mt-4 flex max-w-2xl flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setCandidate(null); findCandidate.mutate(adminEmail); }}>
-              <input type="email" required value={adminEmail} onChange={(event) => setAdminEmail(event.target.value)} placeholder="Exact confirmed account email" className="h-12 min-w-0 flex-1 border border-border bg-background px-4 text-sm" />
-              <Button type="submit" variant="couture" disabled={findCandidate.isPending || adminUsers.isLoading || adminUsers.isError}>Find account</Button>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Search using a member's name, email address, city, state or country. Only existing accounts with confirmed email addresses can be selected.</p>
+            <form className="mt-4 flex max-w-2xl flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setCandidate(null); setCandidateResults([]); findCandidate.mutate(adminEmail); }}>
+              <input type="text" required minLength={2} value={adminEmail} onChange={(event) => setAdminEmail(event.target.value)} placeholder="Member name, email, city or location" className="h-12 min-w-0 flex-1 border border-border bg-background px-4 text-sm" />
+              <Button type="submit" variant="couture" disabled={findCandidate.isPending || adminUsers.isLoading || adminUsers.isError}>{findCandidate.isPending ? "Searching…" : "Search members"}</Button>
             </form>
-            {candidate && <div className="mt-6 border-t border-border pt-5"><p className="font-medium">{candidate.full_name || "DREAMARTZ account"}</p><p className="mt-1 text-xs text-muted-foreground">{candidate.email} · {candidate.account_type?.replace("_"," ") || "Account"}</p>{candidate.is_super_admin ? <p className="mt-4 text-sm text-primary">This is the protected Super Administrator account. Its permissions cannot be changed or revoked here.</p> : <><div className="mt-5 grid gap-3 sm:grid-cols-2">{ADMIN_PERMISSIONS.map(([key,label]) => <label key={key} className="flex items-start gap-3 text-sm"><input type="checkbox" checked={selectedPermissions.includes(key)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current,key] : current.filter((value) => value !== key))} className="mt-1" /><span>{label}</span></label>)}</div><div className="mt-5 flex flex-wrap gap-3"><Button variant="luxe" disabled={saveAdminPermissions.isPending || selectedPermissions.length===0 || !selectedPermissions.includes("access_admin") || candidate.is_super_admin} onClick={() => saveAdminPermissions.mutate()}>{candidate.is_admin ? "Save permissions" : "Grant administrator access"}</Button><Button variant="quiet" onClick={() => setCandidate(null)}>Cancel</Button></div></>}</div>}
+            {candidateResults.length > 0 && <div className="mt-5 space-y-2 border-t border-border pt-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Matching accounts — select the correct member</p>{candidateResults.map((item) => <button type="button" key={item.user_id} onClick={() => { setCandidate(item); setSelectedPermissions(item.is_admin ? (adminUsers.data?.find((admin) => admin.user_id === item.user_id)?.permissions ?? ["access_admin"]) : ["access_admin"]); }} className={`w-full border p-4 text-left transition-colors ${candidate?.user_id === item.user_id ? "border-primary bg-primary/5" : "border-border hover:border-primary/60"}`}><span className="block font-medium">{item.full_name || "DREAMARTZ member"}</span><span className="mt-1 block text-xs text-muted-foreground">{item.city || "City not added"}{item.state ? `, ${item.state}` : ""}{item.country ? `, ${item.country}` : ""}</span><span className="mt-1 block text-xs text-muted-foreground">{item.email} · {item.account_type?.replaceAll("_"," ") || "Account"}{item.is_admin ? " · Existing admin" : ""}</span></button>)}</div>}
+            {candidate && <div className="mt-6 border-t border-border pt-5"><p className="font-medium">{candidate.full_name || "DREAMARTZ account"}</p><p className="mt-1 text-xs text-muted-foreground">{candidate.city || "City not added"}{candidate.state ? `, ${candidate.state}` : ""}{candidate.country ? `, ${candidate.country}` : ""} · {candidate.email}</p>{candidate.is_super_admin ? <p className="mt-4 text-sm text-primary">This is the protected Super Administrator account. Its permissions cannot be changed or revoked here.</p> : <><div className="mt-5 grid gap-3 sm:grid-cols-2">{ADMIN_PERMISSIONS.map(([key,label]) => <label key={key} className="flex items-start gap-3 text-sm"><input type="checkbox" checked={selectedPermissions.includes(key)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current,key] : current.filter((value) => value !== key))} className="mt-1" /><span>{label}</span></label>)}</div><div className="mt-5 flex flex-wrap gap-3"><Button variant="luxe" disabled={saveAdminPermissions.isPending || selectedPermissions.length===0 || !selectedPermissions.includes("access_admin") || candidate.is_super_admin} onClick={() => saveAdminPermissions.mutate()}>{candidate.is_admin ? "Save permissions" : "Grant administrator access"}</Button><Button variant="quiet" onClick={() => setCandidate(null)}>Cancel</Button></div></>}</div>}
           </div>
           <h3 className="mt-10 font-display text-2xl">Current administrators</h3>
           {adminUsers.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading administrators…</p>}
