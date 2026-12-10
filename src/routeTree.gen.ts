@@ -21,6 +21,7 @@ import { Route as NewJoineesRouteImport } from './routes/new-joinees'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PremiumModelsRouteImport } from './routes/premium-models'
+import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -91,7 +92,7 @@ const PremiumModelsRoute = PremiumModelsRouteImport.update({
   path: '/premium-models',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PrivacyRoute = PrivacyRouteImport.update({
+const PortfolioRoute = PortfolioRouteImport.update({\n  id: '/portfolio',\n  path: '/portfolio',\n  getParentRoute: () => rootRouteImport,\n} as any)\nconst PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
@@ -413,7 +414,7 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PremiumModelsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/privacy': {
+    '/portfolio': {\n      id: '/portfolio'\n      path: '/portfolio'\n      fullPath: '/portfolio'\n      preLoaderRoute: typeof PortfolioRouteImport\n      parentRoute: typeof rootRouteImport\n    }\n    '/privacy': {
       id: '/privacy'
       path: '/privacy'
       fullPath: '/privacy'
