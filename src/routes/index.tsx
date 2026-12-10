@@ -149,7 +149,7 @@ function ModelWelcome() {
           <p className="absolute bottom-8 left-8 font-display text-3xl text-foreground">Women in fashion.</p>
         </div>
         <div className="relative h-[clamp(320px,40vw,560px)] min-w-0 w-full overflow-hidden bg-black">
-          <img src={maleModel} alt="Male fashion model in a black suit, photographed in monochrome against a dramatic black studio background" loading="lazy" decoding="async" className="absolute inset-0 size-full object-contain object-center grayscale" />
+          <img src={maleModel} alt="Male fashion model in a black suit, photographed in monochrome against a dramatic black studio background" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover object-center grayscale" />
           <div className="absolute inset-0 bg-fade-up" />
           <p className="absolute bottom-8 left-8 font-display text-3xl text-foreground">Mens in fashion.</p>
         </div>
