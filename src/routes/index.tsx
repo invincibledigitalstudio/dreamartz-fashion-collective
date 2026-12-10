@@ -179,7 +179,7 @@ function ModelWelcome() {
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Button asChild variant="couture" size="lg"><Link to="/discover">Discover models</Link></Button>
-            <Button asChild variant="outline" size="lg"><Link to="/join" search={{ type: "model" }}>JOIN AS MODEL</Link></Button>
+            <Button asChild variant="couture" size="lg"><Link to="/join" search={{ type: "model" }}>JOIN AS MODEL</Link></Button>
           </div>
         </div>
       </div>
