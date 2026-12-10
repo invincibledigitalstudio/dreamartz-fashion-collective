@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 const db = supabase as unknown as SupabaseClient;
 const VIDEO_BUCKET = "platform-media";
-const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
 type EditorialVideo = {
   id: string;
@@ -59,7 +59,7 @@ function EditorialPage() {
     mutationFn: async () => {
       if (!selectedFile) throw new Error("Please choose a video first.");
       if (!["video/mp4", "video/webm"].includes(selectedFile.type)) throw new Error("Please upload an MP4 or WebM video.");
-      if (selectedFile.size > MAX_VIDEO_BYTES) throw new Error("The maximum video size is 100 MB.");
+      if (selectedFile.size > MAX_VIDEO_BYTES) throw new Error("The maximum video size is 50 MB.");
       if (!policyAccepted) throw new Error("Please accept the DREAMARTZ content rules before uploading.");
       const { data: auth, error: authError } = await db.auth.getUser();
       if (authError || !auth.user) throw new Error("Please sign in with an eligible DREAMARTZ member account to upload.");
@@ -106,11 +106,11 @@ function EditorialPage() {
           <div>
             <p className="eyebrow text-primary">Share a video</p>
             <h2 className="mt-2 font-display text-2xl md:text-3xl">Add your work to Editorial</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Eligible members across Models, Agencies, Photographers, Makeup Artists, Stylists and Brands can upload an MP4 or WebM video (up to 100 MB).</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Eligible members across Models, Agencies, Photographers, Makeup Artists, Stylists and Brands can upload an MP4 or WebM video (up to 50 MB).</p>
           </div>
         </div>
         <label className="mt-6 block text-sm font-medium" htmlFor="editorial-video-file">Choose video</label>
-        <input id="editorial-video-file" type="file" accept="video/mp4,video/webm" onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm file:mr-4 file:rounded-none file:border file:border-border file:bg-background file:px-4 file:py-2 file:text-sm file:font-medium" />
+        <input id="editorial-video-file" type="file" accept="video/mp4,video/webm" onChange={(event) => { const file = event.target.files?.[0] ?? null; if (file && file.size > MAX_VIDEO_BYTES) { toast.error("Please choose a video smaller than 50 MB."); event.target.value = ""; setSelectedFile(null); return; } setSelectedFile(file); }} className="mt-2 block w-full text-sm file:mr-4 file:rounded-none file:border file:border-border file:bg-background file:px-4 file:py-2 file:text-sm file:font-medium" />
         {selectedFile && <p className="mt-2 text-xs text-muted-foreground">{selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(1)} MB</p>}
         <label className="mt-5 block text-sm font-medium" htmlFor="editorial-caption">Caption</label>
         <textarea id="editorial-caption" value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={1200} rows={3} placeholder="Tell the community about your video…" className="mt-2 w-full border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary" />
