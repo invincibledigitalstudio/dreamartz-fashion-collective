@@ -19,13 +19,13 @@ import stylist from "@/assets/stylist-atelier.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DREAMARTZ — Where Talent Meets Opportunity" },
+      { title: "DreamArtz — Where Talent Meets Opportunity" },
       {
         name: "description",
         content:
           "A premium fashion and talent discovery platform connecting models, brands, agencies, photographers, makeup artists and stylists — starting in India.",
       },
-      { property: "og:title", content: "DREAMARTZ — Where Talent Meets Opportunity" },
+      { property: "og:title", content: "DreamArtz — Where Talent Meets Opportunity" },
       {
         property: "og:description",
         content: "Connecting models, brands, agencies and fashion creatives. Starting in India, built for the world.",
@@ -85,7 +85,7 @@ function Hero() {
           meets <em className="text-gold-gradient">opportunity.</em>
         </h1>
         <p className="mt-8 max-w-xl animate-rise text-base leading-relaxed text-foreground/75 md:text-lg">
-          DREAMARTZ connects models, brands, agencies and creative professionals — photographers, makeup artists
+          DreamArtz connects models, brands, agencies and creative professionals — photographers, makeup artists
           and stylists — on one elegant platform built to get you seen, cast and booked.
         </p>
         <div className="mt-10 flex animate-rise flex-col gap-3 sm:flex-row">
@@ -93,7 +93,7 @@ function Hero() {
             <Link to="/castings">Explore Opportunities</Link>
           </Button>
           <Button asChild variant="couture" size="xl">
-            <Link to="/join">Join DREAMARTZ</Link>
+            <Link to="/join">Join DreamArtz</Link>
           </Button>
         </div>
         <dl className="mt-14 hidden animate-rise grid-cols-3 gap-10 border-t border-border pt-8 sm:grid sm:max-w-xl">
@@ -144,7 +144,7 @@ function ModelWelcome() {
         <p className="eyebrow text-primary">Every face. Every possibility.</p>
         <h2 className="mt-5 text-4xl md:text-6xl">A stage for <em className="text-gold-gradient">all models.</em></h2>
         <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-muted-foreground md:text-base">
-          Explore the DREAMARTZ fashion collective and discover talent across every style.
+          Explore the DreamArtz fashion collective and discover talent across every style.
         </p>
         <div className="mx-auto mt-10 grid max-w-xl grid-cols-2 border border-border" role="tablist" aria-label="Choose model category">
           <button
@@ -316,7 +316,7 @@ function NewJoineesHome() {
         <SectionHeading
           eyebrow="A warm welcome"
           title={<>Meet our <em className="text-primary">new joinees.</em></>}
-          intro="A photo wall welcoming the newest models to the DREAMARTZ community."
+          intro="A photo wall welcoming the newest models to the DreamArtz community."
         />
         <Button asChild variant="couture" size="lg">
           <Link to="/join" search={{ type: "model" }}>Join the community</Link>
@@ -335,7 +335,7 @@ function NewJoineesHome() {
             const photo = (
               <img
                 src={model.avatar_url!}
-                alt="DREAMARTZ model profile photo"
+                alt="DreamArtz model profile photo"
                 loading="lazy"
                 decoding="async"
                 className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
@@ -427,7 +427,7 @@ function PremiumModelsHome() {
   return (
     <section className="container-luxe py-20 md:py-28">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <SectionHeading eyebrow="Featured talent" title={<>Premium <em className="text-primary">models.</em></>} intro="Discover approved models with Premium visibility and priority placement on DREAMARTZ." />
+        <SectionHeading eyebrow="Featured talent" title={<>Premium <em className="text-primary">models.</em></>} intro="Discover approved models with Premium visibility and priority placement on DreamArtz." />
         <Button asChild variant="couture" size="lg"><Link to="/premium-models">View all Premium Models</Link></Button>
       </div>
       {premium.isLoading && <p className="mt-10 text-sm text-muted-foreground">Loading Premium profiles…</p>}
@@ -515,7 +515,7 @@ function FeaturedBrands() {
                 Houses that <em className="text-primary">cast</em> here.
               </>
             }
-            intro="Fashion, beauty and jewellery brands use DREAMARTZ to post castings, review portfolios and book talent directly."
+            intro="Fashion, beauty and jewellery brands use DreamArtz to post castings, review portfolios and book talent directly."
           />
           <div className="mt-12 border-y border-border py-10">
             <p className="eyebrow text-primary">A growing community</p>
@@ -630,7 +630,7 @@ function Trust() {
                 Safe by <em className="text-primary">design.</em>
               </>
             }
-            intro="Fashion should be glamorous, never risky. Safety is built into every part of DREAMARTZ."
+            intro="Fashion should be glamorous, never risky. Safety is built into every part of DreamArtz."
           />
         </div>
         <div className="grid gap-px bg-border sm:grid-cols-2 lg:col-span-8">
