@@ -43,12 +43,12 @@ export function AppInstall() {
   return (
     <>
       {offline && <div role="status" className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-center gap-3 border-t border-border bg-background px-5 py-4 text-sm text-foreground"><WifiOff className="size-4 shrink-0 text-primary" />You're offline. Sign-in, profiles and messaging need an internet connection.</div>}
-      {!installed && <Button variant="quiet" className="mt-5 px-0" onClick={() => void install()}><Download />{prompt ? "Install DREAMARTZ" : "Add to home screen"}</Button>}
+      {!installed && <Button variant="quiet" className="mt-5 px-0" onClick={() => void install()}><Download />{prompt ? "Install DreamArtz" : "Add to home screen"}</Button>}
       <Dialog open={guide} onOpenChange={setGuide}>
         <DialogContent className="border-border bg-background">
           <Smartphone className="size-8 text-primary" strokeWidth={1} />
-          <DialogTitle className="font-display text-3xl">DREAMARTZ, on your home screen.</DialogTitle>
-          <DialogDescription>Open the published DREAMARTZ site in your phone's browser.</DialogDescription>
+          <DialogTitle className="font-display text-3xl">DreamArtz, on your home screen.</DialogTitle>
+          <DialogDescription>Open the published DreamArtz site in your phone's browser.</DialogDescription>
           <div className="space-y-5 text-sm leading-relaxed text-muted-foreground">
             <p><strong className="text-foreground">iPhone / iPad:</strong> In Safari, tap Share, then Add to Home Screen.</p>
             <p><strong className="text-foreground">Android:</strong> In Chrome, open the browser menu and choose Install app or Add to Home screen, when available.</p>
