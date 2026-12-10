@@ -169,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/new-joinees': typeof NewJoineesRoute
   '/login': typeof LoginRoute
   '/premium-models': typeof PremiumModelsRoute
+  '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
