@@ -170,20 +170,29 @@ export type Database = {
       get_public_model_profile: {
         Args: { _model_id: string }
         Returns: {
-          age_years: number
-          avatar_path: string
+          age_years: number | null
+          avatar_path: string | null
           bio: string
+          bust_cm: number | null
           categories: string[]
-          city: string
-          country: string
+          chest_cm: number | null
+          city: string | null
+          clothing_size: string | null
+          country: string | null
+          eye_colour: string | null
           experience_years: number
           full_name: string
-          gender: string
-          height_cm: number
+          gender: string | null
+          hair_colour: string | null
+          height_cm: number | null
+          hips_cm: number | null
           id: string
-          instagram_url: string
+          instagram_url: string | null
+          is_founding_member: boolean
+          is_premium: boolean
           skills: string[]
-          website_url: string
+          waist_cm: number | null
+          website_url: string | null
         }[]
       }
       is_model_account: { Args: { _user_id: string }; Returns: boolean }
