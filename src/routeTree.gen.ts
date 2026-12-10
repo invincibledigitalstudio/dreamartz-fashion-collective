@@ -21,6 +21,7 @@ import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PremiumModelsRouteImport } from './routes/premium-models'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -85,6 +86,11 @@ const LoginRoute = LoginRouteImport.update({
 const PremiumModelsRoute = PremiumModelsRouteImport.update({
   id: '/premium-models',
   path: '/premium-models',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortfolioRoute = PortfolioRouteImport.update({
+  id: '/portfolio',
+  path: '/portfolio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/premium-models': typeof PremiumModelsRoute
   '/privacy': typeof PrivacyRoute
+  '/portfolio': typeof PortfolioRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -240,6 +247,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/premium-models'
     | '/privacy'
+    | '/portfolio'
+    | '/portfolio'
+    | '/portfolio'
     | '/reset-password'
     | '/terms'
     | '/account'
@@ -315,6 +325,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PremiumModelsRoute: typeof PremiumModelsRoute
   PrivacyRoute: typeof PrivacyRoute
+  PortfolioRoute: typeof PortfolioRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
@@ -397,6 +408,13 @@ declare module '@tanstack/react-router' {
       path: '/premium-models'
       fullPath: '/premium-models'
       preLoaderRoute: typeof PremiumModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portfolio': {
+      id: '/portfolio'
+      path: '/portfolio'
+      fullPath: '/portfolio'
+      preLoaderRoute: typeof PortfolioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -524,6 +542,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PremiumModelsRoute: PremiumModelsRoute,
   PrivacyRoute: PrivacyRoute,
+  PortfolioRoute: PortfolioRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,
