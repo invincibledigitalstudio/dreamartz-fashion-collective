@@ -48,6 +48,7 @@ function Index() {
     <>
       <Hero />
       <Marquee />
+      <DreamArtzEditorial />
       <ExploreSpotlight />
       <ModelWelcome />
       <Roles />
@@ -136,6 +137,63 @@ function Marquee() {
   );
 }
 
+
+function DreamArtzEditorial() {
+  const stories = [
+    {
+      category: "The fashion edit",
+      title: "Runway, reimagined",
+      description: "Explore the ideas, silhouettes and creative voices shaping fashion now.",
+      image: runway,
+    },
+    {
+      category: "Beauty & grooming",
+      title: "The details behind the look",
+      description: "A closer look at makeup, grooming and the artistry behind every frame.",
+      image: backstage,
+    },
+    {
+      category: "Behind the lens",
+      title: "More than a photograph",
+      description: "Discover the creative direction, lighting and collaboration behind strong imagery.",
+      image: photographer,
+    },
+  ];
+
+  return (
+    <section className="container-luxe py-20 md:py-28" aria-labelledby="dreamartz-editorial-heading">
+      <div className="flex flex-col justify-between gap-7 md:flex-row md:items-end">
+        <div className="max-w-2xl">
+          <p className="eyebrow text-primary">Ideas, inspiration & industry</p>
+          <h2 id="dreamartz-editorial-heading" className="mt-4 font-display text-4xl md:text-6xl">
+            DREAMARTZ <em className="text-gold-gradient">Editorial.</em>
+          </h2>
+          <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground md:text-base">
+            Your read on fashion, beauty, photography and the creative people behind every look. Discover fresh perspectives from across the industry.
+          </p>
+        </div>
+        <Button asChild variant="luxe" size="lg">
+          <Link to="/explore">Explore all stories <ArrowUpRight className="ml-2 size-4" /></Link>
+        </Button>
+      </div>
+
+      <div className="mt-10 grid gap-5 md:grid-cols-3">
+        {stories.map((story) => (
+          <Link to="/explore" key={story.title} className="group block">
+            <div className="relative aspect-[4/3] overflow-hidden bg-card">
+              <img src={story.image} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent opacity-70" />
+              <span className="absolute bottom-4 left-4 eyebrow text-white">{story.category}</span>
+            </div>
+            <h3 className="mt-5 font-display text-2xl transition-colors group-hover:text-primary md:text-3xl">{story.title}</h3>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{story.description}</p>
+            <span className="mt-4 inline-flex items-center text-xs uppercase tracking-[0.14em] text-primary">Read the edit <ArrowUpRight className="ml-2 size-4" /></span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function ExploreSpotlight() {
   return (
