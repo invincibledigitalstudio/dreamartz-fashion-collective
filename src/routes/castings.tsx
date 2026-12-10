@@ -15,9 +15,9 @@ type Casting = { id: string; title: string; description: string; requirements: s
 
 export const Route = createFileRoute("/castings")({
   head: () => ({ meta: [
-    { title: "Casting Calls & Jobs — DREAMARTZ" },
-    { name: "description", content: "Browse verified fashion casting calls and apply to opportunities on DREAMARTZ." },
-    { property: "og:title", content: "Casting Calls & Jobs — DREAMARTZ" },
+    { title: "Casting Calls & Jobs — DreamArtz" },
+    { name: "description", content: "Browse verified fashion casting calls and apply to opportunities on DreamArtz." },
+    { property: "og:title", content: "Casting Calls & Jobs — DreamArtz" },
     { property: "og:description", content: "Fashion casting calls and creative jobs from brands and agencies." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
@@ -73,7 +73,7 @@ function CastingsPage() {
 
   return (
     <>
-      <PageHero eyebrow="Casting calls" title={<>Open <em className="text-gold-gradient">castings.</em></>} intro="Genuine opportunities from the DREAMARTZ team. Browse the details and apply directly from your model account." image={runway} />
+      <PageHero eyebrow="Casting calls" title={<>Open <em className="text-gold-gradient">castings.</em></>} intro="Genuine opportunities from the DreamArtz team. Browse the details and apply directly from your model account." image={runway} />
       <section className="container-luxe py-16 md:py-24">
         {castings.isLoading && <p className="text-sm text-muted-foreground">Loading current opportunities…</p>}
         {castings.isError && <p role="alert" className="border border-border p-5 text-sm text-muted-foreground">Casting calls could not be loaded. Please refresh.</p>}
@@ -102,7 +102,7 @@ function CastingsPage() {
             </article>
           ))}
         </div>
-        {castings.data?.length === 0 && <div className="mx-auto max-w-3xl border border-border bg-card px-8 py-14 text-center md:px-14 md:py-20"><p className="eyebrow text-primary">Casting board</p><h2 className="mt-5 font-display text-4xl md:text-5xl">No live casting calls just yet.</h2><p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">We only publish genuine opportunities submitted and reviewed by DREAMARTZ. Check back as new castings are approved.</p><Button asChild variant="couture" size="lg" className="mt-8"><Link to="/join">Join as talent</Link></Button></div>}
+        {castings.data?.length === 0 && <div className="mx-auto max-w-3xl border border-border bg-card px-8 py-14 text-center md:px-14 md:py-20"><p className="eyebrow text-primary">Casting board</p><h2 className="mt-5 font-display text-4xl md:text-5xl">No live casting calls just yet.</h2><p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">We only publish genuine opportunities submitted and reviewed by DreamArtz. Check back as new castings are approved.</p><Button asChild variant="couture" size="lg" className="mt-8"><Link to="/join">Join as talent</Link></Button></div>}
       </section>
     </>
   );
