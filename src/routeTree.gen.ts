@@ -17,6 +17,7 @@ import { Route as CastingsRouteImport } from './routes/castings'
 import { Route as ChildArtistsRouteImport } from './routes/child-artists'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as NewJoineesRouteImport } from './routes/new-joinees'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PremiumModelsRouteImport } from './routes/premium-models'
@@ -71,6 +72,9 @@ const DiscoverRoute = DiscoverRouteImport.update({
   id: '/discover',
   path: '/discover',
   getParentRoute: () => rootRouteImport,
+} as any)
+const NewJoineesRoute = NewJoineesRouteImport.update({
+  id: '/new-joinees', path: '/new-joinees', getParentRoute: () => rootRouteImport,
 } as any)
 const JoinRoute = JoinRouteImport.update({
   id: '/join',
@@ -161,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/discover': typeof DiscoverRoute
   '/join': typeof JoinRoute
+  '/new-joinees': typeof NewJoineesRoute
   '/login': typeof LoginRoute
   '/premium-models': typeof PremiumModelsRoute
   '/privacy': typeof PrivacyRoute
@@ -237,6 +242,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/discover'
     | '/join'
+    | '/new-joinees'
     | '/login'
     | '/premium-models'
     | '/privacy'
@@ -312,6 +318,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   DiscoverRoute: typeof DiscoverRoute
   JoinRoute: typeof JoinRoute
+  NewJoineesRoute: typeof NewJoineesRoute
   LoginRoute: typeof LoginRoute
   PremiumModelsRoute: typeof PremiumModelsRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -383,6 +390,13 @@ declare module '@tanstack/react-router' {
       path: '/join'
       fullPath: '/join'
       preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new-joinees': {
+      id: '/new-joinees'
+      path: '/new-joinees'
+      fullPath: '/new-joinees'
+      preLoaderRoute: typeof NewJoineesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -521,6 +535,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   DiscoverRoute: DiscoverRoute,
   JoinRoute: JoinRoute,
+  NewJoineesRoute: NewJoineesRoute,
   LoginRoute: LoginRoute,
   PremiumModelsRoute: PremiumModelsRoute,
   PrivacyRoute: PrivacyRoute,
