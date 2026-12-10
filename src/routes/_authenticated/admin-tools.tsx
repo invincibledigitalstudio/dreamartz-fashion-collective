@@ -51,7 +51,7 @@ export const Route = createFileRoute("/_authenticated/admin-tools")({
   validateSearch: (search: Record<string, unknown>): { tab: AdminTab } => ({
     tab: ["members", "deletions", "contacts", "chats", "audit", "enquiries", "reports", "media", "editorial", "castings", "admins"].includes(String(search["tab"])) ? search["tab"] as AdminTab : "members",
   }),
-  head: () => ({ meta: [{ title: "Admin Tools — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }, { name: "description", content: "DREAMARTZ member management tools." }, { property: "og:title", content: "Admin Tools — DREAMARTZ" }, { property: "og:description", content: "DREAMARTZ member management tools." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Admin Tools — DreamArtz" }, { name: "robots", content: "noindex, nofollow" }, { name: "description", content: "DreamArtz member management tools." }, { property: "og:title", content: "Admin Tools — DreamArtz" }, { property: "og:description", content: "DreamArtz member management tools." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminToolsPage,
 });
 
@@ -386,7 +386,7 @@ function AdminToolsPage() {
       setCandidate(null);
       setCandidateResults(results);
       setSelectedPermissions(["access_admin"]);
-      if (!results.length) toast.error("No confirmed DREAMARTZ account matched that name, email or location.");
+      if (!results.length) toast.error("No confirmed DreamArtz account matched that name, email or location.");
     },
     onError: (error) => toast.error(error.message || "Could not look up this account. Confirm your administrator session."),
   });
@@ -447,7 +447,7 @@ function AdminToolsPage() {
 
   return (
     <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44">
-      <p className="eyebrow text-primary">DREAMARTZ control room</p>
+      <p className="eyebrow text-primary">DreamArtz control room</p>
       <h1 className="mt-5 text-5xl md:text-7xl">Admin <em className="text-gold-gradient">tools.</em></h1>
       <p className="mt-5 max-w-2xl text-sm text-muted-foreground">Sensitive actions are checked by Supabase and recorded in the administrator audit log. Your permissions determine which sections are available.</p>
 
@@ -474,7 +474,7 @@ function AdminToolsPage() {
             {members.data?.map((member) => (
               <article key={member.user_id} className="border border-border bg-card p-5 md:flex md:items-center md:justify-between md:gap-6">
                 <div className="min-w-0">
-                  <h3 className="font-display text-xl">{member.full_name || "DREAMARTZ member"}</h3>
+                  <h3 className="font-display text-xl">{member.full_name || "DreamArtz member"}</h3>
                   <p className="mt-1 break-all text-xs text-muted-foreground">{member.email}</p>
                   <p className="mt-2 text-xs uppercase tracking-wider text-muted-foreground">{member.account_type?.replace("_", " ") || "Administrator account"}</p>
                   <p className="mt-2 text-sm">{member.premium_active ? <span className="text-primary">Premium active</span> : "Regular membership"}{member.premium_source ? ` · ${member.premium_source.replace("_", " ")}` : ""}{member.premium_ends_at ? ` · Ends ${dateLabel(member.premium_ends_at)}` : ""}</p>
@@ -512,7 +512,7 @@ function AdminToolsPage() {
               <article key={member.user_id} className="border border-border bg-card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <h3 className="font-display text-xl">{member.full_name || "DREAMARTZ member"}</h3>
+                    <h3 className="font-display text-xl">{member.full_name || "DreamArtz member"}</h3>
                     <p className="mt-1 break-all text-xs text-muted-foreground">{member.email}</p>
                     <p className="mt-2 text-xs uppercase tracking-wider text-muted-foreground">{member.account_type?.replace("_", " ") || "Administrator account"} · {member.model_approval_status || "—"}</p>
                   </div>
@@ -711,8 +711,8 @@ function AdminToolsPage() {
               <Button type="submit" variant="couture" disabled={findCandidate.isPending}>{findCandidate.isPending ? "Searching…" : "Search members"}</Button>
             </form>
             {findCandidate.isError && <p role="alert" className="mt-4 text-sm text-destructive">Member search failed: {findCandidate.error.message}. Please refresh the page and sign in again.</p>}
-            {candidateResults.length > 0 && <div className="mt-5 space-y-2 border-t border-border pt-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Matching accounts — select the correct member</p>{candidateResults.map((item) => <button type="button" key={item.user_id} onClick={() => { setCandidate(item); setSelectedPermissions(item.is_admin ? (adminUsers.data?.find((admin) => admin.user_id === item.user_id)?.permissions ?? []) : ["access_admin"]); }} className={`w-full border p-4 text-left transition-colors ${candidate?.user_id === item.user_id ? "border-primary bg-primary/5" : "border-border hover:border-primary/60"}`}><span className="block font-medium">{item.full_name || "DREAMARTZ member"}</span><span className="mt-1 block text-xs text-muted-foreground">{item.city || "City not added"}{item.state ? `, ${item.state}` : ""}{item.country ? `, ${item.country}` : ""}</span><span className="mt-1 block text-xs text-muted-foreground">{item.email} · {item.account_type?.replaceAll("_"," ") || "Account"}{item.is_admin ? " · Existing admin" : ""}</span></button>)}</div>}
-            {candidate && <div className="mt-6 border-t border-border pt-5"><p className="font-medium">{candidate.full_name || "DREAMARTZ account"}</p><p className="mt-1 text-xs text-muted-foreground">{candidate.city || "City not added"}{candidate.state ? `, ${candidate.state}` : ""}{candidate.country ? `, ${candidate.country}` : ""} · {candidate.email}</p>{candidate.is_super_admin ? <p className="mt-4 text-sm text-primary">This is the protected Super Administrator account. Its permissions cannot be changed or revoked here.</p> : <><div className="mt-5 grid gap-3 sm:grid-cols-2">{ADMIN_PERMISSIONS.map(([key,label]) => <label key={key} className="flex items-start gap-3 text-sm"><input type="checkbox" checked={selectedPermissions.includes(key)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current,key] : current.filter((value) => value !== key))} className="mt-1" /><span>{label}</span></label>)}</div><div className="mt-5 flex flex-wrap gap-3"><Button variant="luxe" disabled={saveAdminPermissions.isPending || selectedPermissions.length===0 || !selectedPermissions.includes("access_admin") || candidate.is_super_admin || (candidate.is_admin && adminUsers.isError)} onClick={() => saveAdminPermissions.mutate()}>{candidate.is_admin ? "Save permissions" : "Grant administrator access"}</Button>{candidate.is_admin && adminUsers.isError && <p className="w-full text-xs text-destructive">Current permissions could not be loaded. Refresh this tab before changing an existing administrator.</p>}<Button variant="quiet" onClick={() => setCandidate(null)}>Cancel</Button></div></>}</div>}
+            {candidateResults.length > 0 && <div className="mt-5 space-y-2 border-t border-border pt-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Matching accounts — select the correct member</p>{candidateResults.map((item) => <button type="button" key={item.user_id} onClick={() => { setCandidate(item); setSelectedPermissions(item.is_admin ? (adminUsers.data?.find((admin) => admin.user_id === item.user_id)?.permissions ?? []) : ["access_admin"]); }} className={`w-full border p-4 text-left transition-colors ${candidate?.user_id === item.user_id ? "border-primary bg-primary/5" : "border-border hover:border-primary/60"}`}><span className="block font-medium">{item.full_name || "DreamArtz member"}</span><span className="mt-1 block text-xs text-muted-foreground">{item.city || "City not added"}{item.state ? `, ${item.state}` : ""}{item.country ? `, ${item.country}` : ""}</span><span className="mt-1 block text-xs text-muted-foreground">{item.email} · {item.account_type?.replaceAll("_"," ") || "Account"}{item.is_admin ? " · Existing admin" : ""}</span></button>)}</div>}
+            {candidate && <div className="mt-6 border-t border-border pt-5"><p className="font-medium">{candidate.full_name || "DreamArtz account"}</p><p className="mt-1 text-xs text-muted-foreground">{candidate.city || "City not added"}{candidate.state ? `, ${candidate.state}` : ""}{candidate.country ? `, ${candidate.country}` : ""} · {candidate.email}</p>{candidate.is_super_admin ? <p className="mt-4 text-sm text-primary">This is the protected Super Administrator account. Its permissions cannot be changed or revoked here.</p> : <><div className="mt-5 grid gap-3 sm:grid-cols-2">{ADMIN_PERMISSIONS.map(([key,label]) => <label key={key} className="flex items-start gap-3 text-sm"><input type="checkbox" checked={selectedPermissions.includes(key)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current,key] : current.filter((value) => value !== key))} className="mt-1" /><span>{label}</span></label>)}</div><div className="mt-5 flex flex-wrap gap-3"><Button variant="luxe" disabled={saveAdminPermissions.isPending || selectedPermissions.length===0 || !selectedPermissions.includes("access_admin") || candidate.is_super_admin || (candidate.is_admin && adminUsers.isError)} onClick={() => saveAdminPermissions.mutate()}>{candidate.is_admin ? "Save permissions" : "Grant administrator access"}</Button>{candidate.is_admin && adminUsers.isError && <p className="w-full text-xs text-destructive">Current permissions could not be loaded. Refresh this tab before changing an existing administrator.</p>}<Button variant="quiet" onClick={() => setCandidate(null)}>Cancel</Button></div></>}</div>}
           </div>
           <h3 className="mt-10 font-display text-2xl">Current administrators</h3>
           {adminUsers.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading administrators…</p>}
