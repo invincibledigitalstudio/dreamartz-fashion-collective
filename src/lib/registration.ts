@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const registrationReceipt = z.object({ accepted: z.literal(true), user_created: z.boolean() });
-export const REGISTRATION_FAILURE = "We couldn't create your account. Please try again, or sign in if you already registered. If this continues, contact DREAMARTZ.";
+export const REGISTRATION_FAILURE = "We couldn't create your account. Please try again, or sign in if you already registered. If this continues, contact DreamArtz.";
 
 /** Accept only the explicit success receipt returned by the registration service. */
 export function registrationAccepted(data: unknown, error: unknown): boolean {
@@ -11,7 +11,7 @@ export function registrationAccepted(data: unknown, error: unknown): boolean {
 export function safeRegistrationError(body: unknown): string {
   const parsed = z.object({ code: z.string(), message: z.string().optional() }).safeParse(body);
   if (parsed.success && parsed.data.code === "registration_unavailable") {
-    return "Account creation is temporarily unavailable. Please try again later or contact DREAMARTZ.";
+    return "Account creation is temporarily unavailable. Please try again later or contact DreamArtz.";
   }
   if (parsed.success && parsed.data.code === "email_request_limited") {
     return "The email request limit has been reached. Please wait before trying again.";
