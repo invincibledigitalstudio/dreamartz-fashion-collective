@@ -7,9 +7,9 @@ import stylist from "@/assets/stylist-atelier.jpg";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About DREAMARTZ — The Home of Fashion Talent" },
-      { name: "description", content: "DREAMARTZ is a premium fashion and talent discovery platform, starting in India and built for the world." },
-      { property: "og:title", content: "About DREAMARTZ — The Home of Fashion Talent" },
+      { title: "About DreamArtz — The Home of Fashion Talent" },
+      { name: "description", content: "DreamArtz is a premium fashion and talent discovery platform, starting in India and built for the world." },
+      { property: "og:title", content: "About DreamArtz — The Home of Fashion Talent" },
       { property: "og:description", content: "A premium fashion and talent discovery platform, starting in India." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -34,7 +34,7 @@ function AboutPage() {
             The home of <em className="text-gold-gradient">fashion talent.</em>
           </>
         }
-        intro="DREAMARTZ connects models, brands, agencies, photographers, makeup artists and stylists — starting in India, built for the international fashion world."
+        intro="DreamArtz connects models, brands, agencies, photographers, makeup artists and stylists — starting in India, built for the international fashion world."
       />
       <section className="container-luxe grid gap-12 py-20 md:grid-cols-2 md:py-32">
         <div className="grid grid-cols-2 gap-4">
@@ -55,7 +55,7 @@ function AboutPage() {
             ))}
           </ul>
           <Button asChild variant="luxe" size="xl" className="mt-10 self-start">
-            <Link to="/join">Join DREAMARTZ</Link>
+            <Link to="/join">Join DreamArtz</Link>
           </Button>
         </div>
       </section>
