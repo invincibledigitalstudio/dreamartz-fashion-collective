@@ -18,7 +18,7 @@ export function LegalPage({
         <aside className="md:col-span-4">
           <p className="eyebrow text-[0.6rem] text-muted-foreground">Last updated · November 2026</p>
           <p className="mt-4 border border-primary/40 p-4 text-sm text-foreground/75">
-            This is a draft summary while DREAMARTZ is being built. The full legal text will be published before
+            This is a draft summary while DreamArtz is being built. The full legal text will be published before
             accounts open.
           </p>
         </aside>
