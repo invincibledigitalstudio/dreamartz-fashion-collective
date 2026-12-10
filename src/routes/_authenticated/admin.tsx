@@ -20,11 +20,11 @@ const db = supabase as unknown as SupabaseClient;
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
-    { title: "Admin Dashboard — DREAMARTZ" },
+    { title: "Admin Dashboard — DreamArtz" },
     { name: "robots", content: "noindex, nofollow" },
-    { name: "description", content: "Secure DREAMARTZ administration." },
-    { property: "og:title", content: "Admin Dashboard — DREAMARTZ" },
-    { property: "og:description", content: "Secure DREAMARTZ administration." },
+    { name: "description", content: "Secure DreamArtz administration." },
+    { property: "og:title", content: "Admin Dashboard — DreamArtz" },
+    { property: "og:description", content: "Secure DreamArtz administration." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -149,9 +149,9 @@ function AdminDashboard() {
     <section className="container-luxe min-h-[70vh] pb-24 pt-32 md:pt-44">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="eyebrow text-primary">DREAMARTZ control room</p>
+          <p className="eyebrow text-primary">DreamArtz control room</p>
           <h1 className="mt-6 text-5xl md:text-7xl">Admin <em className="text-gold-gradient">dashboard.</em></h1>
-          <p className="mt-5 max-w-2xl text-sm text-muted-foreground">Manage the platform, review activity and keep the DREAMARTZ community safe.</p>
+          <p className="mt-5 max-w-2xl text-sm text-muted-foreground">Manage the platform, review activity and keep the DreamArtz community safe.</p>
           {moduleAccess?.["superAdmin"] === true && <a href="/admin-tools?tab=editorial" className="mt-6 inline-flex items-center gap-3 border border-primary bg-primary/10 px-5 py-3 text-sm font-medium text-primary hover:bg-primary/15"><Video className="size-4" /> Open Editorial video approvals <ArrowUpRight className="size-4" /></a>}
         </div>
         <div className="flex items-center gap-2 border border-border px-4 py-3 text-xs text-muted-foreground">
