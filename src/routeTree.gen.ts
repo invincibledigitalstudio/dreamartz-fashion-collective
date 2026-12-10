@@ -246,6 +246,7 @@ export interface FileRouteTypes {
     | '/new-joinees'
     | '/login'
     | '/premium-models'
+    | '/portfolio'
     | '/privacy'
     | '/reset-password'
     | '/terms'
@@ -284,6 +285,7 @@ export interface FileRouteTypes {
     | '/models/$modelId'
   id:
     | '__root__'
+    | '/portfolio'
     | '/'
     | '/_authenticated'
     | '/about'
@@ -322,6 +324,7 @@ export interface RootRouteChildren {
   NewJoineesRoute: typeof NewJoineesRoute
   LoginRoute: typeof LoginRoute
   PremiumModelsRoute: typeof PremiumModelsRoute
+  PortfolioRoute: typeof PortfolioRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
