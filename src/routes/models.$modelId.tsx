@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Globe, Instagram, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe, Instagram, MapPin, Share2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getPublicModelProfile, type PublicModelProfile } from "@/lib/model-profile.functions";
 import { genderLabel, isWebLink } from "@/lib/model-profile";
 import { ProfileInteractions } from "@/components/site/ProfileInteractions";
+import { toast } from "sonner";
 
 const publicModelQuery = (modelId: string) =>
   queryOptions({
@@ -144,6 +145,33 @@ function ModelProfilePage() {
                 )}
               </div>
             )}
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button type="button" variant="luxe" size="lg" onClick={async () => {
+                const url = window.location.href;
+                const shareData = { title: profile.full_name + " — Portfolio | DREAMARTZ", text: "Explore " + profile.full_name + " on DREAMARTZ.", url };
+                try {
+                  if (navigator.share) await navigator.share(shareData);
+                  else {
+                    await navigator.clipboard.writeText(url);
+                    toast.success("DREAMARTZ portfolio link copied.");
+                  }
+                } catch (error) {
+                  if (error instanceof Error && error.name !== "AbortError") toast.error("Unable to share this portfolio right now.");
+                }
+              }}>
+                <Share2 className="size-4" /> Share DREAMARTZ portfolio
+              </Button>
+              <Button type="button" variant="couture" size="lg" onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(window.location.href);
+                  toast.success("DREAMARTZ portfolio link copied.");
+                } catch {
+                  toast.error("Please copy the portfolio address from your browser.");
+                }
+              }}>
+                <Check className="size-4" /> Copy link
+              </Button>
+            </div>
             <ProfileInteractions modelId={profile.id} />
           </div>
         </div>
