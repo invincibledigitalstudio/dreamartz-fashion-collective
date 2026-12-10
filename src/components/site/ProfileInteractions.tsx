@@ -92,7 +92,7 @@ export function ProfileInteractions({ modelId }: { modelId: string }) {
     }
     setReportOpen(false);
     setDetails("");
-    toast.success("Thank you. Your report has been sent to the DREAMARTZ moderation team.");
+    toast.success("Thank you. Your report has been sent to the DreamArtz moderation team.");
   }
 
   const isAdmin = adminAccess.data === true;
