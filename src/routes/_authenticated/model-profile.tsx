@@ -186,9 +186,8 @@ function ModelProfileEditor() {
         .
       </p>
 
-      {data.premiumActive && (
-        <div className="mt-8 border border-primary/40 bg-card p-6">
-          <p className="eyebrow text-primary">Premium portfolio sharing</p>
+      <div className="mt-8 border border-primary/40 bg-card p-6">
+          <p className="eyebrow text-primary">Your DREAMARTZ portfolio link</p>
           <h2 className="mt-3 font-display text-2xl">Share your DREAMARTZ portfolio</h2>
           {data.model.approval_status === "approved" && data.model.is_public ? (
             <>
@@ -208,8 +207,7 @@ function ModelProfileEditor() {
           ) : (
             <p className="mt-2 text-sm text-muted-foreground">Your shareable link will be available once your model profile is approved and set to public.</p>
           )}
-        </div>
-      )}
+      </div>
 
       <div className="mt-14 space-y-16">
         <VisibilityPanel userId={user.id} model={data.model} />
