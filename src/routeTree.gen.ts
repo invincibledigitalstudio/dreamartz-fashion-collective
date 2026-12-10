@@ -17,6 +17,7 @@ import { Route as CastingsRouteImport } from './routes/castings'
 import { Route as ChildArtistsRouteImport } from './routes/child-artists'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PremiumModelsRouteImport } from './routes/premium-models'
@@ -66,6 +67,11 @@ const ChildArtistsRoute = ChildArtistsRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExploreRoute = ExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiscoverRoute = DiscoverRouteImport.update({
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/child-artists': typeof ChildArtistsRoute
   '/contact': typeof ContactRoute
   '/discover': typeof DiscoverRoute
+  '/explore': typeof ExploreRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/premium-models': typeof PremiumModelsRoute
@@ -321,6 +328,7 @@ export interface RootRouteChildren {
   ChildArtistsRoute: typeof ChildArtistsRoute
   ContactRoute: typeof ContactRoute
   DiscoverRoute: typeof DiscoverRoute
+  ExploreRoute: typeof ExploreRoute
   JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
   PremiumModelsRoute: typeof PremiumModelsRoute
@@ -380,6 +388,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/explore': {
+      id: '/explore'
+      path: '/explore'
+      fullPath: '/explore'
+      preLoaderRoute: typeof ExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/discover': {
@@ -538,6 +553,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChildArtistsRoute: ChildArtistsRoute,
   ContactRoute: ContactRoute,
   DiscoverRoute: DiscoverRoute,
+  ExploreRoute: ExploreRoute,
   JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
   PremiumModelsRoute: PremiumModelsRoute,
