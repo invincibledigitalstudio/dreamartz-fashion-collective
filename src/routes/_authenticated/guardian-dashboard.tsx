@@ -36,7 +36,7 @@ const emptyForm = {
 };
 
 export const Route = createFileRoute("/_authenticated/guardian-dashboard")({
-  head: () => ({ meta: [{ title: "Child Artist Profiles — DREAMARTZ" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [{ title: "Child Artist Profiles — DreamArtz" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: GuardianDashboard,
 });
 
@@ -147,7 +147,7 @@ function GuardianDashboard() {
     <section className="container-luxe pb-24 pt-32 md:pt-44">
       <p className="eyebrow text-primary">Parent / Guardian workspace</p>
       <h1 className="mt-6 text-5xl md:text-7xl">Child artist <em className="text-gold-gradient">profiles.</em></h1>
-      <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">Create and manage profiles for children under your care. Only children aged 0–17 can be listed. Every profile is reviewed by DREAMARTZ before it appears publicly.</p>
+      <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">Create and manage profiles for children under your care. Only children aged 0–17 can be listed. Every profile is reviewed by DreamArtz before it appears publicly.</p>
 
       <form onSubmit={submit} className="mt-12 max-w-3xl space-y-6 border border-border bg-card p-6 md:p-8">
         <div><p className="eyebrow text-primary">{editingId ? "Edit profile" : "New child artist"}</p><h2 className="mt-3 font-display text-3xl">{editingId ? "Update child details" : "Add a child artist"}</h2></div>
@@ -161,7 +161,7 @@ function GuardianDashboard() {
         <label className="block text-sm">Short introduction<textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value.slice(0, 2000) })} rows={4} maxLength={2000} className="mt-2 w-full border border-border bg-background p-3" placeholder="Tell us about the child's interests and experience." /></label>
         <label className="block text-sm">Artist categories (comma separated)<input value={form.talent_categories} onChange={(e) => setForm({ ...form, talent_categories: e.target.value })} maxLength={500} className="mt-2 h-12 w-full border border-border bg-background px-3" placeholder="Acting, modelling, dance" /></label>
         <label className="block text-sm">Skills (comma separated)<input value={form.skills} onChange={(e) => setForm({ ...form, skills: e.target.value })} maxLength={800} className="mt-2 h-12 w-full border border-border bg-background px-3" placeholder="Dance, theatre, singing" /></label>
-        <label className="flex items-start gap-3 border border-border p-4 text-sm leading-relaxed"><input type="checkbox" required checked={form.guardian_consent} onChange={(e) => setForm({ ...form, guardian_consent: e.target.checked })} className="mt-1" /><span>I confirm that I am the child's parent or legal guardian, I have authority to manage this profile, and I consent to DREAMARTZ reviewing and displaying the approved profile while the child is under 18. I understand that private contact details will not be displayed and the child will not have an independent login or direct chat access.</span></label>
+        <label className="flex items-start gap-3 border border-border p-4 text-sm leading-relaxed"><input type="checkbox" required checked={form.guardian_consent} onChange={(e) => setForm({ ...form, guardian_consent: e.target.checked })} className="mt-1" /><span>I confirm that I am the child's parent or legal guardian, I have authority to manage this profile, and I consent to DreamArtz reviewing and displaying the approved profile while the child is under 18. I understand that private contact details will not be displayed and the child will not have an independent login or direct chat access.</span></label>
         <div className="flex flex-wrap gap-3"><Button type="submit" variant="luxe" size="lg" disabled={save.isPending}>{save.isPending ? "Saving…" : editingId ? "Save changes" : "Submit for approval"}</Button>{editingId && <Button type="button" variant="couture" size="lg" onClick={() => { setEditingId(null); setForm(emptyForm); }}>Cancel edit</Button>}</div>
       </form>
 
