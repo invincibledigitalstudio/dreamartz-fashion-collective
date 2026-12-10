@@ -29,6 +29,7 @@ type ModelContactRow = {
   country: string; approval_status: string; is_public: boolean;
 };
 type PrivateContact = { model_id: string; contact_phone: string | null; whatsapp_number: string | null };
+type ModelConversation = { model_id: string; other_user_id: string; model_name: string; other_name: string; message_count: number; last_message: string; last_message_at: string };
 type ChatMessage = {
   id: string; sender_id: string; recipient_id: string; sender_name_snapshot: string;
   recipient_name_snapshot: string; body: string; created_at: string; read_at: string | null;
@@ -167,6 +168,33 @@ function AdminToolsPage() {
     },
     enabled: tab === "chats" && permissions.data?.["review_chats"] === true,
     retry: false,
+  });
+
+  const modelConversations = useQuery({
+    queryKey: ["admin-model-conversations"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_model_conversations", { _limit: 300 });
+      if (error) throw error;
+      return (data ?? []) as unknown as ModelConversation[];
+    },
+    enabled: tab === "chats" && permissions.data?.["review_chats"] === true,
+    retry: false,
+  });
+
+  const deleteModelConversation = useMutation({
+    mutationFn: async ({ modelId, otherUserId }: { modelId: string; otherUserId: string }) => {
+      const { data, error } = await db.rpc("admin_delete_model_conversation", { _model_id: modelId, _other_user_id: otherUserId });
+      if (error) throw error;
+      return Number(data ?? 0);
+    },
+    onSuccess: async (count) => {
+      toast.success(`Conversation deleted (${count} messages)`);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-model-conversations"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-chat-review"] }),
+      ]);
+    },
+    onError: (error) => toast.error(error.message || "Conversation could not be deleted."),
   });
 
   const auditLogs = useQuery({
@@ -529,6 +557,28 @@ function AdminToolsPage() {
           <p className="mt-2 text-sm text-muted-foreground">Read-only access to recent platform messages for authorised moderation and safety review. Opening this history is audited.</p>
           {chats.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading chat history…</p>}
           {chats.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Chat history could not be loaded. Check the review-chats permission and database migration.</p>}
+          <h3 className="mt-8 font-display text-2xl">Model conversations</h3>
+          <p className="mt-2 text-sm text-muted-foreground">Delete an entire conversation between a model and another account. This does not delete either account. Deletion is permanent and recorded in the audit history.</p>
+          {modelConversations.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading model conversations…</p>}
+          {modelConversations.isError && <p role="alert" className="mt-4 border border-border p-4 text-sm">Model conversations could not be loaded.</p>}
+          <div className="mt-4 space-y-3">
+            {modelConversations.data?.map((thread) => (
+              <article key={thread.model_id + ":" + thread.other_user_id} className="flex flex-wrap items-center justify-between gap-4 border border-border bg-card p-5">
+                <div className="min-w-0">
+                  <h4 className="font-medium">{thread.model_name} ↔ {thread.other_name}</h4>
+                  <p className="mt-1 text-xs text-muted-foreground">{thread.message_count} messages · Last activity {dateLabel(thread.last_message_at)}</p>
+                  <p className="mt-2 max-w-2xl truncate text-sm text-muted-foreground">{thread.last_message}</p>
+                </div>
+                <Button variant="destructive" size="sm" disabled={deleteModelConversation.isPending} onClick={() => {
+                  if (window.confirm(`Permanently delete all ${thread.message_count} messages in the conversation between ${thread.model_name} and ${thread.other_name}? Neither account will be deleted.`)) {
+                    deleteModelConversation.mutate({ modelId: thread.model_id, otherUserId: thread.other_user_id });
+                  }
+                }}>Delete chat</Button>
+              </article>
+            ))}
+            {modelConversations.data?.length === 0 && <p className="border border-border p-5 text-sm text-muted-foreground">No model conversations found.</p>}
+          </div>
+          <h3 className="mt-10 font-display text-2xl">Recent individual messages</h3>
           <div className="mt-6 space-y-3">{chats.data?.map((message) => <article key={message.id} className="border border-border bg-card p-5"><div className="flex flex-wrap justify-between gap-3 text-xs text-muted-foreground"><span>{message.sender_name_snapshot || "Deleted / unknown member"} → {message.recipient_name_snapshot || "Deleted / unknown member"}</span><time>{dateLabel(message.created_at)}</time></div><p className="mt-3 whitespace-pre-wrap text-sm">{message.body}</p></article>)}</div>
           {chats.data?.length === 0 && <p className="mt-6 border border-border p-5 text-sm text-muted-foreground">No messages are available for review.</p>}
         </div>
