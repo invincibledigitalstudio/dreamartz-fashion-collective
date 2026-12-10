@@ -462,7 +462,7 @@ function AdminToolsPage() {
                   </div>
                 )}
                 <div className="mt-4 flex justify-end">
-                  <Button variant="destructive" size="sm" disabled={deleteMemberAccount.isPending} onClick={() => { if (window.confirm(`Permanently delete ${member.full_name || member.email} and all account data?`)) deleteMemberAccount.mutate(member.user_id); }}>Delete account</Button>
+                  <Button variant="destructive" size="sm" disabled={deleteMemberAccount.isPending} onClick={() => { if (window.confirm(`Permanently delete ${member.full_name || member.email} and all account data?`)) deleteMemberAccount.mutate(member.user_id); }}>{member.account_type === "model" ? "Delete model profile & account" : "Delete account"}</Button>
                 </div>
               </article>
             ))}
