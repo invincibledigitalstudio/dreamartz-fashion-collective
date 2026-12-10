@@ -16,6 +16,14 @@ type Comment = { id: string; author_name: string; body: string; created_at: stri
 export function ProfileInteractions({ modelId }: { modelId: string }) {
   const { session, ready } = useAuth();
   const approval = useMemberApproval(session?.user.id);
+  const adminAccess = useQuery({
+    queryKey: ["profile-interactions-admin", session?.user.id],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("is_platform_admin");
+      if (error) throw error;
+      return data === true;
+    }, enabled: Boolean(session?.user.id), retry: false,
+  });
   const queryClient = useQueryClient();
   const [reportOpen, setReportOpen] = useState(false);
   const [reason, setReason] = useState("inappropriate_content");
@@ -87,7 +95,8 @@ export function ProfileInteractions({ modelId }: { modelId: string }) {
     toast.success("Thank you. Your report has been sent to the DREAMARTZ moderation team.");
   }
 
-  const canInteract = Boolean(session && approval.access.chat);
+  const isAdmin = adminAccess.data === true;
+  const canInteract = Boolean(session && (approval.access.chat || isAdmin));
   const counts = summary.data ?? { likes: 0, dislikes: 0, comments: 0, my_reaction: null };
 
   return (
@@ -97,7 +106,7 @@ export function ProfileInteractions({ modelId }: { modelId: string }) {
         <Button type="button" variant={counts.my_reaction === "dislike" ? "luxe" : "quiet"} size="sm" disabled={!canInteract || react.isPending} onClick={() => react.mutate("dislike")}><ThumbsDown className="size-4" /> Dislike · {counts.dislikes}</Button>
         <span className="flex items-center gap-2 text-sm text-muted-foreground"><MessageSquare className="size-4" /> {counts.comments} comments</span>
       </div>
-      {!canInteract && ready && <p className="mt-3 text-xs text-muted-foreground">Sign in with an account that has active member access to react or comment.</p>}
+      {!canInteract && ready && <p className="mt-3 text-xs text-muted-foreground">Sign in with an approved member account or an administrator account to react or comment.</p>}
       <div className="mt-6 max-w-2xl">
         <h3 className="font-display text-2xl">Comments</h3>
         {canInteract && <form onSubmit={(event) => { event.preventDefault(); if (comment.trim()) postComment.mutate(); }} className="mt-4 space-y-3">
@@ -114,7 +123,7 @@ export function ProfileInteractions({ modelId }: { modelId: string }) {
       </div>
       {ready && session ? (
         <div className="mt-6 flex flex-wrap gap-3">
-          {approval.access.chat ? <Button asChild variant="luxe" size="lg"><a href={`/chat?to=${modelId}`}><MessageSquare className="size-4" /> Message this model</a></Button> : <p role="status" className="text-sm text-muted-foreground">Messaging requires Admin approval. You can continue building your private profile in your account.</p>}
+          {canInteract ? <Button asChild variant="luxe" size="lg"><a href={`/chat?to=${modelId}`}><MessageSquare className="size-4" /> Message this model</a></Button> : <p role="status" className="text-sm text-muted-foreground">Messaging requires member approval or administrator access. You can continue building your private profile in your account.</p>}
           <Button variant="quiet" size="lg" onClick={() => setReportOpen((value) => !value)}><Flag className="size-4" /> Report profile</Button>
         </div>
       ) : ready ? <Button asChild variant="couture" className="mt-5"><Link to="/login">Sign in to message or report</Link></Button> : null}
