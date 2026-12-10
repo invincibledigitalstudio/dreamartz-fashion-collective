@@ -15,7 +15,7 @@ export function ModelsEmptyState({ tone = "default", className }: { tone?: "defa
     >
       <Sparkles className="size-6 text-primary" strokeWidth={1.25} aria-hidden />
       <p className="mt-6 max-w-xl font-display text-3xl leading-tight md:text-4xl">
-        No models available yet. Be among the first to join DREAMARTZ.
+        No models available yet. Be among the first to join DreamArtz.
       </p>
       <Button asChild variant={tone === "ivory" ? "ink" : "luxe"} size="xl" className="mt-10">
         <Link to="/join" search={{ type: "model" }}>
