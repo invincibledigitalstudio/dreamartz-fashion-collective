@@ -46,8 +46,20 @@ function DiscoverPage() {
     },
     enabled: Boolean(session), retry: false,
   });
+  const adminAccess = useQuery({
+    queryKey: ["discover-admin-access", session?.user.id],
+    queryFn: async () => {
+      const [{ data: superAdmin }, { data: reviewer }] = await Promise.all([
+        db.rpc("is_super_admin"),
+        db.rpc("has_admin_permission", { _permission: "approve_models" }),
+      ]);
+      return Boolean(superAdmin || reviewer);
+    },
+    enabled: Boolean(session), retry: false,
+  });
   const profileComplete = Boolean(profileGate.data?.agency_logo_path && (profileGate.data?.agency_website_url || profileGate.data?.agency_instagram_url));
-  const canSearch = Boolean(session && profileGate.data?.account_type === "agency" && profileComplete);
+  const isAdmin = adminAccess.data === true;
+  const canSearch = Boolean(session && (isAdmin || (profileGate.data?.account_type === "agency" && profileComplete)));
   const models = useQuery({
     queryKey: ["discover-public-models", session?.user.id],
     queryFn: async () => {
@@ -67,7 +79,7 @@ function DiscoverPage() {
     },
     staleTime: 60_000,
     retry: false,
-    enabled: canSearch,
+    enabled: canSearch && !profileGate.isLoading && !adminAccess.isLoading,
   });
 
   const visible = useMemo(() => {
@@ -87,11 +99,11 @@ function DiscoverPage() {
       <section className="container-luxe py-16 md:py-24">
         {!session ? (
           <div className="max-w-2xl border border-border p-8"><h2 className="font-display text-3xl">Model search is for Agency / Casting accounts</h2><p className="mt-3 text-sm text-muted-foreground">Please sign in with an approved Agency / Casting account to search model portfolios.</p><Link to="/login" className="mt-5 inline-block text-sm text-primary underline">Sign in</Link></div>
-        ) : profileGate.isLoading ? (
-          <p className="text-sm text-muted-foreground">Checking Agency / Casting access…</p>
-        ) : profileGate.data?.account_type !== "agency" ? (
+        ) : profileGate.isLoading || adminAccess.isLoading ? (
+          <p className="text-sm text-muted-foreground">Checking your access…</p>
+        ) : !isAdmin && profileGate.data?.account_type !== "agency" ? (
           <div className="max-w-2xl border border-border p-8"><h2 className="font-display text-3xl">Agency / Casting access only</h2><p className="mt-3 text-sm text-muted-foreground">Only Agency / Casting accounts can search approved model portfolios. Your current account does not have this access.</p></div>
-        ) : !profileComplete ? (
+        ) : !isAdmin && !profileComplete ? (
           <div className="max-w-2xl border border-primary/40 p-8"><h2 className="font-display text-3xl">Complete your Agency / Casting profile</h2><p className="mt-3 text-sm text-muted-foreground">Add your agency logo and at least one official website or Instagram link before searching models.</p><Link to="/account" className="mt-5 inline-block text-sm text-primary underline">Complete agency details</Link></div>
         ) : <>
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
