@@ -11,7 +11,7 @@ export function SiteFooter() {
           Your stage is <em className="text-gold-gradient">waiting.</em>
         </h2>
         <Button asChild variant="luxe" size="xl">
-          <Link to="/join">Join DREAMARTZ</Link>
+          <Link to="/join">Join DreamArtz</Link>
         </Button>
       </div>
 
@@ -54,7 +54,7 @@ export function SiteFooter() {
 
       <div className="border-t border-border">
         <div className="container-luxe flex flex-col gap-4 py-6 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
-          <p>© {new Date().getFullYear()} DREAMARTZ. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} DreamArtz. All rights reserved.</p>
           <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
             <Link to="/" className="hover:text-primary">Home</Link>
             <Link to="/about" className="hover:text-primary">About</Link>
