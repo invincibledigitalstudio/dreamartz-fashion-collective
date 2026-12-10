@@ -12,10 +12,10 @@ export const Route = createFileRoute("/login")({
   validateSearch: z.object({ redirect: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "Sign In — DREAMARTZ" },
-      { name: "description", content: "Sign in to your DREAMARTZ account." },
-      { property: "og:title", content: "Sign In — DREAMARTZ" },
-      { property: "og:description", content: "Sign in to your DREAMARTZ account." },
+      { title: "Sign In — DreamArtz" },
+      { name: "description", content: "Sign in to your DreamArtz account." },
+      { property: "og:title", content: "Sign In — DreamArtz" },
+      { property: "og:description", content: "Sign in to your DreamArtz account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -79,7 +79,7 @@ function LoginPage() {
       <div className="relative hidden overflow-hidden lg:block">
         <div className="absolute inset-0 bg-ink" aria-hidden />
         <div className="absolute inset-12 border border-primary/30" aria-hidden />
-        <p className="absolute left-12 top-12 p-6 font-display text-2xl tracking-[0.3em] text-primary">DREAMARTZ</p>
+        <p className="absolute left-12 top-12 p-6 font-display text-2xl tracking-[0.3em] text-primary">DreamArtz</p>
         <p className="absolute bottom-12 left-12 max-w-sm font-display text-4xl leading-tight">
           “Every great career starts with being <em className="text-gold-gradient">seen.</em>”
         </p>
@@ -150,7 +150,7 @@ function LoginPage() {
             </p>
           )}
           <p className="mt-8 text-sm text-muted-foreground">
-            New to DREAMARTZ?{" "}
+            New to DreamArtz?{" "}
             <Link to="/join" className="text-primary underline-offset-4 hover:underline">
               Create a profile
             </Link>
