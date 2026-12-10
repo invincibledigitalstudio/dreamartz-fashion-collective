@@ -85,6 +85,13 @@ function ModelProfilePage() {
     profile.height_cm && { label: "Height", value: `${profile.height_cm} cm` },
     profile.age_years !== null && profile.age_years !== undefined && { label: "Age", value: String(profile.age_years) },
     genderLabel(profile.gender) && { label: "Gender", value: genderLabel(profile.gender)! },
+    profile.bust_cm && { label: "Bust", value: `${profile.bust_cm} cm` },
+    profile.chest_cm && { label: "Chest", value: `${profile.chest_cm} cm` },
+    profile.waist_cm && { label: "Waist", value: `${profile.waist_cm} cm` },
+    profile.hips_cm && { label: "Hips", value: `${profile.hips_cm} cm` },
+    profile.clothing_size && { label: "Clothing size", value: profile.clothing_size },
+    profile.hair_colour && { label: "Hair", value: profile.hair_colour },
+    profile.eye_colour && { label: "Eyes", value: profile.eye_colour },
   ].filter(Boolean) as { label: string; value: string }[];
   const instagram = isWebLink(profile.instagram_url) ? profile.instagram_url : null;
   const website = isWebLink(profile.website_url) ? profile.website_url : null;
