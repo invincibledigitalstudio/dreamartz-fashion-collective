@@ -5,6 +5,7 @@ import {
   Camera,
   Crown,
   Info,
+  LogOut,
   MessageCircle,
   ShieldCheck,
   Sparkles,
@@ -64,8 +65,16 @@ export function SiteHeader() {
                     <ShieldCheck className="size-4" />
                     <span className="hidden sm:inline">Admin</span>
                   </Link>
-                  <Button variant="quiet" size="sm" onClick={() => void signOut()} className="hidden sm:inline-flex">
-                    Sign out
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    onClick={() => void signOut()}
+                    aria-label="Sign out"
+                    title="Sign out"
+                    className="inline-flex"
+                  >
+                    <LogOut className="size-4 sm:hidden" />
+                    <span className="hidden sm:inline">Sign out</span>
                   </Button>
                   <Button asChild variant="luxe" size="sm">
                     <Link to="/account">My Account</Link>
