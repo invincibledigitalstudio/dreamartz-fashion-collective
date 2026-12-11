@@ -223,8 +223,8 @@ function AccountPage() {
       </p>
 
       {adminPermission.data !== true && <div role="status" className="mt-8 max-w-2xl border-y border-primary/40 py-6">
-        <p className="eyebrow text-primary">{approval.access.publish ? "Admin approved" : approval.data?.approval_status === "pending" ? (approval.access.provisional ? "Pending review · 24-hour member access" : "Pending Admin review · provisional access ended") : "Admin approval not confirmed"}</p>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Your email is verified. Admin approval is a separate step. {approval.access.publish ? "Your profile has been approved and member features are available." : approval.access.provisional ? `You can use member features for the first 24 hours while your application is reviewed. Approximately ${Math.ceil(approval.access.remainingMs / 60000)} minutes remain. Your public portfolio visibility still requires approval.` : "Your 24-hour provisional access has ended or your application needs attention. You can continue editing your private profile; member-only features resume after approval."}</p>
+        <p className="eyebrow text-primary">{approval.access.publish ? "Profile active" : approval.data?.approval_status === "pending" ? (approval.access.provisional ? "Pending review · 24-hour member access" : "Pending account review") : "Account status needs attention"}</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{approval.access.publish ? "Your email is verified, your profile is active and member features are available." : approval.access.provisional ? `You can use member features for the first 24 hours while your application is reviewed. Approximately ${Math.ceil(approval.access.remainingMs / 60000)} minutes remain. Your public portfolio visibility still requires approval.` : "Your 24-hour provisional access has ended or your application needs attention. You can continue editing your private profile; member-only features resume after approval."}</p>
       </div>}
 
       {adminPermission.data === true && (
