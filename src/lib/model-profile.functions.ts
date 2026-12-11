@@ -83,11 +83,17 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
         if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl.replace(serverUrl, browserUrl));
       }
       await Promise.all(paths.filter((path) => !urls.has(path)).map(async (path) => {
-        const { data: single, error: singleError } = await db.storage
-          .from(MODEL_PHOTOS_BUCKET)
-          .createSignedUrl(path, SIGNED_URL_SECONDS);
-        if (singleError) throw new Error("We couldn't load this profile's images right now.");
-        if (single?.signedUrl) urls.set(path, single.signedUrl.replace(serverUrl, browserUrl));
+        // An inaccessible image should never prevent the public profile itself from loading.
+        try {
+          const { data: single, error: singleError } = await db.storage
+            .from(MODEL_PHOTOS_BUCKET)
+            .createSignedUrl(path, SIGNED_URL_SECONDS);
+          if (!singleError && single?.signedUrl) {
+            urls.set(path, single.signedUrl.replace(serverUrl, browserUrl));
+          }
+        } catch {
+          // Keep the profile usable; unavailable media is simply omitted.
+        }
       }));
     }
 
