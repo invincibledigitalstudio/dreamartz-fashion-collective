@@ -140,27 +140,52 @@ function RootComponent() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try {
-      const db = supabase as unknown as SupabaseClient;
-      const visitorKey = "dreamartz_visitor_id";
-      let visitorId = window.localStorage.getItem(visitorKey);
-      if (!visitorId) {
-        visitorId = window.crypto?.randomUUID?.() ?? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-          const r = Math.random() * 16 | 0;
-          return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
-        });
-        window.localStorage.setItem(visitorKey, visitorId);
-      }
-      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-      const recordedKey = `dreamartz_visit_recorded_${today}`;
-      if (window.localStorage.getItem(recordedKey) !== "1") {
-        void Promise.resolve(db.rpc("record_website_visit", { _visitor_id: visitorId })).then(({ error }) => {
+    let cancelled = false;
+
+    const recordVisit = async () => {
+      try {
+        const db = supabase as unknown as SupabaseClient;
+        const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+        const { data: { user } } = await db.auth.getUser();
+        if (cancelled) return;
+
+        if (user) {
+          const { data: isAdmin, error: permissionError } = await db.rpc("has_admin_permission", {
+            _permission: "access_admin",
+          });
+          if (cancelled) return;
+          if (!permissionError && isAdmin === true) {
+            const recordedKey = `dreamartz_admin_visit_recorded_${today}_${user.id}`;
+            if (window.localStorage.getItem(recordedKey) !== "1") {
+              const { error } = await db.rpc("record_admin_website_visit");
+              if (!error) window.localStorage.setItem(recordedKey, "1");
+            }
+            return;
+          }
+        }
+
+        const visitorKey = "dreamartz_visitor_id";
+        let visitorId = window.localStorage.getItem(visitorKey);
+        if (!visitorId) {
+          visitorId = window.crypto?.randomUUID?.() ?? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+            const r = Math.random() * 16 | 0;
+            return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+          });
+          window.localStorage.setItem(visitorKey, visitorId);
+        }
+
+        const recordedKey = `dreamartz_visit_recorded_${today}`;
+        if (window.localStorage.getItem(recordedKey) !== "1") {
+          const { error } = await db.rpc("record_website_visit", { _visitor_id: visitorId });
           if (!error) window.localStorage.setItem(recordedKey, "1");
-        }).catch(() => undefined);
+        }
+      } catch {
+        // Visit tracking is optional and must never interrupt the website.
       }
-    } catch {
-      // Visit tracking is optional and must never interrupt the website.
-    }
+    };
+
+    void recordVisit();
+    return () => { cancelled = true; };
   }, []);
 
   return (
