@@ -100,6 +100,23 @@ function AdminDashboard() {
     retry: false,
   });
 
+  const adminWebsiteVisits = useQuery({
+    queryKey: ["admin-admin-website-visit-stats"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("get_admin_website_visit_stats");
+      if (error) throw error;
+      return (data?.[0] ?? null) as {
+        total_admin_visit_days: number;
+        unique_admins: number;
+        admins_today: number;
+        admin_visit_days_last_7_days: number;
+        admin_visit_days_last_30_days: number;
+      } | null;
+    },
+    enabled: permission.data === true,
+    retry: false,
+  });
+
   const approvals = useQuery({
     queryKey: ["admin-dashboard-approval-count"],
     queryFn: async () => {
@@ -179,6 +196,11 @@ function AdminDashboard() {
           <p className="eyebrow text-muted-foreground">Website visitors</p>
           <p className="mt-4 font-display text-4xl">{websiteVisits.isLoading ? "—" : websiteVisits.isError ? "—" : (websiteVisits.data?.total_visitors ?? 0).toLocaleString("en-IN")}</p>
           <p className="mt-2 text-xs text-muted-foreground">{websiteVisits.isError ? "Visitor statistics unavailable" : `${(websiteVisits.data?.visitors_today ?? 0).toLocaleString("en-IN")} today · ${(websiteVisits.data?.visitors_last_7_days ?? 0).toLocaleString("en-IN")} in 7 days · ${(websiteVisits.data?.visitors_last_30_days ?? 0).toLocaleString("en-IN")} in 30 days`}</p>
+        </div>
+        <div className="border border-border bg-card p-6">
+          <p className="eyebrow text-muted-foreground">Administrator visits</p>
+          <p className="mt-4 font-display text-4xl">{adminWebsiteVisits.isLoading ? "—" : adminWebsiteVisits.isError ? "—" : (adminWebsiteVisits.data?.total_admin_visit_days ?? 0).toLocaleString("en-IN")}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{adminWebsiteVisits.isError ? "Administrator statistics unavailable" : `${(adminWebsiteVisits.data?.admins_today ?? 0).toLocaleString("en-IN")} admins today · ${(adminWebsiteVisits.data?.admin_visit_days_last_7_days ?? 0).toLocaleString("en-IN")} visit-days in 7 days · ${(adminWebsiteVisits.data?.unique_admins ?? 0).toLocaleString("en-IN")} unique admins`}</p>
         </div>
       </div>
 
