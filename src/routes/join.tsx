@@ -207,8 +207,17 @@ export function JoinPage() {
               {wasResubmitted ? <>Your application has been resubmitted for <span className="break-all text-foreground">{sentTo}</span>. Sign in using the new password you entered. If your email still needs verification, use the confirmation link previously sent to you.</> : <>Your account was created and the confirmation-email request was accepted for <span className="break-all text-foreground">{sentTo}</span>. We cannot confirm inbox delivery. Check your inbox and spam folder, then follow the link to verify your email.</>}
             </p>
             <div className="mt-6 border-y border-border py-5">
-              <p className="eyebrow text-primary">Your first 24 hours</p>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">After verifying your email, sign in to use the features available to your account category during the first 24 hours, while your application is reviewed. If approval is still pending after 24 hours, member-only features pause until an administrator completes the review. Model profiles will be welcomed in New Joinees; public portfolio publishing remains subject to approval.</p>
+              {accountType === "model" ? (
+                <>
+                  <p className="eyebrow text-primary">Your DreamArtz profile is ready</p>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">For the next month, adult model accounts are activated automatically after email verification. You can complete your profile, publish your portfolio and use member features without waiting for account approval. Profile photos and portfolio uploads may still undergo separate content moderation.</p>
+                </>
+              ) : (
+                <>
+                  <p className="eyebrow text-primary">Your first 24 hours</p>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">After verifying your email, sign in to use the features available to your account category during the first 24 hours, while your application is reviewed. If approval is still pending after 24 hours, member-only features pause until an administrator completes the review.</p>
+                </>
+              )}
             </div>
             <Button asChild variant="couture" size="lg" className="mt-8">
               <Link to="/login" search={{ redirect: "/account" }}>Continue Building Profile</Link>
