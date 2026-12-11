@@ -76,10 +76,19 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
     ];
     const urls = new Map<string, string>();
     if (paths.length) {
+      // Sign the paths in one request first. If Storage omits an individual result,
+      // retry that file separately so one bad path cannot hide every profile image.
       const { data: signed } = await db.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
       for (const s of signed ?? []) {
         if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl.replace(serverUrl, browserUrl));
       }
+      await Promise.all(paths.filter((path) => !urls.has(path)).map(async (path) => {
+        const { data: single, error: singleError } = await db.storage
+          .from(MODEL_PHOTOS_BUCKET)
+          .createSignedUrl(path, SIGNED_URL_SECONDS);
+        if (singleError) throw new Error("We couldn't load this profile's images right now.");
+        if (single?.signedUrl) urls.set(path, single.signedUrl.replace(serverUrl, browserUrl));
+      }));
     }
 
     return {
