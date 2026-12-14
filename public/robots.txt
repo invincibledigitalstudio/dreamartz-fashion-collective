@@ -12,3 +12,16 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /admin-login
+Disallow: /admin-approvals
+Disallow: /admin-tools
+Disallow: /account
+Disallow: /chat
+Disallow: /casting-brief
+Disallow: /guardian-dashboard
+Disallow: /model-profile
+Disallow: /login
+Disallow: /reset-password
+
+Sitemap: https://dreamartz.vercel.app/sitemap.xml
