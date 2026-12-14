@@ -90,6 +90,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "DreamArtz — Fashion & Talent Discovery" },
       { name: "description", content: "DreamArtz connects models, brands, agencies and fashion creatives." },
       { name: "author", content: "DreamArtz" },
+      { name: "google-site-verification", content: "Esr-ZYYMD-AAem8UjLvnd2QjaDdyEOzOr0CdJWqV_iY" },
       { name: "theme-color", content: "#101010" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black" },
