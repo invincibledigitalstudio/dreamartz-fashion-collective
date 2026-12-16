@@ -250,6 +250,12 @@ function ModelProfileEditor() {
         <DetailsForm userId={user.id} model={data.model} photos={data.photos} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
+        <div className="border-t border-border pt-10">
+          <Button type="submit" form="model-details-form" variant="luxe" size="xl">
+            Save completed profile
+          </Button>
+          <p className="mt-3 text-sm text-muted-foreground">Save your details after uploading your profile photograph and portfolio photographs.</p>
+        </div>
         <VisibilityPanel userId={user.id} model={data.model} isComplete={profileDetailsComplete} />
       </div>
     </section>
@@ -300,8 +306,14 @@ function VisibilityPanel({ userId, model, isComplete }: { userId: string; model:
         <label className="flex items-center gap-3 text-sm">
           <Switch
             checked={access.publish && model.is_public}
-            disabled={toggle.isPending || !access.publish || (!isComplete && !model.is_public)}
-            onCheckedChange={(v) => toggle.mutate(v)}
+            disabled={toggle.isPending || !access.publish}
+            onCheckedChange={(v) => {
+              if (v && !isComplete) {
+                toast.error("Your profile is incomplete. Please save all required details and upload your profile photograph and at least one portfolio photo before making it public.");
+                return;
+              }
+              toggle.mutate(v);
+            }}
             aria-label="Show my profile publicly"
           />
           Public profile
@@ -529,7 +541,7 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
     setCategories((prev) => (prev.includes(category) ? prev.filter((x) => x !== category) : [...prev, category]));
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-16">
+    <form id="model-details-form" onSubmit={handleSubmit} noValidate className="space-y-16">
       <Panel title="Personal details and contact" intro="Your saved city, district and state are reused from your account. Phone and WhatsApp numbers remain private.">
         <div className="grid max-w-3xl gap-8 sm:grid-cols-2">
           <AuthField id="contact_phone" name="contact_phone" label="Phone number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.contactPhone} error={errors.contact_phone} />
@@ -612,11 +624,6 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
         </label>
       </Panel>
 
-      <div className="border-t border-border pt-10">
-        <Button type="submit" variant="luxe" size="xl" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : "Save completed profile"}
-        </Button>
-      </div>
     </form>
   );
 }
