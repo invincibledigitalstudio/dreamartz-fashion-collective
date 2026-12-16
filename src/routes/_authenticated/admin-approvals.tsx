@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useMemo } from "react";
-import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
+import { MODEL_PHOTOS_BUCKET, cmToInches } from "@/lib/model-profile";
 import { supabase } from "@/integrations/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -261,9 +261,9 @@ function AdminModelDetails({ modelId }: { modelId: string }) {
     if (!profile || !model) return [];
     const values: [string, unknown][] = [
       ["Account email", profile.email], ["Account type", profile.account_type], ["Date of birth", model.birth_date],
-      ["Gender", model.gender], ["Height (cm)", model.height_cm], ["Experience (years)", model.experience_years],
-      ["Bust (cm)", model.bust_cm], ["Chest (cm)", model.chest_cm], ["Waist (cm)", model.waist_cm],
-      ["Hips (cm)", model.hips_cm], ["Clothing size", model.clothing_size], ["Hair colour", model.hair_colour],
+      ["Gender", model.gender], ["Height (in)", cmToInches(model.height_cm)], ["Experience (years)", model.experience_years],
+      ["Bust (in)", cmToInches(model.bust_cm)], ["Chest (in)", cmToInches(model.chest_cm)], ["Waist (in)", cmToInches(model.waist_cm)],
+      ["Hips (in)", cmToInches(model.hips_cm)], ["Clothing size", model.clothing_size], ["Hair colour", model.hair_colour],
       ["Eye colour", model.eye_colour], ["Instagram", model.instagram_url], ["Website", model.website_url],
       ["Profile visibility", model.is_public], ["Model approval", model.approval_status],
       ["Account approval", profile.approval_status], ["Joined", profile.created_at],
