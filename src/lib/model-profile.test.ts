@@ -41,7 +41,7 @@ const valid = {
   hair_colour: "Black",
   eye_colour: "Brown",
   instagram_url: "https://instagram.com/aarav",
-  website_url: null,
+  website_url: "https://aanya.in",
 };
 
 describe("model profile rules", () => {

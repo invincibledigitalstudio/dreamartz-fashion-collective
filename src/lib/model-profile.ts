@@ -93,9 +93,10 @@ export const isWebLink = (url: string | null | undefined): url is string =>
 
 const webLink = z
   .string()
+  .trim()
+  .min(1, "Enter a portfolio or website link")
   .max(300, "Link is too long")
-  .refine((v) => isWebLink(v) && URL.canParse(v), "Enter a valid web link")
-  .nullable();
+  .refine((v) => isWebLink(v) && URL.canParse(v), "Enter a valid web link");
 
 const today = () => new Date().toISOString().slice(0, 10);
 
