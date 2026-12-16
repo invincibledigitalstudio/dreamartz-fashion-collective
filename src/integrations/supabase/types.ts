@@ -118,7 +118,11 @@ export type Database = {
           created_at?: string
           experience_years?: number
           gender?: string | null
-          height_cm?: number | null
+          height_in?: number | null
+          bust_in?: number | null
+          chest_in?: number | null
+          waist_in?: number | null
+          hips_in?: number | null
           id?: string
           instagram_url?: string | null
           is_public?: boolean
