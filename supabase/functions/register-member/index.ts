@@ -31,13 +31,6 @@ function cleanString(value: unknown, max: number): string | null {
   return result.length > 0 && result.length <= max ? result : null;
 }
 
-function normalizeInternationalPhone(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const normalized = value.trim().replace(/[\s().-]/g, "");
-  return /^\+[1-9]\d{7,14}$/.test(normalized) ? normalized : null;
-}
-
-
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
