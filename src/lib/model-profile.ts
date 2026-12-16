@@ -108,6 +108,18 @@ const requiredInches = (min: number, max: number, label: string) =>
     .min(min, `${label} must be between ${min} and ${max} inches`)
     .max(max, `${label} must be between ${min} and ${max} inches`);
 
+const optionalInches = (min: number, max: number, label: string) =>
+  z.number().nullable().refine((value) => value === null || (value >= min && value <= max), `${label} must be between ${min} and ${max} inches`);
+
+const adultBirthDate = (value: string) => {
+  const birth = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(birth.getTime())) return false;
+  const now = new Date();
+  let age = now.getUTCFullYear() - birth.getUTCFullYear();
+  if (now.getUTCMonth() < birth.getUTCMonth() || (now.getUTCMonth() === birth.getUTCMonth() && now.getUTCDate() < birth.getUTCDate())) age--;
+  return age >= 18;
+};
+
 export const modelProfileSchema = z.object({
   bio: z.string().trim().max(2000, "Keep your biography under 2,000 characters").default(""),
   city: z.string().trim().min(2, "Enter your city").max(80),
@@ -124,8 +136,8 @@ export const modelProfileSchema = z.object({
   show_age: z.boolean(),
   height_in: requiredInches(39.4, 90.6, "height"),
   show_height: z.boolean(),
-  bust_in: z.number().nullable(),
-  chest_in: z.number().nullable(),
+  bust_in: optionalInches(15.7, 70.9, "Bust"),
+  chest_in: optionalInches(15.7, 70.9, "Chest"),
   waist_in: requiredInches(13.8, 63, "waist"),
   hips_in: requiredInches(19.7, 70.9, "hips"),
   clothing_size: z.string().trim().min(1, "Enter your clothing / dress size").max(30),
