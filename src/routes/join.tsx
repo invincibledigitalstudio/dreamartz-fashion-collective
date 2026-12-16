@@ -93,7 +93,7 @@ export function JoinPage() {
     resendLock.current = true;
     setResending(true);
     try {
-      const { error } = await supabase.auth.resend({ type: "signup", email: sentTo, options: { emailRedirectTo: window.location.origin } });
+      const { error } = await supabase.auth.resend({ type: "signup", email: sentTo, options: { emailRedirectTo: `${window.location.origin}/login` } });
       setResendNotice(error ? "The resend request couldn't be accepted. Please wait before trying again, or contact DreamArtz." : "Confirmation-email request accepted again. Please check spam or junk; inbox delivery cannot be confirmed.");
     } catch { setResendNotice("The resend request failed. Please try again later or contact DreamArtz."); }
     finally { resendLock.current = false; setResending(false); }
@@ -204,7 +204,7 @@ export function JoinPage() {
             <MailCheck className="size-8 text-primary" strokeWidth={1} />
             <h2 className="mt-6 text-4xl">{wasResubmitted ? "Welcome back to DreamArtz." : "Welcome to DreamArtz."}</h2>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              {wasResubmitted ? <>Your application has been resubmitted for <span className="break-all text-foreground">{sentTo}</span>. Sign in using the new password you entered. If your email still needs verification, use the confirmation link previously sent to you.</> : <>Your account was created and the confirmation-email request was accepted for <span className="break-all text-foreground">{sentTo}</span>. We cannot confirm inbox delivery. Check your inbox and spam folder, then follow the link to verify your email.</>}
+              {wasResubmitted ? <>Your application has been resubmitted for <span className="break-all text-foreground">{sentTo}</span>. Sign in using the new password you entered. If your email still needs verification, use the confirmation link previously sent to you.</> : <>Your account was created and the confirmation-email request was accepted for <span className="break-all text-foreground">{sentTo}</span>. We cannot confirm inbox delivery. Check your inbox and spam folder. If you requested a new confirmation email, use the newest link only; an older link may have expired. Open the link once to verify your email.</>}
             </p>
             <div className="mt-6 border-y border-border py-5">
               {accountType === "model" ? (
