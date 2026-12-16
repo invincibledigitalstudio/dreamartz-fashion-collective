@@ -50,14 +50,25 @@ function LoginPage() {
     if (!parsed.success) return setErrors(firstError(parsed.error));
     setErrors({});
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword(parsed.data);
-    setBusy(false);
-    if (error) {
-      setMessage(
-        error.message.toLowerCase().includes("not confirmed")
-          ? "Please confirm your email first — check your inbox for the link we sent."
-          : "That email and password don't match. Please try again.",
-      );
+    try {
+      const { error } = await supabase.auth.signInWithPassword(parsed.data);
+      if (error) {
+        const code = (error as { code?: string }).code;
+        const detail = error.message.toLowerCase();
+        if (code === "email_not_confirmed" || detail.includes("email not confirmed") || detail.includes("not confirmed")) {
+          setMessage("Your email is not confirmed yet. Open the latest confirmation email from DreamArtz, or return to registration to request another link.");
+        } else if (code === "invalid_credentials" || detail.includes("invalid login credentials")) {
+          setMessage("The email address or password is incorrect. Check your details, or use “Forgot password?” to create a new password.");
+        } else if (error.status === 429) {
+          setMessage("There have been too many sign-in attempts. Please wait a little and try again.");
+        } else {
+          setMessage("We couldn't sign you in right now. Please try again in a moment.");
+        }
+      }
+    } catch {
+      setMessage("We couldn't connect to DreamArtz. Please check your internet connection and try again.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -67,11 +78,18 @@ function LoginPage() {
     if (!parsed.success) return setErrors({ email: parsed.error.issues[0]?.message ?? "Enter a valid email address" });
     setErrors({});
     setBusy(true);
-    await supabase.auth.resetPasswordForEmail(parsed.data, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    setBusy(false);
-    setMessage("If an account exists for that email, a reset link is on its way.");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      setMessage(error
+        ? "We couldn't request a password-reset email right now. Please wait a moment and try again."
+        : "If an account exists for that email, a reset link is on its way.");
+    } catch {
+      setMessage("We couldn't connect to DreamArtz. Please check your internet connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

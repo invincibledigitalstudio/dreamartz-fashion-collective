@@ -51,7 +51,7 @@ function GuardianDashboard() {
     queryFn: async () => {
       const { data, error } = await db.from("profiles").select("account_type").eq("id", user.id).single();
       if (error) throw error;
-      return data?.account_type === "guardian";
+      return Boolean(data?.account_type);
     },
     retry: false,
   });
@@ -141,13 +141,13 @@ function GuardianDashboard() {
   }
 
   if (account.isLoading) return <section className="container-luxe pb-24 pt-32"><p>Checking your account…</p></section>;
-  if (account.data !== true) return <section className="container-luxe pb-24 pt-32"><h1 className="font-display text-4xl">Parent / Guardian account required</h1><p className="mt-4 text-sm text-muted-foreground">This area is only available to registered Parent / Guardian accounts.</p></section>;
+  if (account.data !== true) return <section className="container-luxe pb-24 pt-32"><h1 className="font-display text-4xl">DreamArtz member account required</h1><p className="mt-4 text-sm text-muted-foreground">Sign in with your DreamArtz member account to manage child artist profiles.</p></section>;
 
   return (
     <section className="container-luxe pb-24 pt-32 md:pt-44">
-      <p className="eyebrow text-primary">Parent / Guardian workspace</p>
+      <p className="eyebrow text-primary">Child artist workspace</p>
       <h1 className="mt-6 text-5xl md:text-7xl">Child artist <em className="text-gold-gradient">profiles.</em></h1>
-      <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">Create and manage profiles for children under your care. Only children aged 0–17 can be listed. Every profile is reviewed by DreamArtz before it appears publicly.</p>
+      <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">As a parent or legal guardian, you can create and manage profiles for children under your care using your regular DreamArtz member account. Only children aged 0–17 can be listed. Every profile is reviewed before it appears publicly.</p>
 
       <form onSubmit={submit} className="mt-12 max-w-3xl space-y-6 border border-border bg-card p-6 md:p-8">
         <div><p className="eyebrow text-primary">{editingId ? "Edit profile" : "New child artist"}</p><h2 className="mt-3 font-display text-3xl">{editingId ? "Update child details" : "Add a child artist"}</h2></div>

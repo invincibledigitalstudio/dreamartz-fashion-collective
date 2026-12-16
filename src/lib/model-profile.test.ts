@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  cmToInches,
+  inchesToCm,
   isWebLink,
   modelProfileSchema,
   normalizeInstagram,
@@ -17,6 +19,11 @@ import {
 
 const valid = {
   bio: "Mumbai-based runway model.",
+  city: "Mumbai",
+  state: "Maharashtra",
+  country: "India",
+  contact_phone: "+919876543210",
+  whatsapp_number: "+919876543210",
   experience_years: 3,
   categories: ["Runway"],
   skills: ["Catwalk"],
@@ -24,8 +31,15 @@ const valid = {
   show_gender: true,
   birth_date: "2000-05-01",
   show_age: false,
-  height_cm: 175,
+  height_in: 68.9,
   show_height: true,
+  bust_in: 34.5,
+  chest_in: null,
+  waist_in: 26,
+  hips_in: 36,
+  clothing_size: "M",
+  hair_colour: "Black",
+  eye_colour: "Brown",
   instagram_url: "https://instagram.com/aarav",
   website_url: null,
 };
@@ -34,13 +48,24 @@ describe("model profile rules", () => {
   it("accepts a complete profile", () => {
     expect(modelProfileSchema.safeParse(valid).success).toBe(true);
   });
-  it("limits the biography to 2,000 characters", () => {
-    expect(modelProfileSchema.safeParse({ ...valid, bio: "a".repeat(2001) }).success).toBe(false);
+  it("keeps biography optional", () => {
+    const { bio: _bio, ...withoutBio } = valid;
+    expect(modelProfileSchema.safeParse(withoutBio).success).toBe(true);
   });
-  it("only accepts heights from 100 to 230 cm", () => {
-    expect(modelProfileSchema.safeParse({ ...valid, height_cm: 99 }).success).toBe(false);
-    expect(modelProfileSchema.safeParse({ ...valid, height_cm: 231 }).success).toBe(false);
-    expect(modelProfileSchema.safeParse({ ...valid, height_cm: 230 }).success).toBe(true);
+  it("requires all listed profile details", () => {
+    expect(modelProfileSchema.safeParse({ ...valid, city: "" }).success).toBe(false);
+    expect(modelProfileSchema.safeParse({ ...valid, contact_phone: "" }).success).toBe(false);
+    expect(modelProfileSchema.safeParse({ ...valid, clothing_size: "" }).success).toBe(false);
+    expect(modelProfileSchema.safeParse({ ...valid, categories: [] }).success).toBe(false);
+  });
+  it("only accepts heights from 39.4 to 90.6 inches", () => {
+    expect(modelProfileSchema.safeParse({ ...valid, height_in: 39 }).success).toBe(false);
+    expect(modelProfileSchema.safeParse({ ...valid, height_in: 91 }).success).toBe(false);
+    expect(modelProfileSchema.safeParse({ ...valid, height_in: 90.6 }).success).toBe(true);
+  });
+  it("requires the applicable gender-based measurement", () => {
+    expect(modelProfileSchema.safeParse({ ...valid, bust_in: null }).success).toBe(false);
+    expect(modelProfileSchema.safeParse({ ...valid, gender: "male", bust_in: null, chest_in: 40 }).success).toBe(true);
   });
   it("rejects a birth date in the future", () => {
     expect(modelProfileSchema.safeParse({ ...valid, birth_date: "2999-01-01" }).success).toBe(false);
@@ -55,6 +80,11 @@ describe("model profile rules", () => {
 });
 
 describe("helpers", () => {
+  it("converts between centimetres and inches", () => {
+    expect(cmToInches(175)).toBe(68.9);
+    expect(inchesToCm(68.9)).toBe(175);
+    expect(cmToInches(null)).toBeNull();
+  });
   it("cleans comma-separated skills", () => {
     expect(parseTags(" Catwalk, catwalk ,  Acting,, ")).toEqual(["Catwalk", "Acting"]);
   });
@@ -98,9 +128,7 @@ describe("portfolio photo limit", () => {
   });
   it("shows the counter and the limit message", () => {
     expect(portfolioCounter(6)).toBe("6 / 7 photos uploaded");
-    expect(PORTFOLIO_LIMIT_MESSAGE).toBe(
-      "You have reached your portfolio limit of 7 photos. Please delete an existing photo to upload another.",
-    );
+    expect(PORTFOLIO_LIMIT_MESSAGE).toBe("You have reached your portfolio limit of 7 photos. Please delete an existing photo to upload another.");
   });
   it("recognises the database's portfolio-full refusal", () => {
     expect(isPortfolioLimitError({ message: "PORTFOLIO_LIMIT_REACHED" })).toBe(true);

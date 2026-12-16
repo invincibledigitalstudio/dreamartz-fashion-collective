@@ -31,27 +31,6 @@ function cleanString(value: unknown, max: number): string | null {
   return result.length > 0 && result.length <= max ? result : null;
 }
 
-function normalizeInternationalPhone(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const normalized = value.trim().replace(/[\s().-]/g, "");
-  return /^\+[1-9]\d{7,14}$/.test(normalized) ? normalized : null;
-}
-
-function optionalInteger(value: unknown, min: number, max: number): { value: number | null; valid: boolean } {
-  if (value === undefined || value === null || value === "") return { value: null, valid: true };
-  if (typeof value === "string" && !/^\d{1,3}$/.test(value.trim())) return { value: null, valid: false };
-  const parsed = typeof value === "number" ? value : Number(value);
-  const valid = Number.isInteger(parsed) && parsed >= min && parsed <= max;
-  return { value: valid ? parsed : null, valid };
-}
-
-function optionalText(value: unknown, max: number): { value: string | null; valid: boolean } {
-  if (value === undefined || value === null || value === "") return { value: null, valid: true };
-  if (typeof value !== "string") return { value: null, valid: false };
-  const cleaned = value.trim();
-  return { value: cleaned || null, valid: cleaned.length <= max };
-}
-
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -77,43 +56,19 @@ Deno.serve(async (request: Request) => {
   const password = typeof payload.password === "string" ? payload.password : "";
   const fullName = cleanString(payload.full_name, 120);
   const accountType = payload.account_type;
-  const city = cleanString(payload.city, 80);
-  const state = cleanString(payload.state, 80);
-  const country = cleanString(payload.country, 80);
-  const contactPhone = normalizeInternationalPhone(payload.contact_phone) ?? "";
-  const whatsappNumber = normalizeInternationalPhone(payload.whatsapp_number) ?? "";
   const gender = payload.gender;
   const birthDate = cleanString(payload.birth_date, 10);
-  const height = optionalInteger(payload.height_cm, 100, 230);
-  const bust = optionalInteger(payload.bust_cm, 40, 180);
-  const chest = optionalInteger(payload.chest_cm, 40, 180);
-  const waist = optionalInteger(payload.waist_cm, 35, 160);
-  const hips = optionalInteger(payload.hips_cm, 50, 180);
-  const experience = optionalInteger(payload.experience_years, 0, 80);
-  const clothingSize = optionalText(payload.clothing_size, 30);
-  const hairColour = optionalText(payload.hair_colour, 50);
-  const eyeColour = optionalText(payload.eye_colour, 50);
-  const hasModelDetails = [payload.gender, payload.height_cm, payload.bust_cm, payload.chest_cm, payload.waist_cm, payload.hips_cm, payload.clothing_size, payload.hair_colour, payload.eye_colour, payload.experience_years]
-    .some((value) => value !== undefined && value !== null && value !== "");
 
   if (
     !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     password.length < 8 || password.length > 72 ||
     !/[A-Za-z]/.test(password) || !/[0-9]/.test(password) ||
     !fullName || fullName.length < 2 ||
-    !accountTypes.includes(accountType as typeof accountTypes[number]) ||
-    !city || city.length < 2 || !state || state.length < 2 ||
-    !country || country.length < 2
+    !accountTypes.includes(accountType as typeof accountTypes[number])
   ) {
     return json(400, { error: "Please check the registration details." });
   }
 
-  if (
-    (accountType === "model" || accountType === "agency") &&
-    (!contactPhone || !whatsappNumber)
-  ) {
-    return json(400, { error: "Enter both phone numbers in international format, including + and the country calling code." });
-  }
   if (accountType === "model") {
     if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return json(400, { error: "Date of birth is required for model accounts." });
     const dob = new Date(`${birthDate}T00:00:00Z`);
@@ -125,15 +80,8 @@ Deno.serve(async (request: Request) => {
     if (!["female", "male", "non_binary", "other"].includes(String(gender))) {
       return json(400, { error: "Select a valid gender for your model profile." });
     }
-    if (![height, bust, chest, waist, hips, experience].every((field) => field.valid) ||
-        !clothingSize.valid || !hairColour.valid || !eyeColour.valid) {
-      return json(400, { error: "Please check the optional model measurements and profile details." });
-    }
-    if ((gender === "female" && chest.value !== null) || (gender === "male" && bust.value !== null)) {
-      return json(400, { error: "The submitted model details do not match the selected form." });
-    }
-  } else if (hasModelDetails) {
-    return json(400, { error: "Model-specific details can only be submitted for model accounts." });
+  } else if (gender || birthDate) {
+    return json(400, { error: "Date of birth and gender are only collected for model accounts." });
   }
 
 
@@ -185,21 +133,21 @@ Deno.serve(async (request: Request) => {
     email,
     full_name: fullName,
     account_type: accountType,
-    city,
-    state,
-    country,
-    contact_phone: accountType === "model" || accountType === "agency" ? contactPhone : null,
-    whatsapp_number: accountType === "model" || accountType === "agency" ? whatsappNumber : null,
+    city: null,
+    state: null,
+    country: "India",
+    contact_phone: null,
+    whatsapp_number: null,
     gender: accountType === "model" ? gender : null,
-    height_cm: accountType === "model" ? height.value : null,
-    bust_cm: accountType === "model" ? bust.value : null,
-    chest_cm: accountType === "model" ? chest.value : null,
-    waist_cm: accountType === "model" ? waist.value : null,
-    hips_cm: accountType === "model" ? hips.value : null,
-    clothing_size: accountType === "model" ? clothingSize.value : null,
-    hair_colour: accountType === "model" ? hairColour.value : null,
-    eye_colour: accountType === "model" ? eyeColour.value : null,
-    experience_years: accountType === "model" ? experience.value : null,
+    height_cm: null,
+    bust_cm: null,
+    chest_cm: null,
+    waist_cm: null,
+    hips_cm: null,
+    clothing_size: null,
+    hair_colour: null,
+    eye_colour: null,
+    experience_years: null,
     birth_date: accountType === "model" ? birthDate : null,
   });
 

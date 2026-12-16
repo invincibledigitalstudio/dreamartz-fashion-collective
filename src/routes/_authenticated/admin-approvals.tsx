@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useMemo } from "react";
-import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
+import { MODEL_PHOTOS_BUCKET, cmToInches } from "@/lib/model-profile";
 import { supabase } from "@/integrations/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -147,7 +147,7 @@ function AdminApprovalsPage() {
     <section className="container-luxe pb-24 pt-32 md:pt-44">
       <p className="eyebrow text-primary">Administration</p>
       <h1 className="mt-6 text-5xl md:text-7xl">Profile <em className="text-gold-gradient">approvals.</em></h1>
-      <p className="mt-5 max-w-2xl text-sm text-muted-foreground">Review all member accounts, model profiles and child artist profiles. Only administrators with the approve-models permission can access these queues or make decisions.</p>
+      <p className="mt-5 max-w-2xl text-sm text-muted-foreground">Review member accounts, model profiles and child artist profiles. Every new member gets 24 hours of service access while pending. Please complete each account review within that window; overdue accounts remain saved but their member services pause automatically. Only authorised administrators can make decisions.</p>
 
       <div className="mt-14">
         <h2 className="font-display text-3xl">Model profiles</h2>
@@ -171,7 +171,7 @@ function AdminApprovalsPage() {
 
       <div className="mt-20">
         <h2 className="font-display text-3xl">Other member accounts</h2>
-        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">Brands, agencies, photographers, makeup artists, stylists and guardian accounts remain restricted until approved.</p>
+        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">All pending member accounts receive 24 hours of member-service access. If not approved within 24 hours, services pause automatically; the account is not deleted.</p>
         {accountQueue.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading account approval queue…</p>}
         {accountQueue.isError && <p role="alert" className="mt-6 border border-border p-5 text-sm">The account approval queue is unavailable or your permission is missing.</p>}
         {accountQueue.data?.length === 0 && <p className="mt-6 border border-border p-5 text-sm text-muted-foreground">There are no other accounts waiting for approval.</p>}
@@ -261,9 +261,9 @@ function AdminModelDetails({ modelId }: { modelId: string }) {
     if (!profile || !model) return [];
     const values: [string, unknown][] = [
       ["Account email", profile.email], ["Account type", profile.account_type], ["Date of birth", model.birth_date],
-      ["Gender", model.gender], ["Height (cm)", model.height_cm], ["Experience (years)", model.experience_years],
-      ["Bust (cm)", model.bust_cm], ["Chest (cm)", model.chest_cm], ["Waist (cm)", model.waist_cm],
-      ["Hips (cm)", model.hips_cm], ["Clothing size", model.clothing_size], ["Hair colour", model.hair_colour],
+      ["Gender", model.gender], ["Height (in)", cmToInches(model.height_cm)], ["Experience (years)", model.experience_years],
+      ["Bust (in)", cmToInches(model.bust_cm)], ["Chest (in)", cmToInches(model.chest_cm)], ["Waist (in)", cmToInches(model.waist_cm)],
+      ["Hips (in)", cmToInches(model.hips_cm)], ["Clothing size", model.clothing_size], ["Hair colour", model.hair_colour],
       ["Eye colour", model.eye_colour], ["Instagram", model.instagram_url], ["Website", model.website_url],
       ["Profile visibility", model.is_public], ["Model approval", model.approval_status],
       ["Account approval", profile.approval_status], ["Joined", profile.created_at],

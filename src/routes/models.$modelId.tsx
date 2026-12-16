@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Globe, Instagram, MapPin, Share2, Check, Cro
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getPublicModelProfile, type PublicModelProfile } from "@/lib/model-profile.functions";
-import { genderLabel, isWebLink } from "@/lib/model-profile";
+import { cmToInches, genderLabel, isWebLink } from "@/lib/model-profile";
 import { ProfileInteractions } from "@/components/site/ProfileInteractions";
 import { toast } from "sonner";
 
@@ -82,13 +82,13 @@ function ModelProfilePage() {
   const location = [profile.city, profile.country].filter(Boolean).join(", ");
   const facts = [
     profile.experience_years > 0 && { label: "Experience", value: `${profile.experience_years} ${profile.experience_years === 1 ? "year" : "years"}` },
-    profile.height_cm && { label: "Height", value: `${profile.height_cm} cm` },
+    profile.height_cm && { label: "Height", value: `${cmToInches(profile.height_cm)} in` },
     profile.age_years !== null && profile.age_years !== undefined && { label: "Age", value: String(profile.age_years) },
     genderLabel(profile.gender) && { label: "Gender", value: genderLabel(profile.gender)! },
-    profile.bust_cm && { label: "Bust", value: `${profile.bust_cm} cm` },
-    profile.chest_cm && { label: "Chest", value: `${profile.chest_cm} cm` },
-    profile.waist_cm && { label: "Waist", value: `${profile.waist_cm} cm` },
-    profile.hips_cm && { label: "Hips", value: `${profile.hips_cm} cm` },
+    profile.bust_cm && { label: "Bust", value: `${cmToInches(profile.bust_cm)} in` },
+    profile.chest_cm && { label: "Chest", value: `${cmToInches(profile.chest_cm)} in` },
+    profile.waist_cm && { label: "Waist", value: `${cmToInches(profile.waist_cm)} in` },
+    profile.hips_cm && { label: "Hips", value: `${cmToInches(profile.hips_cm)} in` },
     profile.clothing_size && { label: "Clothing size", value: profile.clothing_size },
     profile.hair_colour && { label: "Hair", value: profile.hair_colour },
     profile.eye_colour && { label: "Eyes", value: profile.eye_colour },

@@ -32,6 +32,8 @@ import {
   fitToRemainingSlots,
   isPortfolioLimitError,
   modelProfileSchema,
+  cmToInches,
+  inchesToCm,
   movePhoto,
   normalizeInstagram,
   normalizeWebsite,
@@ -50,6 +52,12 @@ type EditorData = {
   accountType: string | null;
   premiumActive: boolean;
   fullName: string;
+  city: string;
+  state: string;
+  country: string;
+  contactPhone: string;
+  whatsappNumber: string;
+  privateBirthDate: string | null;
   model: ModelProfileRow | null;
   photos: EditorPhoto[];
   avatarUrl: string | null;
@@ -65,15 +73,18 @@ const editorQuery = (userId: string) =>
     queryFn: async (): Promise<EditorData> => {
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("full_name, account_type")
+        .select("full_name, account_type, city, state, country")
         .eq("id", userId)
         .maybeSingle();
       if (profileError) throw profileError;
-      const base = { accountType: profile?.account_type ?? null, fullName: profile?.full_name ?? "" };
-      if (profile?.account_type !== "model") return { ...base, premiumActive: false, model: null, photos: [], avatarUrl: null };
+      const base = { accountType: profile?.account_type ?? null, fullName: profile?.full_name ?? "", city: profile?.city ?? "", state: profile?.state ?? "", country: profile?.country ?? "India" };
+      if (profile?.account_type !== "model") return { ...base, contactPhone: "", whatsappNumber: "", privateBirthDate: null, premiumActive: false, model: null, photos: [], avatarUrl: null };
       const { data: premiumRows, error: premiumError } = await db.rpc("get_my_premium_status");
       if (premiumError && !["PGRST202", "42883"].includes(premiumError.code)) throw premiumError;
       const premiumActive = !premiumError && ((premiumRows ?? []) as { is_active: boolean }[])[0]?.is_active === true;
+      const { data: privateContactRows, error: privateContactError } = await db.rpc("get_my_model_private_contacts");
+      if (privateContactError) throw privateContactError;
+      const privateContact = privateContactRows?.[0] ?? null;
 
       // Every model gets a (hidden) profile row the first time they open the editor.
       let { data: model, error } = await supabase.from("model_profiles").select("*").eq("id", userId).maybeSingle();
@@ -108,6 +119,9 @@ const editorQuery = (userId: string) =>
       return {
         ...base,
         premiumActive,
+        contactPhone: privateContact?.contact_phone ?? "",
+        whatsappNumber: privateContact?.whatsapp_number ?? "",
+        privateBirthDate: privateContact?.birth_date ?? null,
         model,
         photos: (photos ?? []).map((p) => ({ ...p, url: urls.get(photoPreview(p)) ?? null })),
         avatarUrl: avatarPreview ? (urls.get(avatarPreview) ?? null) : null,
@@ -212,7 +226,7 @@ function ModelProfileEditor() {
       <div className="mt-14 space-y-16">
         <VisibilityPanel userId={user.id} model={data.model} />
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
-        <DetailsForm userId={user.id} model={data.model} />
+        <DetailsForm userId={user.id} model={data.model} photos={data.photos} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
       </div>
     </section>
@@ -403,7 +417,7 @@ function AvatarPanel({
 
 type DetailErrors = Partial<Record<keyof ModelProfileInput | "form", string>>;
 
-function DetailsForm({ userId, model }: { userId: string; model: ModelProfileRow }) {
+function DetailsForm({ userId, model, photos, avatarPath, location }: { userId: string; model: ModelProfileRow; photos: EditorPhoto[]; avatarPath: string | null; location: { city: string; state: string; country: string }; privateContact: { contactPhone: string; whatsappNumber: string; birthDate: string | null } }) {
   const refresh = useRefreshProfile(userId);
   const [categories, setCategories] = useState<string[]>(model.categories ?? []);
   const [gender, setGender] = useState<string>(model.gender ?? "");
@@ -414,31 +428,63 @@ function DetailsForm({ userId, model }: { userId: string; model: ModelProfileRow
 
   const save = useMutation({
     mutationFn: async (values: ModelProfileInput) => {
-      const { error } = await supabase.from("model_profiles").update(values).eq("id", userId);
-      if (error) throw error;
+      const { height_in, bust_in, chest_in, waist_in, hips_in, city, state, country, contact_phone, whatsapp_number, ...profileValues } = values;
+      const { error: modelError } = await db.from("model_profiles").update({
+        ...profileValues,
+        height_cm: inchesToCm(height_in),
+        bust_cm: inchesToCm(bust_in ?? undefined),
+        chest_cm: inchesToCm(chest_in ?? undefined),
+        waist_cm: inchesToCm(waist_in),
+        hips_cm: inchesToCm(hips_in),
+      }).eq("id", userId);
+      if (modelError) throw modelError;
+      const { error: locationError } = await db.from("profiles").update({ city, state, country }).eq("id", userId);
+      if (locationError) throw locationError;
+      const { error: contactError } = await db.rpc("save_my_model_private_contacts", {
+        _contact_phone: contact_phone,
+        _whatsapp_number: whatsapp_number,
+      });
+      if (contactError) throw contactError;
     },
     onSuccess: async () => {
       await refresh();
-      toast.success("Profile details saved");
+      toast.success("Your model profile details have been saved.");
     },
-    onError: () => toast.error("We couldn't save your details. Please try again."),
+    onError: () => toast.error("We couldn't save all your profile details. Please check the information and try again."),
   });
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!avatarPath || photos.length < 1) {
+      toast.error("Upload your profile photograph and at least one portfolio photograph before saving your completed profile.");
+      return;
+    }
     const f = new FormData(e.currentTarget);
     const str = (k: string) => String(f.get(k) ?? "").trim();
+    const numeric = (k: string) => str(k) === "" ? null : Number(str(k));
     const parsed = modelProfileSchema.safeParse({
       bio: str("bio"),
-      experience_years: str("experience_years") || 0,
+      city: str("city"),
+      state: str("state"),
+      country: str("country"),
+      contact_phone: str("contact_phone"),
+      whatsapp_number: str("whatsapp_number"),
+      experience_years: str("experience_years"),
       categories,
       skills: parseTags(str("skills")),
-      gender: gender || null,
+      gender: gender || undefined,
       show_gender: showGender,
-      birth_date: str("birth_date") || null,
+      birth_date: str("birth_date"),
       show_age: showAge,
-      height_cm: str("height_cm") || null,
+      height_in: numeric("height_in"),
       show_height: showHeight,
+      bust_in: numeric("bust_in"),
+      chest_in: numeric("chest_in"),
+      waist_in: numeric("waist_in"),
+      hips_in: numeric("hips_in"),
+      clothing_size: str("clothing_size"),
+      hair_colour: str("hair_colour"),
+      eye_colour: str("eye_colour"),
       instagram_url: normalizeInstagram(str("instagram_url")),
       website_url: normalizeWebsite(str("website_url")),
     });
@@ -449,149 +495,95 @@ function DetailsForm({ userId, model }: { userId: string; model: ModelProfileRow
         out[key] ??= issue.message;
       }
       setErrors(out);
-      toast.error("Please check the highlighted fields");
+      toast.error("Please complete every required field. Biography is optional.");
       return;
     }
     setErrors({});
     save.mutate(parsed.data);
   }
 
-  const toggleCategory = (c: string) =>
-    setCategories((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
+  const toggleCategory = (category: string) =>
+    setCategories((prev) => (prev.includes(category) ? prev.filter((x) => x !== category) : [...prev, category]));
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-16">
-      <Panel title="About you">
-        <div className="max-w-3xl space-y-10">
-          <label htmlFor="bio" className="block">
-            <span className="eyebrow text-[0.6rem] text-muted-foreground">Biography</span>
-            <textarea
-              id="bio"
-              name="bio"
-              rows={6}
-              maxLength={2000}
-              defaultValue={model.bio}
-              aria-invalid={errors.bio ? true : undefined}
-              placeholder="Tell brands about your look, your work and what you love to shoot."
-              className="mt-3 w-full resize-y border border-input bg-transparent p-4 text-base leading-relaxed placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-            />
-            {errors.bio && <span className="mt-2 block text-xs text-destructive">{errors.bio}</span>}
-          </label>
-
-          <fieldset>
-            <legend className="eyebrow text-[0.6rem] text-muted-foreground">Categories</legend>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {MODEL_CATEGORIES.map((c) => {
-                const on = categories.includes(c);
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleCategory(c)}
-                    className={`eyebrow border px-4 py-2 text-[0.6rem] transition-colors ${
-                      on ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground/70 hover:border-foreground/40"
-                    }`}
-                  >
-                    {c}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <div className="grid gap-10 sm:grid-cols-2">
-            <AuthField
-              id="skills"
-              name="skills"
-              label="Skills (separate with commas)"
-              placeholder="Catwalk, Acting, Classical dance"
-              defaultValue={(model.skills ?? []).join(", ")}
-              error={errors.skills}
-            />
-            <AuthField
-              id="experience_years"
-              name="experience_years"
-              label="Years of experience"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={80}
-              defaultValue={model.experience_years}
-              error={errors.experience_years}
-            />
-          </div>
+      <Panel title="Location and contact details" intro="These details are required to complete your model profile. Your phone and WhatsApp numbers are private and are not shown on your public profile.">
+        <div className="grid max-w-3xl gap-8 sm:grid-cols-2">
+          <AuthField id="city" name="city" label="City" defaultValue={location.city} error={errors.city} />
+          <AuthField id="state" name="state" label="State / Province / Region" defaultValue={location.state} error={errors.state} />
+          <AuthField id="country" name="country" label="Country" defaultValue={location.country} error={errors.country} />
+          <AuthField id="contact_phone" name="contact_phone" label="Phone number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.contactPhone} error={errors.contact_phone} />
+          <AuthField id="whatsapp_number" name="whatsapp_number" label="WhatsApp number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.whatsappNumber} error={errors.whatsapp_number} />
         </div>
       </Panel>
 
-      <Panel title="Personal details" intro="Choose what appears on your public page. Your birth date is never shown — only your age, if you allow it.">
-        <div className="max-w-3xl space-y-10">
-          <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
-            <div>
-              <span className="eyebrow text-[0.6rem] text-muted-foreground">Gender</span>
-              <Select value={gender || "unset"} onValueChange={(v) => setGender(v === "unset" ? "" : v)}>
-                <SelectTrigger aria-label="Gender" className="mt-2 h-12 rounded-none border-0 border-b border-input bg-transparent px-0 text-base shadow-none focus:ring-0">
-                  <SelectValue placeholder="Prefer not to say" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unset">Prefer not to say</SelectItem>
-                  {GENDERS.map((g) => (
-                    <SelectItem key={g.value} value={g.value}>
-                      {g.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <ShowToggle label="Show gender" checked={showGender} onChange={setShowGender} />
+      <Panel title="Personal details" intro="All personal and measurement details below are required. Your date of birth and contact numbers remain private.">
+        <div className="max-w-3xl space-y-8">
+          <div>
+            <label className="mb-2 block text-sm" htmlFor="profile-gender">Gender</label>
+            <Select value={gender || "unset"} onValueChange={(value) => setGender(value === "unset" ? "" : value)}>
+              <SelectTrigger id="profile-gender" aria-label="Gender" className="h-12 rounded-none border-0 border-b border-input bg-transparent px-0 text-base shadow-none focus:ring-0">
+                <SelectValue placeholder="Select gender" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unset">Select gender</SelectItem>
+                {GENDERS.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {errors.gender && <p className="mt-2 text-xs text-destructive">{errors.gender}</p>}
           </div>
-
           <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
-            <AuthField id="birth_date" name="birth_date" label="Birth date" type="date" defaultValue={model.birth_date ?? ""} error={errors.birth_date} />
+            <AuthField id="birth_date" name="birth_date" label="Date of birth" type="date" defaultValue={model.birth_date ?? privateContact.birthDate ?? ""} error={errors.birth_date} />
             <ShowToggle label="Show age" checked={showAge} onChange={setShowAge} />
           </div>
-
           <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
-            <AuthField
-              id="height_cm"
-              name="height_cm"
-              label="Height (cm)"
-              type="number"
-              inputMode="numeric"
-              min={100}
-              max={230}
-              defaultValue={model.height_cm ?? ""}
-              error={errors.height_cm}
-            />
+            <AuthField id="height_in" name="height_in" label="Height (inches)" type="number" inputMode="decimal" step="0.1" min={39.4} max={90.6} defaultValue={cmToInches(model.height_cm) ?? ""} error={errors.height_in} />
             <ShowToggle label="Show height" checked={showHeight} onChange={setShowHeight} />
+          </div>
+          <div className="grid gap-8 sm:grid-cols-2">
+            <AuthField id="bust_in" name="bust_in" label="Bust (inches, where applicable)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.bust_cm) ?? ""} error={errors.bust_in} />
+            <AuthField id="chest_in" name="chest_in" label="Chest (inches, where applicable)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.chest_cm) ?? ""} error={errors.chest_in} />
+            <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.waist_cm) ?? ""} error={errors.waist_in} />
+            <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.hips_cm) ?? ""} error={errors.hips_in} />
+            <AuthField id="clothing_size" name="clothing_size" label="Clothing / dress size" defaultValue={model.clothing_size ?? ""} error={errors.clothing_size} />
+            <AuthField id="hair_colour" name="hair_colour" label="Hair colour" defaultValue={model.hair_colour ?? ""} error={errors.hair_colour} />
+            <AuthField id="eye_colour" name="eye_colour" label="Eye colour" defaultValue={model.eye_colour ?? ""} error={errors.eye_colour} />
           </div>
         </div>
       </Panel>
 
-      <Panel title="Links" intro="Shown on your public page when provided.">
-        <div className="grid max-w-3xl gap-10 sm:grid-cols-2">
-          <AuthField
-            id="instagram_url"
-            name="instagram_url"
-            label="Instagram"
-            placeholder="@yourhandle or link"
-            defaultValue={model.instagram_url ?? ""}
-            error={errors.instagram_url}
-          />
-          <AuthField
-            id="website_url"
-            name="website_url"
-            label="Website"
-            placeholder="yourname.com"
-            defaultValue={model.website_url ?? ""}
-            error={errors.website_url}
-          />
+      <Panel title="Modelling experience and portfolio details">
+        <div className="max-w-3xl space-y-10">
+          <AuthField id="experience_years" name="experience_years" label="Modelling experience (years)" type="number" inputMode="numeric" min={0} max={80} defaultValue={model.experience_years} error={errors.experience_years} />
+          <fieldset>
+            <legend className="eyebrow text-[0.6rem] text-muted-foreground">Modelling categories — select at least one</legend>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {MODEL_CATEGORIES.map((category) => {
+                const selected = categories.includes(category);
+                return <button key={category} type="button" aria-pressed={selected} onClick={() => toggleCategory(category)} className={`eyebrow border px-4 py-2 text-[0.6rem] transition-colors ${selected ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground/70 hover:border-foreground/40"}`}>{category}</button>;
+              })}
+            </div>
+            {errors.categories && <p className="mt-2 text-xs text-destructive">{errors.categories}</p>}
+          </fieldset>
+          <AuthField id="skills" name="skills" label="Skills (separate with commas)" placeholder="Catwalk, Acting, Classical dance" defaultValue={(model.skills ?? []).join(", ")} error={errors.skills} />
+          <div className="grid gap-8 sm:grid-cols-2">
+            <AuthField id="instagram_url" name="instagram_url" label="Instagram (optional)" placeholder="@yourhandle or link" defaultValue={model.instagram_url ?? ""} error={errors.instagram_url} />
+            <AuthField id="website_url" name="website_url" label="Website (optional)" placeholder="yourname.com" defaultValue={model.website_url ?? ""} error={errors.website_url} />
+          </div>
         </div>
+      </Panel>
+
+      <Panel title="Biography (optional)">
+        <label htmlFor="bio" className="block max-w-3xl">
+          <span className="eyebrow text-[0.6rem] text-muted-foreground">Biography</span>
+          <textarea id="bio" name="bio" rows={5} maxLength={2000} defaultValue={model.bio} aria-invalid={errors.bio ? true : undefined} placeholder="Tell brands about your look, your work and what you love to shoot." className="mt-3 w-full resize-y border border-input bg-transparent p-4 text-base leading-relaxed placeholder:text-muted-foreground focus:border-primary focus:outline-none" />
+          {errors.bio && <span className="mt-2 block text-xs text-destructive">{errors.bio}</span>}
+        </label>
       </Panel>
 
       <div className="border-t border-border pt-10">
         <Button type="submit" variant="luxe" size="xl" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : "Save details"}
+          {save.isPending ? "Saving…" : "Save completed profile"}
         </Button>
       </div>
     </form>

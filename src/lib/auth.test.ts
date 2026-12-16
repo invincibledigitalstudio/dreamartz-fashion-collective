@@ -4,18 +4,14 @@ import { passwordSchema, safeRedirect, signUpSchema } from "./auth";
 const valid = {
   full_name: "Aanya Rao",
   account_type: "model",
-  city: "Mumbai",
-  state: "Maharashtra",
+  birth_date: "2000-05-01",
   gender: "female",
-  contact_phone: "+919876543210",
-  whatsapp_number: "+919876543210",
-  country: "India",
   email: "aanya@example.com",
   password: "runway2026",
 };
 
 describe("sign-up rules", () => {
-  it("accepts a complete sign-up", () => {
+  it("accepts a basic model sign-up with only date of birth and gender as profile details", () => {
     expect(signUpSchema.safeParse(valid).success).toBe(true);
   });
 
@@ -28,13 +24,26 @@ describe("sign-up rules", () => {
     expect(passwordSchema.safeParse("12345678").success).toBe(false);
   });
 
-  it("only accepts the six DREAMARTZ account types", () => {
-    expect(signUpSchema.safeParse({ ...valid, account_type: "admin" }).success).toBe(false);
-    expect(signUpSchema.safeParse({ ...valid, account_type: "makeup_artist", gender: undefined }).success).toBe(true);
+  it("requires date of birth and gender for models", () => {
+    expect(signUpSchema.safeParse({ ...valid, birth_date: "" }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...valid, gender: undefined }).success).toBe(false);
   });
 
-  it("requires a city", () => {
-    expect(signUpSchema.safeParse({ ...valid, city: "" }).success).toBe(false);
+  it("rejects underage model sign-ups", () => {
+    expect(signUpSchema.safeParse({ ...valid, birth_date: "2015-01-01" }).success).toBe(false);
+  });
+
+  it("does not ask non-model accounts for model-only details", () => {
+    expect(signUpSchema.safeParse({ ...valid, account_type: "makeup_artist", gender: undefined, birth_date: "" }).success).toBe(true);
+    expect(signUpSchema.safeParse({ ...valid, account_type: "guardian", gender: undefined, birth_date: "" }).success).toBe(true);
+  });
+
+  it("rejects unknown account types", () => {
+    expect(signUpSchema.safeParse({ ...valid, account_type: "admin" }).success).toBe(false);
+  });
+
+  it("does not require city, contact numbers or measurements at registration", () => {
+    expect(signUpSchema.safeParse(valid).success).toBe(true);
   });
 });
 

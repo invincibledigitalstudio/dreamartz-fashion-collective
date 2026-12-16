@@ -25,7 +25,6 @@ import {
   type AccountType,
 } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { COUNTRIES, INDIAN_STATES } from "@/lib/locations";
 import { focusFirstInvalidField, registrationAccepted, safeRegistrationError } from "@/lib/registration";
 
 export const Route = createFileRoute("/join")({
@@ -41,7 +40,7 @@ export const Route = createFileRoute("/join")({
       {
         name: "description",
         content:
-          "Join DreamArtz as a model, brand, agency, creative professional or parent/guardian. Free to join.",
+          "Join DreamArtz as a model, brand, agency or creative professional. Parents and guardians can also manage child artist profiles.",
       },
       {
         property: "og:title",
@@ -50,7 +49,7 @@ export const Route = createFileRoute("/join")({
       {
         property: "og:description",
         content:
-          "Create your profile as a model, brand, agency, creative professional or parent/guardian.",
+          "Create your profile as a model, brand, agency or creative professional.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -76,7 +75,6 @@ export function JoinPage() {
   const [accountType, setAccountType] = useState<AccountType | null>(
     preselected ?? null
   );
-  const [country, setCountry] = useState("India");
   const [gender, setGender] = useState<"female" | "male" | "non_binary" | "other" | "">("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -93,7 +91,7 @@ export function JoinPage() {
     resendLock.current = true;
     setResending(true);
     try {
-      const { error } = await supabase.auth.resend({ type: "signup", email: sentTo, options: { emailRedirectTo: window.location.origin } });
+      const { error } = await supabase.auth.resend({ type: "signup", email: sentTo, options: { emailRedirectTo: `${window.location.origin}/login` } });
       setResendNotice(error ? "The resend request couldn't be accepted. Please wait before trying again, or contact DreamArtz." : "Confirmation-email request accepted again. Please check spam or junk; inbox delivery cannot be confirmed.");
     } catch { setResendNotice("The resend request failed. Please try again later or contact DreamArtz."); }
     finally { resendLock.current = false; setResending(false); }
@@ -111,22 +109,8 @@ export function JoinPage() {
     const parsed = signUpSchema.safeParse({
       full_name: form.get("full_name"),
       account_type: accountType ?? undefined,
-      birth_date: form.get("birth_date") ?? "",
-      city: form.get("city"),
-      state: form.get("state"),
-      country: form.get("country"),
-      contact_phone: form.get("contact_phone") ?? "",
-      whatsapp_number: form.get("whatsapp_number") ?? "",
+      birth_date: accountType === "model" ? form.get("birth_date") ?? "" : "",
       gender: accountType === "model" && gender ? gender : undefined,
-      height_cm: form.get("height_cm") ?? "",
-      bust_cm: form.get("bust_cm") ?? "",
-      chest_cm: form.get("chest_cm") ?? "",
-      waist_cm: form.get("waist_cm") ?? "",
-      hips_cm: form.get("hips_cm") ?? "",
-      clothing_size: form.get("clothing_size") ?? "",
-      hair_colour: form.get("hair_colour") ?? "",
-      eye_colour: form.get("eye_colour") ?? "",
-      experience_years: form.get("experience_years") ?? "",
       email: form.get("email"),
       password: form.get("password"),
     });
@@ -183,7 +167,7 @@ export function JoinPage() {
             Choose your <em className="text-gold-gradient">stage.</em>
           </>
         }
-        intro="Select the account that fits you and create your profile. Free to join."
+        intro="Choose the account that fits your role and create your DreamArtz profile."
       />
 
       <section className="container-luxe py-16 md:py-24">
@@ -204,23 +188,16 @@ export function JoinPage() {
             <MailCheck className="size-8 text-primary" strokeWidth={1} />
             <h2 className="mt-6 text-4xl">{wasResubmitted ? "Welcome back to DreamArtz." : "Welcome to DreamArtz."}</h2>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              {wasResubmitted ? <>Your application has been resubmitted for <span className="break-all text-foreground">{sentTo}</span>. Sign in using the new password you entered. If your email still needs verification, use the confirmation link previously sent to you.</> : <>Your account was created and the confirmation-email request was accepted for <span className="break-all text-foreground">{sentTo}</span>. We cannot confirm inbox delivery. Check your inbox and spam folder, then follow the link to verify your email.</>}
+              {wasResubmitted ? <>Your application has been resubmitted for <span className="break-all text-foreground">{sentTo}</span>. Sign in using the new password you entered. If your email still needs verification, use the confirmation link previously sent to you.</> : <>Your account was created and the confirmation-email request was accepted for <span className="break-all text-foreground">{sentTo}</span>. We cannot confirm inbox delivery. Check your inbox and spam folder. If you requested a new confirmation email, use the newest link only; an older link may have expired. Open the link once to verify your email.</>}
             </p>
             <div className="mt-6 border-y border-border py-5">
-              {accountType === "model" ? (
-                <>
-                  <p className="eyebrow text-primary">Your DreamArtz profile is ready</p>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">For the next month, adult model accounts are activated automatically after email verification. You can complete your profile, publish your portfolio and use member features without waiting for account approval. Profile photos and portfolio uploads may still undergo separate content moderation.</p>
-                </>
-              ) : (
-                <>
-                  <p className="eyebrow text-primary">Your first 24 hours</p>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">After verifying your email, sign in to use the features available to your account category during the first 24 hours, while your application is reviewed. If approval is still pending after 24 hours, member-only features pause until an administrator completes the review.</p>
-                </>
-              )}
+              <>
+                <p className="eyebrow text-primary">Your first 24 hours</p>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">After verifying your email, you can use DreamArtz member services for 24 hours while an administrator reviews your account. If your account is still pending after 24 hours, access to member services will pause automatically. Your account and profile will remain saved, and access will resume as soon as an administrator approves it. Your public profile will become visible only after approval.</p>
+              </>
             </div>
             <Button asChild variant="couture" size="lg" className="mt-8">
-              <Link to="/login" search={{ redirect: "/account" }}>Continue Building Profile</Link>
+              <Link to="/login" search={{ redirect: accountType === "model" ? "/model-profile" : "/account" }}>Continue Building Profile</Link>
             </Button>
             <div className="mt-5 flex flex-wrap gap-3">
               <Button type="button" variant="quiet" disabled={resending} onClick={() => void resendConfirmation()}>{resending ? "Requesting…" : "Resend confirmation email"}</Button>
@@ -230,59 +207,34 @@ export function JoinPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate aria-busy={busy}>
-            <div className="mb-10 flex flex-col gap-4 border border-primary/50 bg-card p-6 md:flex-row md:items-center md:justify-between md:p-8">
-              <div className="max-w-xl">
-                <p className="eyebrow text-primary">For parents & legal guardians</p>
-                <h2 className="mt-3 font-display text-3xl">Register a child artist</h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Create your own Parent / Guardian account first. You can then add and manage child artist profiles from your account. Children do not need separate accounts.</p>
-              </div>
-              <Button type="button" variant="luxe" size="lg" className="shrink-0" onClick={() => { setAccountType("guardian"); document.getElementById("registration-details")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-                Register as Parent / Guardian
-              </Button>
-            </div>
             <fieldset>
               <legend className="eyebrow text-primary">
                 1 · I am a
               </legend>
 
-              <div
-                id="account_type"
-                aria-invalid={!!errors.account_type}
-                aria-describedby={errors.account_type ? "account_type-error" : undefined}
-                className="mt-6 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3"
-                role="radiogroup"
-                aria-label="Choose your account type"
-              >
-                {ACCOUNT_TYPES.map(({ value, label, blurb }) => {
-                  const Icon = ICONS[value];
-                  const selected = accountType === value;
-
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setAccountType(value)}
-                      className={cn(
-                        "group flex min-h-48 flex-col bg-background p-8 text-left transition-colors duration-500 hover:bg-card",
-                        selected &&
-                          "bg-card outline outline-1 -outline-offset-1 outline-primary"
-                      )}
-                    >
-                      <Icon
-                        className="size-7 text-primary"
-                        strokeWidth={1}
-                      />
-                      <span className="mt-8 font-display text-3xl">
-                        {label}
-                      </span>
-                      <span className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                        {blurb}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="mt-6 max-w-2xl">
+                <label htmlFor="account_type" className="mb-2 block text-sm font-medium">
+                  What would you like to join as?
+                </label>
+                <select
+                  id="account_type"
+                  value={accountType ?? ""}
+                  onChange={(event) => setAccountType((event.target.value || null) as AccountType | null)}
+                  required
+                  aria-invalid={!!errors.account_type}
+                  aria-describedby={errors.account_type ? "account_type-error" : "account_type-help"}
+                  className="h-14 w-full border border-border bg-background px-4 text-sm text-foreground outline-none transition-colors focus:border-primary"
+                >
+                  <option value="">Select your membership type</option>
+                  {ACCOUNT_TYPES.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+                <p id="account_type-help" className="mt-2 text-xs text-muted-foreground">
+                  {accountType === "guardian"
+                    ? "You will create your own account and manage your child artist’s profile from it."
+                    : "Choose the role that best describes you. Parents and legal guardians should select Parent / Guardian to manage a child artist profile."}
+                </p>
               </div>
 
               {errors.account_type && (
@@ -316,24 +268,8 @@ export function JoinPage() {
                       <AuthField id="birth_date" name="birth_date" label="Date of birth" type="date" error={errors.birth_date} />
                     </div>
                     <div>
-                      <p className="eyebrow text-primary">Model details</p>
-                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                        Choose the form that best describes your modelling profile. Measurements and appearance details are optional and are not displayed publicly by default.
-                      </p>
-                    </div>
-
-                    <div>
                       <label htmlFor="gender" className="mb-2 block text-sm">Gender</label>
-                      <select
-                        id="gender"
-                        name="gender"
-                        value={gender}
-                        onChange={(event) => setGender(event.target.value as typeof gender)}
-                        required
-                        aria-invalid={!!errors.gender}
-                        aria-describedby={errors.gender ? "gender-error" : undefined}
-                        className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                      >
+                      <select id="gender" name="gender" value={gender} onChange={(event) => setGender(event.target.value as typeof gender)} required aria-invalid={!!errors.gender} aria-describedby={errors.gender ? "gender-error" : undefined} className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary">
                         <option value="">Select your gender</option>
                         <option value="female">Female</option>
                         <option value="male">Male</option>
@@ -342,159 +278,7 @@ export function JoinPage() {
                       </select>
                       {errors.gender && <p id="gender-error" role="alert" className="mt-2 text-xs text-destructive">{errors.gender}</p>}
                     </div>
-
-                    {gender && (
-                      <>
-                        <div className="grid gap-8 sm:grid-cols-2">
-                          <AuthField id="height_cm" name="height_cm" label="Height (cm) — optional" type="number" inputMode="numeric" placeholder="e.g. 175" error={errors.height_cm} />
-                          <AuthField id="experience_years" name="experience_years" label="Modelling experience (years) — optional" type="number" inputMode="numeric" placeholder="e.g. 2" error={errors.experience_years} />
-                        </div>
-
-                        {gender === "female" && (
-                          <div className="space-y-6">
-                            <p className="text-sm font-medium">Female model details <span className="text-muted-foreground">(all optional)</span></p>
-                            <div className="grid gap-6 sm:grid-cols-3">
-                              <AuthField id="bust_cm" name="bust_cm" label="Bust (cm)" type="number" inputMode="numeric" error={errors.bust_cm} />
-                              <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
-                              <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
-                            </div>
-                          </div>
-                        )}
-
-                        {gender === "male" && (
-                          <div className="space-y-6">
-                            <p className="text-sm font-medium">Male model details <span className="text-muted-foreground">(all optional)</span></p>
-                            <div className="grid gap-6 sm:grid-cols-3">
-                              <AuthField id="chest_cm" name="chest_cm" label="Chest (cm)" type="number" inputMode="numeric" error={errors.chest_cm} />
-                              <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
-                              <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
-                            </div>
-                          </div>
-                        )}
-
-                        {(gender === "non_binary" || gender === "other") && (
-                          <div className="space-y-6">
-                            <p className="text-sm font-medium">Additional model details <span className="text-muted-foreground">(all optional)</span></p>
-                            <div className="grid gap-6 sm:grid-cols-2">
-                              <AuthField id="bust_cm" name="bust_cm" label="Bust measurement (cm)" type="number" inputMode="numeric" error={errors.bust_cm} />
-                              <AuthField id="chest_cm" name="chest_cm" label="Chest measurement (cm)" type="number" inputMode="numeric" error={errors.chest_cm} />
-                              <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
-                              <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="grid gap-8 sm:grid-cols-3">
-                          <AuthField id="clothing_size" name="clothing_size" label="Clothing / dress size — optional" error={errors.clothing_size} />
-                          <AuthField id="hair_colour" name="hair_colour" label="Hair colour — optional" error={errors.hair_colour} />
-                          <AuthField id="eye_colour" name="eye_colour" label="Eye colour — optional" error={errors.eye_colour} />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                <div className="grid gap-8 sm:grid-cols-2">
-                  <AuthField
-                    id="city"
-                    name="city"
-                    label="City"
-                    autoComplete="address-level2"
-                    error={errors.city}
-                  />
-
-                  <div>
-                    <label htmlFor="country" className="mb-2 block text-sm">
-                      Country
-                    </label>
-                    <select
-                      id="country"
-                      name="country"
-                      value={country}
-                      onChange={(event) => setCountry(event.target.value)}
-                      required
-                      aria-invalid={!!errors.country}
-                      aria-describedby={errors.country ? "country-error" : undefined}
-                      autoComplete="country-name"
-                      className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                    >
-                      {COUNTRIES.map((name) => (
-                        <option key={name} value={name}>{name}</option>
-                      ))}
-                    </select>
-                    {errors.country && (
-                      <p id="country-error" role="alert" className="mt-2 text-xs text-destructive">{errors.country}</p>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="state" className="mb-2 block text-sm">
-                    {country === "India" ? "State / Union Territory" : "State / Province / Region"}
-                  </label>
-                  {country === "India" ? (
-                    <select
-                      id="state"
-                      name="state"
-                      defaultValue=""
-                      required
-                      aria-invalid={!!errors.state}
-                      aria-describedby={errors.state ? "state-error" : undefined}
-                      className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                    >
-                      <option value="" disabled>Select your state or union territory</option>
-                      {INDIAN_STATES.map((state) => (
-                        <option key={state} value={state}>{state}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <AuthField
-                      id="state"
-                      name="state"
-                      label="Enter your state, province or region"
-                      error={errors.state}
-                    />
-                  )}
-                  {errors.state && country === "India" && (
-                    <p id="state-error" role="alert" className="mt-2 text-xs text-destructive">{errors.state}</p>
-                  )}
-                </div>
-
-                {(accountType === "model" || accountType === "agency") && (
-                  <div className="space-y-8 border border-border p-6">
-                    <div>
-                      <p className="eyebrow text-primary">
-                        Private contact details
-                      </p>
-                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                        These details are collected for account administration
-                        and will not be displayed on your public model profile.
-                        Access will be restricted to specifically authorised
-                        administrators. Enter numbers in international format, starting with + and your country calling code.
-                      </p>
-                    </div>
-
-                    <AuthField
-                      id="contact_phone"
-                      name="contact_phone"
-                      label="Contact Phone Number (include country code)"
-                      type="tel"
-                      autoComplete="tel"
-                      placeholder="+919876543210"
-                      inputMode="tel"
-                      error={errors.contact_phone}
-                    />
-
-                    <AuthField
-                      id="whatsapp_number"
-                      name="whatsapp_number"
-                      label="WhatsApp Number (include country code)"
-                      type="tel"
-                      autoComplete="tel"
-                      placeholder="+919876543210"
-                      inputMode="tel"
-                      error={errors.whatsapp_number}
-                    />
+                    <p className="text-xs leading-relaxed text-muted-foreground">You can complete your measurements, contact details and portfolio after joining DreamArtz.</p>
                   </div>
                 )}
 

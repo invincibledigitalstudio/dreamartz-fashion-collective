@@ -11,11 +11,11 @@ export const ACCOUNT_TYPES: { value: AccountType; label: string; blurb: string }
   { value: "photographer", label: "Photographer", blurb: "Showcase your work and get booked." },
   { value: "makeup_artist", label: "Makeup Artist", blurb: "Join shoots, shows and campaigns." },
   { value: "stylist", label: "Stylist", blurb: "Style editorials and brand stories." },
-  { value: "guardian", label: "Parent / Guardian", blurb: "Create and manage profiles for child artists under your care." },
+  { value: "guardian", label: "Parent / Guardian", blurb: "Create an account to manage a child artist profile." },
 ];
 
 export const accountTypeLabel = (t: AccountType | null | undefined) =>
-  ACCOUNT_TYPES.find((a) => a.value === t)?.label ?? "Not chosen yet";
+  t === "guardian" ? "Parent / Guardian" : ACCOUNT_TYPES.find((a) => a.value === t)?.label ?? "Not chosen yet";
 
 const accountTypeValues = ACCOUNT_TYPES.map((a) => a.value) as [AccountType, ...AccountType[]];
 
@@ -46,8 +46,8 @@ const internationalPhoneSchema = z
 
 const optionalMeasurement = (min: number, max: number, label: string) =>
   z.string().trim().optional().default("").refine(
-    (value) => value === "" || (/^\d{1,3}$/.test(value) && Number(value) >= min && Number(value) <= max),
-    `Enter a valid ${label} between ${min} and ${max} cm`
+    (value) => value === "" || (/^\d{1,2}(?:\.\d)?$/.test(value) && Number(value) >= min && Number(value) <= max),
+    `Enter a valid ${label} between ${min} and ${max} inches`
   );
 
 const optionalYears = z.string().trim().optional().default("").refine(
@@ -127,51 +127,32 @@ export const accountDetailsSchema = baseProfileSchema.pick({
   country: true,
 });
 
-export const signUpSchema = baseProfileSchema
-  .extend({
-    email: emailSchema,
-    password: passwordSchema,
-    gender: z.enum(["female", "male", "non_binary", "other"]).optional(),
-    height_cm: optionalMeasurement(100, 230, "height"),
-    bust_cm: optionalMeasurement(40, 180, "bust"),
-    chest_cm: optionalMeasurement(40, 180, "chest"),
-    waist_cm: optionalMeasurement(35, 160, "waist"),
-    hips_cm: optionalMeasurement(50, 180, "hip"),
-    clothing_size: optionalModelText(30, "Clothing size"),
-    hair_colour: optionalModelText(50, "Hair colour"),
-    eye_colour: optionalModelText(50, "Eye colour"),
-    experience_years: optionalYears,
-  })
-  .superRefine((data, ctx) => {
-    validateModelPhoneDetails(data, ctx);
-    if (data.account_type === "model") {
-      const dob = data.birth_date;
-      const parsedDob = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00Z`) : null;
-      const validDate = parsedDob && !Number.isNaN(parsedDob.getTime()) && parsedDob.toISOString().slice(0, 10) === dob;
-      if (!validDate || parsedDob >= new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z")) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "Enter a valid date of birth." });
-      } else {
-        const today = new Date();
-        let age = today.getUTCFullYear() - parsedDob.getUTCFullYear();
-        if (today.getUTCMonth() < parsedDob.getUTCMonth() || (today.getUTCMonth() === parsedDob.getUTCMonth() && today.getUTCDate() < parsedDob.getUTCDate())) age--;
-        if (age < 18) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "People under 18 must be registered by a parent or legal guardian through the Child Artist section." });
-      }
+export const signUpSchema = z.object({
+  full_name: z.string().trim().min(2, "Enter your full name").max(120, "Name is too long"),
+  account_type: z.enum(accountTypeValues, { errorMap: () => ({ message: "Choose an account type" }) }),
+  email: emailSchema,
+  password: passwordSchema,
+  birth_date: z.string().trim().optional().default(""),
+  gender: z.enum(["female", "male", "non_binary", "other"]).optional(),
+}).superRefine((data, ctx) => {
+  if (data.account_type === "model") {
+    const dob = data.birth_date;
+    const parsedDob = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00Z`) : null;
+    const validDate = parsedDob && !Number.isNaN(parsedDob.getTime()) && parsedDob.toISOString().slice(0, 10) === dob;
+    if (!validDate || parsedDob >= new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z")) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "Enter a valid date of birth." });
+    } else {
+      const today = new Date();
+      let age = today.getUTCFullYear() - parsedDob.getUTCFullYear();
+      if (today.getUTCMonth() < parsedDob.getUTCMonth() || (today.getUTCMonth() === parsedDob.getUTCMonth() && today.getUTCDate() < parsedDob.getUTCDate())) age--;
+      if (age < 18) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "People under 18 must be registered by a parent or legal guardian through the Child Artist section." });
     }
-    if (data.account_type === "model" && !data.gender) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["gender"],
-        message: "Select your gender",
-      });
-    }
-    if (data.account_type !== "model" && data.gender) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["gender"],
-        message: "Gender details are only collected for model accounts",
-      });
-    }
-  });
+    if (!data.gender) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["gender"], message: "Select your gender" });
+  } else {
+    if (data.birth_date) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "Date of birth is only collected for model accounts" });
+    if (data.gender) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["gender"], message: "Gender details are only collected for model accounts" });
+  }
+});
 
 export const signInSchema = z.object({
   email: emailSchema,
@@ -196,11 +177,11 @@ export type FieldErrors = {
   whatsapp_number?: string;
   birth_date?: string;
   gender?: string;
-  height_cm?: string;
-  bust_cm?: string;
-  chest_cm?: string;
-  waist_cm?: string;
-  hips_cm?: string;
+  height_in?: string;
+  bust_in?: string;
+  chest_in?: string;
+  waist_in?: string;
+  hips_in?: string;
   clothing_size?: string;
   hair_colour?: string;
   eye_colour?: string;

@@ -224,7 +224,7 @@ function AccountPage() {
 
       {adminPermission.data !== true && <div role="status" className="mt-8 max-w-2xl border-y border-primary/40 py-6">
         <p className="eyebrow text-primary">{approval.access.publish ? "Profile active" : approval.data?.approval_status === "pending" ? (approval.access.provisional ? "Pending review · 24-hour member access" : "Pending account review") : "Account status needs attention"}</p>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{approval.access.publish ? (profile?.account_type === "model" ? "Your model profile is active. You can use member features and publish your profile. Uploaded photos and videos may be reviewed separately before publication." : "Your email is verified, your profile is active and member features are available.") : approval.access.provisional ? `You can use member features for the first 24 hours while your application is reviewed. Approximately ${Math.ceil(approval.access.remainingMs / 60000)} minutes remain. Your public portfolio visibility still requires approval.` : "Your 24-hour provisional access has ended or your application needs attention. You can continue editing your private profile; member-only features resume after approval."}</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{approval.access.publish ? (profile?.account_type === "model" ? "Your account is approved. You can use member services. Your portfolio photos and videos may be reviewed separately before publication." : "Your email is verified, your profile is approved and member services are available.") : approval.access.provisional ? `You can use DreamArtz member services for the first 24 hours while your account is reviewed. Approximately ${Math.ceil(approval.access.remainingMs / 60000)} minutes remain. Your public profile stays hidden until approval.` : "Your 24-hour access period has ended. Your account and profile are still saved, but member services are paused until an administrator approves your account. You can still sign in and edit your private profile."}</p>
       </div>}
 
       {adminPermission.data === true && (
@@ -278,11 +278,11 @@ function AccountPage() {
         </div>
       )}
 
-      {adminPermission.data !== true && String(profile?.account_type) === "guardian" && (
+      {adminPermission.data !== true && profile?.account_type && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-primary/40 bg-card p-6">
           <div>
             <p className="font-display text-2xl">Child artist profiles</p>
-            <p className="mt-1 text-sm text-muted-foreground">Create and manage profiles for children under your care.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Parents and legal guardians can add and manage child profiles from this member account.</p>
           </div>
           <Button asChild variant="luxe" size="lg">
             <Link to="/guardian-dashboard">Manage child artists</Link>
