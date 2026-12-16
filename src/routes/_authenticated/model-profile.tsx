@@ -564,8 +564,16 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
             <ShowToggle label="Show height" checked={showHeight} onChange={setShowHeight} />
           </div>
           <div className="grid gap-8 sm:grid-cols-2">
-            <AuthField id="bust_in" name="bust_in" label="Bust (inches, where applicable)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.bust_cm) ?? ""} error={errors.bust_in} />
-            <AuthField id="chest_in" name="chest_in" label="Chest (inches, where applicable)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.chest_cm) ?? ""} error={errors.chest_in} />
+{gender === "female" ? (
+              <AuthField id="bust_in" name="bust_in" label="Bust (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.bust_cm) ?? ""} error={errors.bust_in} />
+            ) : gender === "male" ? (
+              <AuthField id="chest_in" name="chest_in" label="Chest (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.chest_cm) ?? ""} error={errors.chest_in} />
+            ) : (
+              <>
+                <AuthField id="bust_in" name="bust_in" label="Bust (inches, if applicable)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.bust_cm) ?? ""} error={errors.bust_in} />
+                <AuthField id="chest_in" name="chest_in" label="Chest (inches, if applicable)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.chest_cm) ?? ""} error={errors.chest_in} />
+              </>
+            )}
             <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.waist_cm) ?? ""} error={errors.waist_in} />
             <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.hips_cm) ?? ""} error={errors.hips_in} />
             <AuthField id="clothing_size" name="clothing_size" label="Clothing / dress size" defaultValue={model.clothing_size ?? ""} error={errors.clothing_size} />
