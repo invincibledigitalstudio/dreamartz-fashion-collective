@@ -196,7 +196,7 @@ export function JoinPage() {
             Choose your <em className="text-gold-gradient">stage.</em>
           </>
         }
-        intro="Select the account that fits you and create your profile. Free to join."
+        intro="Choose the account that fits your role and create your DreamArtz profile."
       />
 
       <section className="container-luxe py-16 md:py-24">
@@ -243,7 +243,7 @@ export function JoinPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate aria-busy={busy}>
-remove guardian banner            <fieldset>
+            <fieldset>
               <legend className="eyebrow text-primary">
                 1 · I am a
               </legend>
