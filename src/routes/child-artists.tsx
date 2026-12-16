@@ -47,10 +47,10 @@ function ChildArtistsPage() {
           <div className="max-w-xl">
             <p className="eyebrow text-primary">Are you a parent or legal guardian?</p>
             <h2 className="mt-3 font-display text-3xl">Register a child artist</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Create a Parent / Guardian account to add and manage a child artist profile. Children do not create accounts or sign in separately.</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Parents and legal guardians can join DreamArtz using a regular member account, then add and manage child artist profiles. Children do not create accounts or sign in separately.</p>
           </div>
-          <Link to="/join" search={{ type: "guardian" }} className="inline-flex min-h-12 shrink-0 items-center justify-center bg-primary px-6 py-3 text-sm font-semibold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90">
-            Register as Parent / Guardian
+          <Link to="/join" className="inline-flex min-h-12 shrink-0 items-center justify-center bg-primary px-6 py-3 text-sm font-semibold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90">
+            Join DreamArtz
           </Link>
         </div>
         {artists.isLoading && <p className="text-sm text-muted-foreground">Loading approved child artist profiles…</p>}
