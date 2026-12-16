@@ -99,35 +99,47 @@ const webLink = z
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+const requiredPhone = z.string().trim().transform((value) => value.replace(/[\\s().-]/g, "")).pipe(
+  z.string().regex(/^\\+[1-9]\\d{7,14}$/, "Enter a valid international number with + and country code")
+);
+
+const requiredInches = (min: number, max: number, label: string) =>
+  z.number({ invalid_type_error: `Enter your ${label} measurement` })
+    .min(min, `${label} must be between ${min} and ${max} inches`)
+    .max(max, `${label} must be between ${min} and ${max} inches`);
+
 export const modelProfileSchema = z.object({
-  bio: z.string().trim().max(2000, "Keep your biography under 2,000 characters"),
-  experience_years: z.coerce
-    .number({ invalid_type_error: "Enter a number of years" })
-    .int("Use whole years")
-    .min(0, "Experience can't be negative")
-    .max(80, "Enter up to 80 years"),
-  categories: z.array(z.enum(MODEL_CATEGORIES)).max(12),
-  skills: z.array(z.string().max(40, "Each skill must be 40 characters or fewer")).max(20, "Add up to 20 skills"),
-  gender: z.enum(["female", "male", "non_binary", "other"]).nullable(),
+  bio: z.string().trim().max(2000, "Keep your biography under 2,000 characters").default(""),
+  city: z.string().trim().min(2, "Enter your city").max(80),
+  state: z.string().trim().min(2, "Enter your state").max(80),
+  country: z.string().trim().min(2, "Select your country").max(80),
+  contact_phone: requiredPhone,
+  whatsapp_number: requiredPhone,
+  experience_years: z.coerce.number().int("Use whole years").min(0, "Experience can't be negative").max(80),
+  categories: z.array(z.enum(MODEL_CATEGORIES)).min(1, "Select at least one modelling category").max(12),
+  skills: z.array(z.string().min(1).max(40)).min(1, "Enter at least one skill").max(20),
+  gender: z.enum(["female", "male", "non_binary", "other"]),
   show_gender: z.boolean(),
-  birth_date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date")
-    .refine((d) => d < today(), "Birth date must be in the past")
-    .refine((d) => d >= "1920-01-01", "Enter a valid birth date")
-    .nullable(),
+  birth_date: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/, "Enter a valid date").refine((d) => d < today(), "Birth date must be in the past").refine((d) => d >= "1920-01-01", "Enter a valid birth date"),
   show_age: z.boolean(),
-  height_in: z.coerce
-    .number({ invalid_type_error: "Enter your height in inches" })
-    .min(39.4, "Height must be between 39.4 and 90.6 inches")
-    .max(90.6, "Height must be between 39.4 and 90.6 inches")
-    .refine((value) => Math.round(value * 10) === value * 10, "Use up to one decimal place")
-    .nullable(),
+  height_in: requiredInches(39.4, 90.6, "height"),
   show_height: z.boolean(),
+  bust_in: z.number().nullable(),
+  chest_in: z.number().nullable(),
+  waist_in: requiredInches(13.8, 63, "waist"),
+  hips_in: requiredInches(19.7, 70.9, "hips"),
+  clothing_size: z.string().trim().min(1, "Enter your clothing / dress size").max(30),
+  hair_colour: z.string().trim().min(1, "Enter your hair colour").max(50),
+  eye_colour: z.string().trim().min(1, "Enter your eye colour").max(50),
   instagram_url: webLink,
   website_url: webLink,
+}).superRefine((data, ctx) => {
+  if (data.gender === "female" && data.bust_in === null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bust_in"], message: "Enter your bust measurement" });
+  if (data.gender === "male" && data.chest_in === null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["chest_in"], message: "Enter your chest measurement" });
+  if ((data.gender === "non_binary" || data.gender === "other") && data.bust_in === null && data.chest_in === null) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bust_in"], message: "Enter your bust or chest measurement" });
+  }
 });
-
 export type ModelProfileInput = z.infer<typeof modelProfileSchema>;
 
 export const captionSchema = z.string().trim().max(200, "Keep captions under 200 characters");
