@@ -10,7 +10,6 @@ import {
   Loader2,
   Scissors,
   Sparkles,
-  UsersRound,
 } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { AuthField } from "@/components/site/AuthField";
@@ -41,7 +40,7 @@ export const Route = createFileRoute("/join")({
       {
         name: "description",
         content:
-          "Join DreamArtz as a model, brand, agency, creative professional or parent/guardian. Free to join.",
+          "Join DreamArtz as a model, brand, agency or creative professional. Parents and guardians can also manage child artist profiles.",
       },
       {
         property: "og:title",
@@ -50,7 +49,7 @@ export const Route = createFileRoute("/join")({
       {
         property: "og:description",
         content:
-          "Create your profile as a model, brand, agency, creative professional or parent/guardian.",
+          "Create your profile as a model, brand, agency or creative professional.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -66,7 +65,6 @@ const ICONS: Record<AccountType, typeof Sparkles> = {
   photographer: Camera,
   makeup_artist: Brush,
   stylist: Scissors,
-  guardian: UsersRound,
 };
 
 export function JoinPage() {
@@ -118,11 +116,11 @@ export function JoinPage() {
       contact_phone: form.get("contact_phone") ?? "",
       whatsapp_number: form.get("whatsapp_number") ?? "",
       gender: accountType === "model" && gender ? gender : undefined,
-      height_cm: form.get("height_cm") ?? "",
-      bust_cm: form.get("bust_cm") ?? "",
-      chest_cm: form.get("chest_cm") ?? "",
-      waist_cm: form.get("waist_cm") ?? "",
-      hips_cm: form.get("hips_cm") ?? "",
+      height_in: form.get("height_in") ?? "",
+      bust_in: form.get("bust_in") ?? "",
+      chest_in: form.get("chest_in") ?? "",
+      waist_in: form.get("waist_in") ?? "",
+      hips_in: form.get("hips_in") ?? "",
       clothing_size: form.get("clothing_size") ?? "",
       hair_colour: form.get("hair_colour") ?? "",
       eye_colour: form.get("eye_colour") ?? "",
@@ -145,8 +143,21 @@ export function JoinPage() {
     const { email } = parsed.data;
 
     try {
+      const toCm = (value: string) => value === "" ? null : Math.round(Number(value) * 2.54);
       const { data, error } = await supabase.functions.invoke("register-member", {
-        body: parsed.data,
+        body: {
+          ...parsed.data,
+          height_cm: toCm(parsed.data.height_in),
+          bust_cm: toCm(parsed.data.bust_in),
+          chest_cm: toCm(parsed.data.chest_in),
+          waist_cm: toCm(parsed.data.waist_in),
+          hips_cm: toCm(parsed.data.hips_in),
+          height_in: undefined,
+          bust_in: undefined,
+          chest_in: undefined,
+          waist_in: undefined,
+          hips_in: undefined,
+        },
       });
 
       if (!registrationAccepted(data, error)) {
@@ -230,17 +241,7 @@ export function JoinPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate aria-busy={busy}>
-            <div className="mb-10 flex flex-col gap-4 border border-primary/50 bg-card p-6 md:flex-row md:items-center md:justify-between md:p-8">
-              <div className="max-w-xl">
-                <p className="eyebrow text-primary">For parents & legal guardians</p>
-                <h2 className="mt-3 font-display text-3xl">Register a child artist</h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Create your own Parent / Guardian account first. You can then add and manage child artist profiles from your account. Children do not need separate accounts.</p>
-              </div>
-              <Button type="button" variant="luxe" size="lg" className="shrink-0" onClick={() => { setAccountType("guardian"); document.getElementById("registration-details")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-                Register as Parent / Guardian
-              </Button>
-            </div>
-            <fieldset>
+remove guardian banner            <fieldset>
               <legend className="eyebrow text-primary">
                 1 · I am a
               </legend>
@@ -291,6 +292,11 @@ export function JoinPage() {
                 </p>
               )}
             </fieldset>
+
+            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Are you a parent or legal guardian? You can join using any suitable DreamArtz account type and manage a child artist profile from your account.{" "}
+              <Link to="/child-artists" className="text-primary underline-offset-4 hover:underline">Learn about child artist profiles</Link>.
+            </p>
 
             <div id="registration-details" className="mt-16 max-w-2xl scroll-mt-28">
               <p className="eyebrow text-primary">2 · Your details</p>
@@ -346,7 +352,7 @@ export function JoinPage() {
                     {gender && (
                       <>
                         <div className="grid gap-8 sm:grid-cols-2">
-                          <AuthField id="height_cm" name="height_cm" label="Height (cm) — optional" type="number" inputMode="numeric" placeholder="e.g. 175" error={errors.height_cm} />
+                          <AuthField id="height_in" name="height_in" label="Height (inches) — optional" type="number" inputMode="decimal" step="0.1" min="39.4" max="90.6" placeholder="e.g. 69" error={errors.height_cm} />
                           <AuthField id="experience_years" name="experience_years" label="Modelling experience (years) — optional" type="number" inputMode="numeric" placeholder="e.g. 2" error={errors.experience_years} />
                         </div>
 
@@ -354,9 +360,9 @@ export function JoinPage() {
                           <div className="space-y-6">
                             <p className="text-sm font-medium">Female model details <span className="text-muted-foreground">(all optional)</span></p>
                             <div className="grid gap-6 sm:grid-cols-3">
-                              <AuthField id="bust_cm" name="bust_cm" label="Bust (cm)" type="number" inputMode="numeric" error={errors.bust_cm} />
-                              <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
-                              <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
+                              <AuthField id="bust_in" name="bust_in" label="Bust (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.bust_cm} />
+                              <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" min="13.8" max="63" error={errors.waist_cm} />
+                              <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" min="19.7" max="70.9" error={errors.hips_cm} />
                             </div>
                           </div>
                         )}
@@ -365,7 +371,7 @@ export function JoinPage() {
                           <div className="space-y-6">
                             <p className="text-sm font-medium">Male model details <span className="text-muted-foreground">(all optional)</span></p>
                             <div className="grid gap-6 sm:grid-cols-3">
-                              <AuthField id="chest_cm" name="chest_cm" label="Chest (cm)" type="number" inputMode="numeric" error={errors.chest_cm} />
+                              <AuthField id="chest_in" name="chest_in" label="Chest (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.chest_cm} />
                               <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
                               <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
                             </div>
@@ -376,8 +382,8 @@ export function JoinPage() {
                           <div className="space-y-6">
                             <p className="text-sm font-medium">Additional model details <span className="text-muted-foreground">(all optional)</span></p>
                             <div className="grid gap-6 sm:grid-cols-2">
-                              <AuthField id="bust_cm" name="bust_cm" label="Bust measurement (cm)" type="number" inputMode="numeric" error={errors.bust_cm} />
-                              <AuthField id="chest_cm" name="chest_cm" label="Chest measurement (cm)" type="number" inputMode="numeric" error={errors.chest_cm} />
+                              <AuthField id="bust_in" name="bust_in" label="Bust measurement (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.bust_cm} />
+                              <AuthField id="chest_in" name="chest_in" label="Chest measurement (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.chest_cm} />
                               <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
                               <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
                             </div>
