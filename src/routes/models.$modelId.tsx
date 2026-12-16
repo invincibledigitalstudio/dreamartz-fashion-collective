@@ -9,6 +9,9 @@ import { genderLabel, isWebLink } from "@/lib/model-profile";
 import { ProfileInteractions } from "@/components/site/ProfileInteractions";
 import { toast } from "sonner";
 
+const formatHeight = (totalInches: number) => `${Math.floor(totalInches / 12)} ft ${(totalInches % 12).toFixed(2)} in`;
+const formatMeasurement = (value: number) => `${value.toFixed(2)} in`;
+
 const publicModelQuery = (modelId: string) =>
   queryOptions({
     queryKey: ["public-model", modelId],
@@ -84,13 +87,13 @@ function ModelProfilePage() {
   const location = [profile.city, profile.country].filter(Boolean).join(", ");
   const facts = [
     profile.experience_years > 0 && { label: "Experience", value: `${profile.experience_years} ${profile.experience_years === 1 ? "year" : "years"}` },
-    profile.height_in && { label: "Height", value: `${profile.height_in} in` },
+    profile.height_in != null && { label: "Height", value: formatHeight(profile.height_in) },
     profile.age_years !== null && profile.age_years !== undefined && { label: "Age", value: String(profile.age_years) },
     genderLabel(profile.gender) && { label: "Gender", value: genderLabel(profile.gender)! },
-    profile.bust_in && { label: "Bust", value: `${profile.bust_in} in` },
-    profile.chest_in && { label: "Chest", value: `${profile.chest_in} in` },
-    profile.waist_in && { label: "Waist", value: `${profile.waist_in} in` },
-    profile.hips_in && { label: "Hips", value: `${profile.hips_in} in` },
+    profile.bust_in != null && { label: "Bust", value: formatMeasurement(profile.bust_in) },
+    profile.chest_in != null && { label: "Chest", value: formatMeasurement(profile.chest_in) },
+    profile.waist_in != null && { label: "Waist", value: formatMeasurement(profile.waist_in) },
+    profile.hips_in != null && { label: "Hips", value: formatMeasurement(profile.hips_in) },
     profile.clothing_size && { label: "Clothing size", value: profile.clothing_size },
     profile.hair_colour && { label: "Hair", value: profile.hair_colour },
     profile.eye_colour && { label: "Eyes", value: profile.eye_colour },
