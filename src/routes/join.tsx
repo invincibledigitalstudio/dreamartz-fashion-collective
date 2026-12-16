@@ -248,44 +248,27 @@ export function JoinPage() {
                 1 · I am a
               </legend>
 
-              <div
-                id="account_type"
-                aria-invalid={!!errors.account_type}
-                aria-describedby={errors.account_type ? "account_type-error" : undefined}
-                className="mt-6 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3"
-                role="radiogroup"
-                aria-label="Choose your account type"
-              >
-                {ACCOUNT_TYPES.map(({ value, label, blurb }) => {
-                  const Icon = ICONS[value];
-                  const selected = accountType === value;
-
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setAccountType(value)}
-                      className={cn(
-                        "group flex min-h-48 flex-col bg-background p-8 text-left transition-colors duration-500 hover:bg-card",
-                        selected &&
-                          "bg-card outline outline-1 -outline-offset-1 outline-primary"
-                      )}
-                    >
-                      <Icon
-                        className="size-7 text-primary"
-                        strokeWidth={1}
-                      />
-                      <span className="mt-8 font-display text-3xl">
-                        {label}
-                      </span>
-                      <span className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                        {blurb}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="mt-6 max-w-2xl">
+                <label htmlFor="account_type" className="mb-2 block text-sm font-medium">
+                  What would you like to join as?
+                </label>
+                <select
+                  id="account_type"
+                  value={accountType ?? ""}
+                  onChange={(event) => setAccountType((event.target.value || null) as AccountType | null)}
+                  required
+                  aria-invalid={!!errors.account_type}
+                  aria-describedby={errors.account_type ? "account_type-error" : "account_type-help"}
+                  className="h-14 w-full border border-border bg-background px-4 text-sm text-foreground outline-none transition-colors focus:border-primary"
+                >
+                  <option value="">Select your membership type</option>
+                  {ACCOUNT_TYPES.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+                <p id="account_type-help" className="mt-2 text-xs text-muted-foreground">
+                  You can choose one option now. You can complete the details for your profile after selecting it.
+                </p>
               </div>
 
               {errors.account_type && (
@@ -295,10 +278,23 @@ export function JoinPage() {
               )}
             </fieldset>
 
-            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Are you a parent or legal guardian? You can join using any suitable DreamArtz account type and manage a child artist profile from your account.{" "}
-              <Link to="/child-artists" className="text-primary underline-offset-4 hover:underline">Learn about child artist profiles</Link>.
-            </p>
+            <aside className="mt-8 max-w-2xl border border-primary/40 bg-card/50 p-6 md:p-8" aria-labelledby="parent-guardian-heading">
+              <div className="flex items-start gap-4">
+                <UsersRound className="mt-1 size-7 shrink-0 text-primary" strokeWidth={1} />
+                <div>
+                  <p className="eyebrow text-primary">For families</p>
+                  <h2 id="parent-guardian-heading" className="mt-2 font-display text-2xl">
+                    Parent or Guardian?
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    Create your own DreamArtz account using the membership selector above. Once signed in, you can manage your child artist’s profile, photos and activity from your account. Children under 18 must be represented by a parent or legal guardian.
+                  </p>
+                  <Link to="/child-artists" className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline">
+                    Learn how child artist profiles work
+                  </Link>
+                </div>
+              </div>
+            </aside>
 
             <div id="registration-details" className="mt-16 max-w-2xl scroll-mt-28">
               <p className="eyebrow text-primary">2 · Your details</p>
