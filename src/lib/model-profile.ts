@@ -98,6 +98,12 @@ const webLink = z
   .max(300, "Link is too long")
   .refine((v) => isWebLink(v) && URL.canParse(v), "Enter a valid web link");
 
+// Empty, null and omitted social/portfolio links are all valid.
+const optionalWebLink = z.preprocess(
+  (value) => value == null || (typeof value === "string" && value.trim() === "") ? null : value,
+  webLink.nullable(),
+);
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 const requiredPhone = z.string().trim().transform((value) => value.replace(/[\s().-]/g, "")).pipe(
@@ -144,8 +150,8 @@ export const modelProfileSchema = z.object({
   clothing_size: z.string().trim().min(1, "Enter your clothing / dress size").max(30),
   hair_colour: z.string().trim().min(1, "Enter your hair colour").max(50),
   eye_colour: z.string().trim().min(1, "Enter your eye colour").max(50),
-  instagram_url: webLink.nullable(),
-  website_url: webLink.nullable(),
+  instagram_url: optionalWebLink,
+  website_url: optionalWebLink,
 }).superRefine((data, ctx) => {
   if (data.gender === "female" && data.bust_in === null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bust_in"], message: "Enter your bust measurement" });
   if (data.gender === "male" && data.chest_in === null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["chest_in"], message: "Enter your chest measurement" });
