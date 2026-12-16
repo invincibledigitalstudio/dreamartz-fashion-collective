@@ -217,14 +217,10 @@ function ModelProfileEditor() {
     <section className="container-luxe pb-24 pt-32 md:pt-44">
       <p className="eyebrow text-primary">Model profile</p>
       <h1 className="mt-6 text-5xl md:text-7xl">
-        Your <em className="text-gold-gradient">portfolio.</em>
+        Complete your <em className="text-gold-gradient">model profile.</em>
       </h1>
       <p className="mt-6 max-w-xl text-muted-foreground">
-        Your name and city come from your{" "}
-        <Link to="/account" className="text-primary underline-offset-4 hover:underline">
-          account details
-        </Link>
-        .
+        Complete the details below once. Your saved name and location are taken from your account and will not be requested again.
       </p>
 
       <div className="mt-8 border border-primary/40 bg-card p-6">
@@ -250,11 +246,11 @@ function ModelProfileEditor() {
           )}
       </div>
 
-      <div className="mt-14 space-y-16">
-        <VisibilityPanel userId={user.id} model={data.model} isComplete={profileDetailsComplete} />
-        <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
+      <div className="mt-14 space-y-12">
         <DetailsForm userId={user.id} model={data.model} photos={data.photos} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
+        <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
+        <VisibilityPanel userId={user.id} model={data.model} isComplete={profileDetailsComplete} />
       </div>
     </section>
   );
@@ -467,8 +463,6 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
         hips_cm: inchesToCm(hips_in),
       }).eq("id", userId);
       if (modelError) throw modelError;
-      const { error: locationError } = await db.from("profiles").update({ city, state, country }).eq("id", userId);
-      if (locationError) throw locationError;
       const { error: contactError } = await db.rpc("save_my_model_private_contacts", {
         _contact_phone: contact_phone,
         _whatsapp_number: whatsapp_number,
@@ -493,9 +487,9 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
     const numeric = (k: string) => str(k) === "" ? null : Number(str(k));
     const parsed = modelProfileSchema.safeParse({
       bio: str("bio"),
-      city: str("city"),
-      state: str("state"),
-      country: str("country"),
+      city: location.city,
+      state: location.state,
+      country: location.country,
       contact_phone: str("contact_phone"),
       whatsapp_number: str("whatsapp_number"),
       experience_years: str("experience_years"),
@@ -536,11 +530,8 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-16">
-      <Panel title="Location and contact details" intro="These details are required to complete your model profile. Your phone and WhatsApp numbers are private and are not shown on your public profile.">
+      <Panel title="Personal details and contact" intro="Your saved city, district and state are reused from your account. Phone and WhatsApp numbers remain private.">
         <div className="grid max-w-3xl gap-8 sm:grid-cols-2">
-          <AuthField id="city" name="city" label="City" defaultValue={location.city} error={errors.city} />
-          <AuthField id="state" name="state" label="State / Province / Region" defaultValue={location.state} error={errors.state} />
-          <AuthField id="country" name="country" label="Country" defaultValue={location.country} error={errors.country} />
           <AuthField id="contact_phone" name="contact_phone" label="Phone number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.contactPhone} error={errors.contact_phone} />
           <AuthField id="whatsapp_number" name="whatsapp_number" label="WhatsApp number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.whatsappNumber} error={errors.whatsapp_number} />
         </div>
