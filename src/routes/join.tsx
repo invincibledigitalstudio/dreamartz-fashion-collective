@@ -10,7 +10,6 @@ import {
   Loader2,
   Scissors,
   Sparkles,
-  UsersRound,
 } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { AuthField } from "@/components/site/AuthField";
@@ -267,7 +266,9 @@ export function JoinPage() {
                   ))}
                 </select>
                 <p id="account_type-help" className="mt-2 text-xs text-muted-foreground">
-                  You can choose one option now. You can complete the details for your profile after selecting it.
+                  {accountType === "guardian"
+                    ? "You will create your own account and manage your child artist’s profile from it."
+                    : "Choose the role that best describes you. Parents and legal guardians should select Parent / Guardian to manage a child artist profile."}
                 </p>
               </div>
 
@@ -277,24 +278,6 @@ export function JoinPage() {
                 </p>
               )}
             </fieldset>
-
-            <aside className="mt-8 max-w-2xl border border-primary/40 bg-card/50 p-6 md:p-8" aria-labelledby="parent-guardian-heading">
-              <div className="flex items-start gap-4">
-                <UsersRound className="mt-1 size-7 shrink-0 text-primary" strokeWidth={1} />
-                <div>
-                  <p className="eyebrow text-primary">For families</p>
-                  <h2 id="parent-guardian-heading" className="mt-2 font-display text-2xl">
-                    Parent or Guardian?
-                  </h2>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    Create your own DreamArtz account using the membership selector above. Once signed in, you can manage your child artist’s profile, photos and activity from your account. Children under 18 must be represented by a parent or legal guardian.
-                  </p>
-                  <Link to="/child-artists" className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline">
-                    Learn how child artist profiles work
-                  </Link>
-                </div>
-              </div>
-            </aside>
 
             <div id="registration-details" className="mt-16 max-w-2xl scroll-mt-28">
               <p className="eyebrow text-primary">2 · Your details</p>
