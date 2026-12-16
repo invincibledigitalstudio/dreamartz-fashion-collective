@@ -129,7 +129,6 @@ export function JoinPage() {
     const { email } = parsed.data;
 
     try {
-      const toCm = (value: string) => value === "" ? null : Math.round(Number(value) * 2.54);
       const { data, error } = await supabase.functions.invoke("register-member", {
         body: parsed.data,
       });
