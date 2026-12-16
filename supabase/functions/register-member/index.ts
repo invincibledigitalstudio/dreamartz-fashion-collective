@@ -63,8 +63,6 @@ Deno.serve(async (request: Request) => {
   const password = typeof payload.password === "string" ? payload.password : "";
   const fullName = cleanString(payload.full_name, 120);
   const accountType = payload.account_type;
-  const contactPhone = "";
-  const whatsappNumber = "";
   const gender = payload.gender;
   const birthDate = cleanString(payload.birth_date, 10);
 
