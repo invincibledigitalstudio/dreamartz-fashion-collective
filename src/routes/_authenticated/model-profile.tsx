@@ -417,7 +417,7 @@ function AvatarPanel({
 
 type DetailErrors = Partial<Record<keyof ModelProfileInput | "form", string>>;
 
-function DetailsForm({ userId, model, photos, avatarPath, location }: { userId: string; model: ModelProfileRow; photos: EditorPhoto[]; avatarPath: string | null; location: { city: string; state: string; country: string }; privateContact: { contactPhone: string; whatsappNumber: string; birthDate: string | null } }) {
+function DetailsForm({ userId, model, photos, avatarPath, location, privateContact }: { userId: string; model: ModelProfileRow; photos: EditorPhoto[]; avatarPath: string | null; location: { city: string; state: string; country: string }; privateContact: { contactPhone: string; whatsappNumber: string; birthDate: string | null } }) {
   const refresh = useRefreshProfile(userId);
   const [categories, setCategories] = useState<string[]>(model.categories ?? []);
   const [gender, setGender] = useState<string>(model.gender ?? "");
