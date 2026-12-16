@@ -144,8 +144,8 @@ export const modelProfileSchema = z.object({
   clothing_size: z.string().trim().min(1, "Enter your clothing / dress size").max(30),
   hair_colour: z.string().trim().min(1, "Enter your hair colour").max(50),
   eye_colour: z.string().trim().min(1, "Enter your eye colour").max(50),
-  instagram_url: webLink,
-  website_url: webLink,
+  instagram_url: webLink.nullable(),
+  website_url: webLink.nullable(),
 }).superRefine((data, ctx) => {
   if (data.gender === "female" && data.bust_in === null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bust_in"], message: "Enter your bust measurement" });
   if (data.gender === "male" && data.chest_in === null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["chest_in"], message: "Enter your chest measurement" });
