@@ -132,7 +132,7 @@ export const modelProfileSchema = z.object({
   skills: z.array(z.string().min(1).max(40)).min(1, "Enter at least one skill").max(20),
   gender: z.enum(["female", "male", "non_binary", "other"]),
   show_gender: z.boolean(),
-  birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date").refine((d) => d < today(), "Birth date must be in the past").refine((d) => d >= "1920-01-01", "Enter a valid birth date"),
+  birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date").refine((d) => d < today(), "Birth date must be in the past").refine((d) => d >= "1920-01-01", "Enter a valid birth date").refine(adultBirthDate, "Model accounts require an age of 18 or above"),
   show_age: z.boolean(),
   height_in: requiredInches(39.4, 90.6, "height"),
   show_height: z.boolean(),
