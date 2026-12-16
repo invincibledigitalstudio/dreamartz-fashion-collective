@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  cmToInches,
+  inchesToCm,
   isWebLink,
   modelProfileSchema,
   normalizeInstagram,
@@ -24,7 +26,7 @@ const valid = {
   show_gender: true,
   birth_date: "2000-05-01",
   show_age: false,
-  height_cm: 175,
+  height_in: 68.9,
   show_height: true,
   instagram_url: "https://instagram.com/aarav",
   website_url: null,
@@ -37,10 +39,10 @@ describe("model profile rules", () => {
   it("limits the biography to 2,000 characters", () => {
     expect(modelProfileSchema.safeParse({ ...valid, bio: "a".repeat(2001) }).success).toBe(false);
   });
-  it("only accepts heights from 100 to 230 cm", () => {
-    expect(modelProfileSchema.safeParse({ ...valid, height_cm: 99 }).success).toBe(false);
-    expect(modelProfileSchema.safeParse({ ...valid, height_cm: 231 }).success).toBe(false);
-    expect(modelProfileSchema.safeParse({ ...valid, height_cm: 230 }).success).toBe(true);
+  it("only accepts heights from 39.4 to 90.6 inches", () => {
+    expect(modelProfileSchema.safeParse({ ...valid, height_in: 39 }).success).toBe(false);
+    expect(modelProfileSchema.safeParse({ ...valid, height_in: 91 }).success).toBe(false);
+    expect(modelProfileSchema.safeParse({ ...valid, height_in: 90.6 }).success).toBe(true);
   });
   it("rejects a birth date in the future", () => {
     expect(modelProfileSchema.safeParse({ ...valid, birth_date: "2999-01-01" }).success).toBe(false);
@@ -55,7 +57,7 @@ describe("model profile rules", () => {
 });
 
 describe("helpers", () => {
-  it("cleans comma-separated skills", () => {
+  it("converts between centimetres and inches without changing stored precision unexpectedly", () => {\n    expect(cmToInches(175)).toBe(68.9);\n    expect(inchesToCm(68.9)).toBe(175);\n    expect(cmToInches(null)).toBeNull();\n  });\n  it("cleans comma-separated skills", () => {
     expect(parseTags(" Catwalk, catwalk ,  Acting,, ")).toEqual(["Catwalk", "Acting"]);
   });
   it("turns an Instagram handle into a link", () => {
