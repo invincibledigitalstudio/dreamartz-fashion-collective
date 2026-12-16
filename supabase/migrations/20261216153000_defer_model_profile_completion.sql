@@ -74,7 +74,7 @@ BEGIN
   IF registration.account_type='model' AND (
     registration.birth_date IS NULL OR registration.birth_date>=current_date
     OR registration.birth_date>(current_date-interval '18 years')::date
-    OR registration.gender NOT IN ('female','male','non_binary','other')
+    OR registration.gender IS NULL OR registration.gender NOT IN ('female','male','non_binary','other')
   ) THEN
     RAISE EXCEPTION 'MODEL_MUST_BE_AT_LEAST_18_AND_HAVE_GENDER' USING ERRCODE='22023';
   END IF;
