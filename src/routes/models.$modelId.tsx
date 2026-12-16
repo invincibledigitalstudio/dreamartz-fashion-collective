@@ -79,6 +79,8 @@ function ModelProfilePage() {
   const { data: profile } = useSuspenseQuery(publicModelQuery(modelId));
   if (!profile) return <ProfileUnavailable />;
 
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const showAvatar = Boolean(profile.avatar_url) && failedAvatarUrl !== profile.avatar_url;
   const location = [profile.city, profile.country].filter(Boolean).join(", ");
   const facts = [
     profile.experience_years > 0 && { label: "Experience", value: `${profile.experience_years} ${profile.experience_years === 1 ? "year" : "years"}` },
@@ -107,10 +109,11 @@ function ModelProfilePage() {
       <section className="border-b border-border pb-16 pt-28 md:pb-24 md:pt-40">
         <div className="container-luxe grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16 lg:items-end">
           <div className="relative aspect-[3/4] w-full max-w-md overflow-hidden bg-card">
-            {profile.avatar_url ? (
+            {showAvatar ? (
               <img
-                src={profile.avatar_url}
+                src={profile.avatar_url!}
                 alt={`${profile.full_name}, model`}
+                onError={() => setFailedAvatarUrl(profile.avatar_url)}
                 fetchPriority="high"
                 decoding="async"
                 className="size-full object-cover"
