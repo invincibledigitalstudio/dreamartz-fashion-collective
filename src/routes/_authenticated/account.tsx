@@ -278,7 +278,7 @@ function AccountPage() {
         </div>
       )}
 
-      {adminPermission.data !== true && profile?.account_type && profile.account_type !== "model" && (
+      {adminPermission.data !== true && profile?.account_type === "guardian" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-primary/40 bg-card p-6">
           <div>
             <p className="font-display text-2xl">Child artist profiles</p>
@@ -304,13 +304,13 @@ function AccountPage() {
         </div>
       )}
 
-      {!adminPermission.isLoading && adminPermission.data !== true && incomplete && (
+      {!adminPermission.isLoading && adminPermission.data !== true && profile?.account_type !== "model" && incomplete && (
         <p role="status" className="mt-10 max-w-2xl border border-primary/40 p-4 text-sm text-foreground/80">
           Complete your basic account details. Your model measurements, contact details and portfolio are managed separately under Model profile.
         </p>
       )}
 
-      {adminPermission.data !== true && <form onSubmit={handleSubmit} noValidate className="mt-14 max-w-2xl">
+      {adminPermission.data !== true && profile?.account_type !== "model" && <form onSubmit={handleSubmit} noValidate className="mt-14 max-w-2xl">
         <div className="space-y-8">
           <AuthField
             id="full_name"
