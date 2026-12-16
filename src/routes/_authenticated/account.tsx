@@ -278,11 +278,11 @@ function AccountPage() {
         </div>
       )}
 
-      {adminPermission.data !== true && String(profile?.account_type) === "guardian" && (
+      {adminPermission.data !== true && profile?.account_type && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-primary/40 bg-card p-6">
           <div>
             <p className="font-display text-2xl">Child artist profiles</p>
-            <p className="mt-1 text-sm text-muted-foreground">Create and manage profiles for children under your care.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Parents and legal guardians can add and manage child profiles from this member account.</p>
           </div>
           <Button asChild variant="luxe" size="lg">
             <Link to="/guardian-dashboard">Manage child artists</Link>
