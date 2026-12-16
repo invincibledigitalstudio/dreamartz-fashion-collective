@@ -103,7 +103,12 @@ function AdminApprovalsPage() {
         queryClient.invalidateQueries({ queryKey: ["admin-dashboard-approval-count"] }),
       ]);
     },
-    onError: () => toast.error("You don't have permission to review models, or the request failed."),
+    onError: (error) => {
+      const message = error.message?.includes("MODEL_PROFILE_INCOMPLETE")
+        ? "This model has not completed the required profile. Ask them to add all mandatory details, contact information, portfolio links and photos before approving the profile."
+        : error.message || "The model review could not be saved. Please try again.";
+      toast.error(message);
+    },
   });
   const deleteModelAccount = useMutation({
     mutationFn: async (userId: string) => {
