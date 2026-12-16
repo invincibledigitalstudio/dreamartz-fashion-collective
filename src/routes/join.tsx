@@ -197,7 +197,7 @@ export function JoinPage() {
               </>
             </div>
             <Button asChild variant="couture" size="lg" className="mt-8">
-              <Link to="/login" search={{ redirect: "/account" }}>Continue Building Profile</Link>
+              <Link to="/login" search={{ redirect: accountType === "model" ? "/model-profile" : "/account" }}>Continue Building Profile</Link>
             </Button>
             <div className="mt-5 flex flex-wrap gap-3">
               <Button type="button" variant="quiet" disabled={resending} onClick={() => void resendConfirmation()}>{resending ? "Requesting…" : "Resend confirmation email"}</Button>
