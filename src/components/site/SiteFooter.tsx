@@ -5,7 +5,8 @@ import { AppInstall } from "./AppInstall";
 
 export function SiteFooter() {
   const { pathname } = useLocation();
-  const showJoinCallout = !pathname.startsWith("/account") && !pathname.startsWith("/model-profile") && !pathname.startsWith("/guardian-dashboard");
+  const memberArea = pathname.startsWith("/account") || pathname.startsWith("/model-profile") || pathname.startsWith("/guardian-dashboard") || pathname.startsWith("/chat") || pathname.startsWith("/casting-brief");
+  const showJoinCallout = !memberArea;
   return (
     <footer className="border-t border-border bg-background">
       {showJoinCallout && <div className="container-luxe flex flex-col items-start justify-between gap-8 border-b border-border py-14 md:flex-row md:items-center">
@@ -34,15 +35,17 @@ export function SiteFooter() {
             <Link to="/premium-models">Premium Models</Link>
             <Link to="/chat">Chat</Link>
             <Link to="/castings">Castings</Link>
-            <Link to="/join">Join</Link>
-            <Link to="/login">Sign in</Link>
+            {memberArea ? <Link to="/account">My Account</Link> : <>
+              <Link to="/join">Join</Link>
+              <Link to="/login">Sign in</Link>
+            </>}
           </FooterCol>
-          <FooterCol title="Join as">
+          {!memberArea && <FooterCol title="Join as">
             <Link to="/join">Model</Link>
             <Link to="/join">Brand</Link>
             <Link to="/join">Agency</Link>
             <Link to="/join">Creative</Link>
-          </FooterCol>
+          </FooterCol>}
           <FooterCol title="Company">
             <Link to="/about">About</Link>
             <Link to="/contact">Contact</Link>
