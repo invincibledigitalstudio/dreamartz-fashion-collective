@@ -10,6 +10,7 @@ import {
   Loader2,
   Scissors,
   Sparkles,
+  UsersRound,
 } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { AuthField } from "@/components/site/AuthField";
@@ -65,6 +66,7 @@ const ICONS: Record<AccountType, typeof Sparkles> = {
   photographer: Camera,
   makeup_artist: Brush,
   stylist: Scissors,
+  guardian: UsersRound,
 };
 
 export function JoinPage() {
