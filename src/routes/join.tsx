@@ -25,7 +25,6 @@ import {
   type AccountType,
 } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { COUNTRIES, INDIAN_STATES } from "@/lib/locations";
 import { focusFirstInvalidField, registrationAccepted, safeRegistrationError } from "@/lib/registration";
 
 export const Route = createFileRoute("/join")({
@@ -76,7 +75,6 @@ export function JoinPage() {
   const [accountType, setAccountType] = useState<AccountType | null>(
     preselected ?? null
   );
-  const [country, setCountry] = useState("India");
   const [gender, setGender] = useState<"female" | "male" | "non_binary" | "other" | "">("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -111,22 +109,8 @@ export function JoinPage() {
     const parsed = signUpSchema.safeParse({
       full_name: form.get("full_name"),
       account_type: accountType ?? undefined,
-      birth_date: form.get("birth_date") ?? "",
-      city: form.get("city"),
-      state: form.get("state"),
-      country: form.get("country"),
-      contact_phone: form.get("contact_phone") ?? "",
-      whatsapp_number: form.get("whatsapp_number") ?? "",
+      birth_date: accountType === "model" ? form.get("birth_date") ?? "" : "",
       gender: accountType === "model" && gender ? gender : undefined,
-      height_in: form.get("height_in") ?? "",
-      bust_in: form.get("bust_in") ?? "",
-      chest_in: form.get("chest_in") ?? "",
-      waist_in: form.get("waist_in") ?? "",
-      hips_in: form.get("hips_in") ?? "",
-      clothing_size: form.get("clothing_size") ?? "",
-      hair_colour: form.get("hair_colour") ?? "",
-      eye_colour: form.get("eye_colour") ?? "",
-      experience_years: form.get("experience_years") ?? "",
       email: form.get("email"),
       password: form.get("password"),
     });
@@ -147,19 +131,7 @@ export function JoinPage() {
     try {
       const toCm = (value: string) => value === "" ? null : Math.round(Number(value) * 2.54);
       const { data, error } = await supabase.functions.invoke("register-member", {
-        body: {
-          ...parsed.data,
-          height_cm: toCm(parsed.data.height_in),
-          bust_cm: toCm(parsed.data.bust_in),
-          chest_cm: toCm(parsed.data.chest_in),
-          waist_cm: toCm(parsed.data.waist_in),
-          hips_cm: toCm(parsed.data.hips_in),
-          height_in: undefined,
-          bust_in: undefined,
-          chest_in: undefined,
-          waist_in: undefined,
-          hips_in: undefined,
-        },
+        body: parsed.data,
       });
 
       if (!registrationAccepted(data, error)) {
@@ -297,24 +269,8 @@ export function JoinPage() {
                       <AuthField id="birth_date" name="birth_date" label="Date of birth" type="date" error={errors.birth_date} />
                     </div>
                     <div>
-                      <p className="eyebrow text-primary">Model details</p>
-                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                        Choose the form that best describes your modelling profile. Measurements and appearance details are optional and are not displayed publicly by default.
-                      </p>
-                    </div>
-
-                    <div>
                       <label htmlFor="gender" className="mb-2 block text-sm">Gender</label>
-                      <select
-                        id="gender"
-                        name="gender"
-                        value={gender}
-                        onChange={(event) => setGender(event.target.value as typeof gender)}
-                        required
-                        aria-invalid={!!errors.gender}
-                        aria-describedby={errors.gender ? "gender-error" : undefined}
-                        className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                      >
+                      <select id="gender" name="gender" value={gender} onChange={(event) => setGender(event.target.value as typeof gender)} required aria-invalid={!!errors.gender} aria-describedby={errors.gender ? "gender-error" : undefined} className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary">
                         <option value="">Select your gender</option>
                         <option value="female">Female</option>
                         <option value="male">Male</option>
@@ -323,159 +279,7 @@ export function JoinPage() {
                       </select>
                       {errors.gender && <p id="gender-error" role="alert" className="mt-2 text-xs text-destructive">{errors.gender}</p>}
                     </div>
-
-                    {gender && (
-                      <>
-                        <div className="grid gap-8 sm:grid-cols-2">
-                          <AuthField id="height_in" name="height_in" label="Height (inches) — optional" type="number" inputMode="decimal" step="0.1" min="39.4" max="90.6" placeholder="e.g. 69" error={errors.height_in} />
-                          <AuthField id="experience_years" name="experience_years" label="Modelling experience (years) — optional" type="number" inputMode="numeric" placeholder="e.g. 2" error={errors.experience_years} />
-                        </div>
-
-                        {gender === "female" && (
-                          <div className="space-y-6">
-                            <p className="text-sm font-medium">Female model details <span className="text-muted-foreground">(all optional)</span></p>
-                            <div className="grid gap-6 sm:grid-cols-3">
-                              <AuthField id="bust_in" name="bust_in" label="Bust (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.bust_in} />
-                              <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" min="13.8" max="63" error={errors.waist_in} />
-                              <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" min="19.7" max="70.9" error={errors.hips_in} />
-                            </div>
-                          </div>
-                        )}
-
-                        {gender === "male" && (
-                          <div className="space-y-6">
-                            <p className="text-sm font-medium">Male model details <span className="text-muted-foreground">(all optional)</span></p>
-                            <div className="grid gap-6 sm:grid-cols-3">
-                              <AuthField id="chest_in" name="chest_in" label="Chest (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.chest_in} />
-                              <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" min="13.8" max="63" error={errors.waist_in} />
-                              <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" min="19.7" max="70.9" error={errors.hips_in} />
-                            </div>
-                          </div>
-                        )}
-
-                        {(gender === "non_binary" || gender === "other") && (
-                          <div className="space-y-6">
-                            <p className="text-sm font-medium">Additional model details <span className="text-muted-foreground">(all optional)</span></p>
-                            <div className="grid gap-6 sm:grid-cols-2">
-                              <AuthField id="bust_in" name="bust_in" label="Bust measurement (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.bust_in} />
-                              <AuthField id="chest_in" name="chest_in" label="Chest measurement (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.chest_in} />
-                              <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" min="13.8" max="63" error={errors.waist_in} />
-                              <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" min="19.7" max="70.9" error={errors.hips_in} />
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="grid gap-8 sm:grid-cols-3">
-                          <AuthField id="clothing_size" name="clothing_size" label="Clothing / dress size — optional" error={errors.clothing_size} />
-                          <AuthField id="hair_colour" name="hair_colour" label="Hair colour — optional" error={errors.hair_colour} />
-                          <AuthField id="eye_colour" name="eye_colour" label="Eye colour — optional" error={errors.eye_colour} />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                <div className="grid gap-8 sm:grid-cols-2">
-                  <AuthField
-                    id="city"
-                    name="city"
-                    label="City"
-                    autoComplete="address-level2"
-                    error={errors.city}
-                  />
-
-                  <div>
-                    <label htmlFor="country" className="mb-2 block text-sm">
-                      Country
-                    </label>
-                    <select
-                      id="country"
-                      name="country"
-                      value={country}
-                      onChange={(event) => setCountry(event.target.value)}
-                      required
-                      aria-invalid={!!errors.country}
-                      aria-describedby={errors.country ? "country-error" : undefined}
-                      autoComplete="country-name"
-                      className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                    >
-                      {COUNTRIES.map((name) => (
-                        <option key={name} value={name}>{name}</option>
-                      ))}
-                    </select>
-                    {errors.country && (
-                      <p id="country-error" role="alert" className="mt-2 text-xs text-destructive">{errors.country}</p>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="state" className="mb-2 block text-sm">
-                    {country === "India" ? "State / Union Territory" : "State / Province / Region"}
-                  </label>
-                  {country === "India" ? (
-                    <select
-                      id="state"
-                      name="state"
-                      defaultValue=""
-                      required
-                      aria-invalid={!!errors.state}
-                      aria-describedby={errors.state ? "state-error" : undefined}
-                      className="h-12 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
-                    >
-                      <option value="" disabled>Select your state or union territory</option>
-                      {INDIAN_STATES.map((state) => (
-                        <option key={state} value={state}>{state}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <AuthField
-                      id="state"
-                      name="state"
-                      label="Enter your state, province or region"
-                      error={errors.state}
-                    />
-                  )}
-                  {errors.state && country === "India" && (
-                    <p id="state-error" role="alert" className="mt-2 text-xs text-destructive">{errors.state}</p>
-                  )}
-                </div>
-
-                {(accountType === "model" || accountType === "agency") && (
-                  <div className="space-y-8 border border-border p-6">
-                    <div>
-                      <p className="eyebrow text-primary">
-                        Private contact details
-                      </p>
-                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                        These details are collected for account administration
-                        and will not be displayed on your public model profile.
-                        Access will be restricted to specifically authorised
-                        administrators. Enter numbers in international format, starting with + and your country calling code.
-                      </p>
-                    </div>
-
-                    <AuthField
-                      id="contact_phone"
-                      name="contact_phone"
-                      label="Contact Phone Number (include country code)"
-                      type="tel"
-                      autoComplete="tel"
-                      placeholder="+919876543210"
-                      inputMode="tel"
-                      error={errors.contact_phone}
-                    />
-
-                    <AuthField
-                      id="whatsapp_number"
-                      name="whatsapp_number"
-                      label="WhatsApp Number (include country code)"
-                      type="tel"
-                      autoComplete="tel"
-                      placeholder="+919876543210"
-                      inputMode="tel"
-                      error={errors.whatsapp_number}
-                    />
+                    <p className="text-xs leading-relaxed text-muted-foreground">You can complete your measurements, contact details and portfolio after joining DreamArtz.</p>
                   </div>
                 )}
 
