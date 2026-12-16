@@ -197,10 +197,6 @@ export type Database = {
           gender: string | null
           hair_colour: string | null
           height_in: number | null
-          bust_in: number | null
-          chest_in: number | null
-          waist_in: number | null
-          hips_in: number | null
           hips_in: number | null
           id: string
           instagram_url: string | null
