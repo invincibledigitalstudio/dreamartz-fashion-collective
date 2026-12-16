@@ -1,19 +1,21 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { Wordmark } from "./Wordmark";
 import { Button } from "@/components/ui/button";
 import { AppInstall } from "./AppInstall";
 
 export function SiteFooter() {
+  const { pathname } = useLocation();
+  const showJoinCallout = !pathname.startsWith("/account") && !pathname.startsWith("/model-profile") && !pathname.startsWith("/guardian-dashboard");
   return (
     <footer className="border-t border-border bg-background">
-      <div className="container-luxe flex flex-col items-start justify-between gap-8 border-b border-border py-14 md:flex-row md:items-center">
+      {showJoinCallout && <div className="container-luxe flex flex-col items-start justify-between gap-8 border-b border-border py-14 md:flex-row md:items-center">
         <h2 className="max-w-xl text-3xl leading-tight md:text-5xl">
           Your stage is <em className="text-gold-gradient">waiting.</em>
         </h2>
         <Button asChild variant="luxe" size="xl">
           <Link to="/join">Join DreamArtz</Link>
         </Button>
-      </div>
+      </div>}
 
       <div className="container-luxe grid gap-12 py-16 md:grid-cols-12 md:py-20">
         <div className="md:col-span-4">
