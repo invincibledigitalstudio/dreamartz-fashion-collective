@@ -250,13 +250,13 @@ function ModelProfileEditor() {
         <DetailsForm userId={user.id} model={data.model} photos={data.photos} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
+        <VisibilityPanel userId={user.id} model={data.model} isComplete={profileDetailsComplete} />
         <div className="border-t border-border pt-10">
           <Button type="submit" form="model-details-form" variant="luxe" size="xl">
             Save completed profile
           </Button>
-          <p className="mt-3 text-sm text-muted-foreground">Save your details after uploading your profile photograph and portfolio photographs.</p>
+          <p className="mt-3 text-sm text-muted-foreground">After completing your details and uploading your photographs, save your profile here.</p>
         </div>
-        <VisibilityPanel userId={user.id} model={data.model} isComplete={profileDetailsComplete} />
       </div>
     </section>
   );
@@ -485,7 +485,7 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
       await refresh();
       toast.success("Your model profile details have been saved.");
     },
-    onError: () => toast.error("We couldn't save all your profile details. Please check the information and try again."),
+    onError: (error) => toast.error(error instanceof Error && error.message ? `Profile could not be saved: ${error.message}` : "We couldn't save your profile details. Please try again."),
   });
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -530,7 +530,19 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
         out[key] ??= issue.message;
       }
       setErrors(out);
-      toast.error("Please complete every required field. Biography is optional.");
+      const fieldNames: Record<string, string> = {
+        city: "City", state: "State", country: "Country", contact_phone: "Phone number",
+        whatsapp_number: "WhatsApp number", experience_years: "Modelling experience",
+        categories: "Modelling category", skills: "Skills", gender: "Gender", birth_date: "Date of birth",
+        height_in: "Height", bust_in: "Bust measurement", chest_in: "Chest measurement",
+        waist_in: "Waist measurement", hips_in: "Hips measurement", clothing_size: "Clothing / dress size",
+        hair_colour: "Hair colour", eye_colour: "Eye colour", bio: "Biography",
+        instagram_url: "Instagram profile", website_url: "Website or online portfolio",
+      };
+      const missing = [...new Set(parsed.error.issues.map((issue) => fieldNames[String(issue.path[0])] ?? issue.message))];
+      toast.error(missing.length
+        ? `Please check these fields: ${missing.join(", ")}. Instagram and website links are optional; biography is optional.`
+        : "Please check the highlighted fields. Instagram and website links are optional; biography is optional.");
       return;
     }
     setErrors({});
