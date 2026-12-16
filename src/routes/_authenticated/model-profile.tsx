@@ -32,6 +32,8 @@ import {
   fitToRemainingSlots,
   isPortfolioLimitError,
   modelProfileSchema,
+  cmToInches,
+  inchesToCm,
   movePhoto,
   normalizeInstagram,
   normalizeWebsite,
@@ -414,7 +416,11 @@ function DetailsForm({ userId, model }: { userId: string; model: ModelProfileRow
 
   const save = useMutation({
     mutationFn: async (values: ModelProfileInput) => {
-      const { error } = await supabase.from("model_profiles").update(values).eq("id", userId);
+      const { height_in, ...profileValues } = values;
+      const { error } = await supabase.from("model_profiles").update({
+        ...profileValues,
+        height_cm: inchesToCm(height_in),
+      }).eq("id", userId);
       if (error) throw error;
     },
     onSuccess: async () => {
@@ -437,7 +443,7 @@ function DetailsForm({ userId, model }: { userId: string; model: ModelProfileRow
       show_gender: showGender,
       birth_date: str("birth_date") || null,
       show_age: showAge,
-      height_cm: str("height_cm") || null,
+      height_in: str("height_in") || null,
       show_height: showHeight,
       instagram_url: normalizeInstagram(str("instagram_url")),
       website_url: normalizeWebsite(str("website_url")),
@@ -553,15 +559,16 @@ function DetailsForm({ userId, model }: { userId: string; model: ModelProfileRow
 
           <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
             <AuthField
-              id="height_cm"
-              name="height_cm"
-              label="Height (cm)"
+              id="height_in"
+              name="height_in"
+              label="Height (inches)"
               type="number"
-              inputMode="numeric"
-              min={100}
-              max={230}
-              defaultValue={model.height_cm ?? ""}
-              error={errors.height_cm}
+              inputMode="decimal"
+              step="0.1"
+              min={39.4}
+              max={90.6}
+              defaultValue={cmToInches(model.height_cm) ?? ""}
+              error={errors.height_in}
             />
             <ShowToggle label="Show height" checked={showHeight} onChange={setShowHeight} />
           </div>
