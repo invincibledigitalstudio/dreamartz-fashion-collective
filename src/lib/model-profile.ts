@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 
-export type ModelProfileRow = Database["public"]["Tables"]["model_profiles"]["Row"] & { approval_status?: string };
+export type ModelProfileRow = Database["public"]["Tables"]["model_profiles"]["Row"] & { approval_status?: string; bust_cm?: number | null; chest_cm?: number | null; waist_cm?: number | null; hips_cm?: number | null; clothing_size?: string | null; hair_colour?: string | null; eye_colour?: string | null };
 export type ModelPhotoRow = Database["public"]["Tables"]["model_photos"]["Row"];
 
 export const MODEL_PHOTOS_BUCKET = "model-photos";
