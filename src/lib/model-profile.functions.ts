@@ -12,14 +12,14 @@ export type PublicModelProfile = {
   bio: string;
   gender: string | null;
   age_years: number | null;
-  height_cm: number | null;
+  height_in: number | null;
   categories: string[];
   skills: string[];
   experience_years: number;
-  bust_cm: number | null;
-  chest_cm: number | null;
-  waist_cm: number | null;
-  hips_cm: number | null;
+  bust_in: number | null;
+  chest_in: number | null;
+  waist_in: number | null;
+  hips_in: number | null;
   clothing_size: string | null;
   hair_colour: string | null;
   eye_colour: string | null;
@@ -73,6 +73,7 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
     const paths = [
       ...(photos ?? []).flatMap((p) => (p.thumb_path ? [p.storage_path, p.thumb_path] : [p.storage_path])),
       ...(profile.avatar_path ? [profile.avatar_path] : []),
+      ...(profile.avatar_thumb_path ? [profile.avatar_thumb_path] : []),
     ];
     const urls = new Map<string, string>();
     if (paths.length) {
@@ -105,14 +106,14 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       bio: profile.bio,
       gender: profile.gender,
       age_years: profile.age_years,
-      height_cm: profile.height_cm,
+      height_in: profile.height_in,
       categories: profile.categories ?? [],
       skills: profile.skills ?? [],
       experience_years: profile.experience_years,
-      bust_cm: profile.bust_cm,
-      chest_cm: profile.chest_cm,
-      waist_cm: profile.waist_cm,
-      hips_cm: profile.hips_cm,
+      bust_in: profile.bust_in,
+      chest_in: profile.chest_in,
+      waist_in: profile.waist_in,
+      hips_in: profile.hips_in,
       clothing_size: profile.clothing_size,
       hair_colour: profile.hair_colour,
       eye_colour: profile.eye_colour,
@@ -120,7 +121,7 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       website_url: profile.website_url,
       is_premium: Boolean(profile.is_premium),
       is_founding_member: Boolean(profile.is_founding_member),
-      avatar_url: profile.avatar_path ? (urls.get(profile.avatar_path) ?? null) : null,
+      avatar_url: (profile.avatar_thumb_path ? urls.get(profile.avatar_thumb_path) : null) ?? (profile.avatar_path ? urls.get(profile.avatar_path) ?? null : null),
       photos: (photos ?? []).flatMap((p) => {
         const fullUrl = urls.get(p.storage_path);
         if (!fullUrl) return [];
