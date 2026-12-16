@@ -186,6 +186,33 @@ function ModelProfileEditor() {
     );
   }
 
+  const profileDetailsComplete = modelProfileSchema.safeParse({
+    bio: data.model.bio ?? "",
+    city: data.city,
+    state: data.state,
+    country: data.country,
+    contact_phone: data.contactPhone,
+    whatsapp_number: data.whatsappNumber,
+    experience_years: data.model.experience_years,
+    categories: data.model.categories ?? [],
+    skills: data.model.skills ?? [],
+    gender: data.model.gender,
+    show_gender: data.model.show_gender,
+    birth_date: data.model.birth_date ?? data.privateBirthDate ?? "",
+    show_age: data.model.show_age,
+    height_in: cmToInches(data.model.height_cm),
+    show_height: data.model.show_height,
+    bust_in: cmToInches(data.model.bust_cm),
+    chest_in: cmToInches(data.model.chest_cm),
+    waist_in: cmToInches(data.model.waist_cm),
+    hips_in: cmToInches(data.model.hips_cm),
+    clothing_size: data.model.clothing_size ?? "",
+    hair_colour: data.model.hair_colour ?? "",
+    eye_colour: data.model.eye_colour ?? "",
+    instagram_url: normalizeInstagram(data.model.instagram_url ?? ""),
+    website_url: normalizeWebsite(data.model.website_url ?? ""),
+  }).success && !!data.model.avatar_path && data.photos.length > 0;
+
   return (
     <section className="container-luxe pb-24 pt-32 md:pt-44">
       <p className="eyebrow text-primary">Model profile</p>
@@ -224,7 +251,7 @@ function ModelProfileEditor() {
       </div>
 
       <div className="mt-14 space-y-16">
-        <VisibilityPanel userId={user.id} model={data.model} />
+        <VisibilityPanel userId={user.id} model={data.model} isComplete={profileDetailsComplete} />
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
         <DetailsForm userId={user.id} model={data.model} photos={data.photos} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
@@ -243,12 +270,13 @@ function Panel({ title, intro, children }: { title: string; intro?: string; chil
   );
 }
 
-function VisibilityPanel({ userId, model }: { userId: string; model: ModelProfileRow }) {
+function VisibilityPanel({ userId, model, isComplete }: { userId: string; model: ModelProfileRow; isComplete: boolean }) {
   const refresh = useRefreshProfile(userId);
   const access = pendingAccess(model.approval_status);
   const toggle = useMutation({
     mutationFn: async (isPublic: boolean) => {
       if (isPublic && !access.publish) throw new Error("Admin approval is required.");
+      if (isPublic && !isComplete) throw new Error("Complete all required model details and upload your profile photograph and at least one portfolio photo before making your profile public.");
       const { error } = await supabase.from("model_profiles").update({ is_public: isPublic }).eq("id", userId);
       if (error) throw error;
       return isPublic;
@@ -265,17 +293,18 @@ function VisibilityPanel({ userId, model }: { userId: string; model: ModelProfil
       <div>
         <p className="font-display text-2xl">{!access.publish ? (model.approval_status === "pending" ? "Pending Admin review" : "Admin approval not confirmed") : model.is_public ? "Your profile is public" : "Your profile is hidden"}</p>
         <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          {!access.publish ? "Email verification is separate from Admin approval. You can edit your profile and upload private photos now. Publishing and member interactions stay unavailable until approval."
+          {!access.publish ? "Your account must be approved by Admin before your profile can be made public. You can complete all details and upload photos while waiting."
+            : !isComplete ? "Complete every required field, add your profile photograph and upload at least one portfolio photo. The public profile switch will remain locked until everything is complete. Biography is optional."
             : model.is_public
-            ? "Anyone with the link can see your profile and portfolio photos."
-            : "Only you can see your profile and photos. Turn this on when you're ready to be seen."}
+            ? "Your complete model profile is public. Anyone with the link can see your profile and portfolio photos."
+            : "Your required details and photographs are complete. You can now make your profile public when you are ready."}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-6">
         <label className="flex items-center gap-3 text-sm">
           <Switch
             checked={access.publish && model.is_public}
-            disabled={toggle.isPending || !access.publish}
+            disabled={toggle.isPending || !access.publish || (!isComplete && !model.is_public)}
             onCheckedChange={(v) => toggle.mutate(v)}
             aria-label="Show my profile publicly"
           />
