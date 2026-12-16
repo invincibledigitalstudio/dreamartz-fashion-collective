@@ -145,3 +145,52 @@ $$;
 
 REVOKE ALL ON FUNCTION public.save_my_model_private_contacts(text,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.save_my_model_private_contacts(text,text) TO authenticated;
+
+
+CREATE OR REPLACE FUNCTION public.resubmit_rejected_member_account(_user_id uuid, _token_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,auth AS $$
+DECLARE
+  r public.registration_tokens%ROWTYPE;
+  p public.profiles%ROWTYPE;
+BEGIN
+  SELECT * INTO p FROM public.profiles WHERE id=_user_id FOR UPDATE;
+  IF NOT FOUND OR p.approval_status<>'rejected' THEN
+    RAISE EXCEPTION 'ACCOUNT_NOT_ELIGIBLE_FOR_RESUBMISSION' USING ERRCODE='P0001';
+  END IF;
+  SELECT * INTO r FROM public.registration_tokens
+    WHERE token_id=_token_id AND lower(email)=(SELECT lower(email) FROM auth.users WHERE id=_user_id)
+      AND expires_at>now() FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'REGISTRATION_TOKEN_INVALID_OR_EXPIRED' USING ERRCODE='P0001'; END IF;
+  IF p.account_type::text<>r.account_type::text THEN
+    RAISE EXCEPTION 'ACCOUNT_CATEGORY_CANNOT_BE_CHANGED' USING ERRCODE='P0001';
+  END IF;
+  IF r.account_type='model' AND (r.birth_date IS NULL OR r.gender IS NULL) THEN
+    RAISE EXCEPTION 'MODEL_DOB_AND_GENDER_REQUIRED' USING ERRCODE='22023';
+  END IF;
+
+  UPDATE public.profiles SET full_name=r.full_name,city=NULL,state=NULL,country='India',
+    approval_status='pending',provisional_access_started_at=now(),
+    reviewed_at=null,reviewed_by=null,review_note=null,updated_at=now()
+    WHERE id=_user_id;
+
+  IF r.contact_phone IS NOT NULL AND r.whatsapp_number IS NOT NULL THEN
+    INSERT INTO public.model_private_contacts(model_id,contact_phone,whatsapp_number,birth_date)
+      VALUES(_user_id,r.contact_phone,r.whatsapp_number,CASE WHEN r.account_type='model' THEN r.birth_date ELSE NULL END)
+    ON CONFLICT(model_id) DO UPDATE SET contact_phone=excluded.contact_phone,
+      whatsapp_number=excluded.whatsapp_number,birth_date=excluded.birth_date,updated_at=now();
+  END IF;
+
+  IF r.account_type='model' THEN
+    INSERT INTO public.model_profiles(id,gender,birth_date,approval_status,is_public,reviewed_at,reviewed_by,review_note)
+      VALUES(_user_id,r.gender,r.birth_date,'pending',false,null,null,null)
+    ON CONFLICT(id) DO UPDATE SET gender=excluded.gender,birth_date=excluded.birth_date,
+      approval_status='pending',is_public=false,reviewed_at=null,reviewed_by=null,review_note=null,updated_at=now();
+  END IF;
+
+  DELETE FROM public.registration_tokens WHERE token_id=_token_id;
+  INSERT INTO public.admin_audit_logs(admin_id,action,target_type,target_id,metadata)
+    VALUES(null,'member_account_resubmitted','account',_user_id::text,
+      jsonb_build_object('account_type',r.account_type::text,'previous_status','rejected'));
+END;
+$$;
+
