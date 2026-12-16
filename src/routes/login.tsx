@@ -173,6 +173,15 @@ function LoginPage() {
               Create a profile
             </Link>
           </p>
+          <p className="mt-4 text-xs text-muted-foreground">
+            Having trouble signing in?{" "}
+            <a
+              href="mailto:info.dreamartz@gmail.com?subject=DreamArtz%20login%20problem&body=Please%20describe%20the%20exact%20error%20message%20you%20see.%0A%0APage%3A%20Login%0ADevice%20and%20browser%3A%20%0AApproximate%20time%20of%20the%20problem%3A%20%0A%0APlease%20do%20not%20include%20your%20password%20or%20OTP."
+              className="text-primary underline underline-offset-4 hover:text-primary/80"
+            >
+              Report a Problem
+            </a>
+          </p>
         </div>
       </div>
     </section>
