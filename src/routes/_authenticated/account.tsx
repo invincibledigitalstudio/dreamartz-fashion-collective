@@ -248,13 +248,13 @@ function AccountPage() {
       {adminPermission.data !== true && profile?.account_type === "model" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
           <div>
-            <p className="font-display text-2xl">Model profile &amp; profile picture</p>
+            <p className="font-display text-2xl">Complete your model profile</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Upload or replace your profile picture, build your portfolio, edit your biography and manage what appears publicly. You can upload your photo while your application is awaiting Admin review.
+              Add all required personal details, measurements, private contact information, modelling details, profile photograph and at least one portfolio photo. Your profile will remain private until every required detail is complete. You can then choose to make it public.
             </p>
           </div>
           <Button asChild variant="luxe" size="lg">
-              <Link to="/model-profile">Upload Profile Picture</Link>
+              <Link to="/model-profile">Complete model profile</Link>
           </Button>
         </div>
       )}
@@ -278,7 +278,7 @@ function AccountPage() {
         </div>
       )}
 
-      {adminPermission.data !== true && profile?.account_type && (
+      {adminPermission.data !== true && profile?.account_type && profile.account_type !== "model" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-primary/40 bg-card p-6">
           <div>
             <p className="font-display text-2xl">Child artist profiles</p>
