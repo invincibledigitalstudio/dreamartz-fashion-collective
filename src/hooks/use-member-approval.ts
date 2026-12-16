@@ -12,10 +12,23 @@ export function useMemberApproval(userId: string | undefined) {
     queryFn: async () => {
       if (!userId) return null;
       const { data, error } = await supabase.from("profiles")
-        .select("approval_status, provisional_access_started_at")
+        .select("approval_status, provisional_access_started_at, account_type")
         .eq("id", userId).maybeSingle();
       if (error) throw error;
-      return data as { approval_status?: string | null; provisional_access_started_at?: string | null } | null;
+      if (!data) return null;
+      let model_is_public = false;
+      if (data.account_type === "model") {
+        const { data: model, error: modelError } = await supabase.from("model_profiles")
+          .select("is_public").eq("id", userId).maybeSingle();
+        if (modelError) throw modelError;
+        model_is_public = model?.is_public === true;
+      }
+      return { ...data, model_is_public } as {
+        approval_status?: string | null;
+        provisional_access_started_at?: string | null;
+        account_type?: string | null;
+        model_is_public: boolean;
+      };
     },
   });
   return {
