@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 
-export type ModelProfileRow = Database["public"]["Tables"]["model_profiles"]["Row"] & { approval_status?: string; bust_cm?: number | null; chest_cm?: number | null; waist_cm?: number | null; hips_cm?: number | null; clothing_size?: string | null; hair_colour?: string | null; eye_colour?: string | null };
+export type ModelProfileRow = Omit<Database["public"]["Tables"]["model_profiles"]["Row"], "height_cm"> & { height_in?: number | null; bust_in?: number | null; chest_in?: number | null; waist_in?: number | null; hips_in?: number | null; approval_status?: string; clothing_size?: string | null; hair_colour?: string | null; eye_colour?: string | null };
 export type ModelPhotoRow = Database["public"]["Tables"]["model_photos"]["Row"];
 
 export const MODEL_PHOTOS_BUCKET = "model-photos";
@@ -48,13 +48,6 @@ export const GENDERS = [
 ] as const;
 
 export const genderLabel = (g: string | null | undefined) => GENDERS.find((x) => x.value === g)?.label ?? null;
-
-/** Database measurements remain stored in whole centimetres; member-facing forms use inches. */
-export const cmToInches = (value: number | null | undefined): number | null =>
-  value == null ? null : Math.round((value / 2.54) * 10) / 10;
-
-export const inchesToCm = (value: number | null | undefined): number | null =>
-  value == null || !Number.isFinite(value) ? null : Math.round(value * 2.54);
 
 /** Split a comma-separated list into clean, unique tags. */
 export function parseTags(input: string): string[] {

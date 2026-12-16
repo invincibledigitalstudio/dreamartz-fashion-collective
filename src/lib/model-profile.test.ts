@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  cmToInches,
-  inchesToCm,
   isWebLink,
   modelProfileSchema,
   normalizeInstagram,
@@ -80,11 +78,6 @@ describe("model profile rules", () => {
 });
 
 describe("helpers", () => {
-  it("converts between centimetres and inches", () => {
-    expect(cmToInches(175)).toBe(68.9);
-    expect(inchesToCm(68.9)).toBe(175);
-    expect(cmToInches(null)).toBeNull();
-  });
   it("cleans comma-separated skills", () => {
     expect(parseTags(" Catwalk, catwalk ,  Acting,, ")).toEqual(["Catwalk", "Acting"]);
   });

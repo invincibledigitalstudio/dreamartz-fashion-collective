@@ -69,7 +69,11 @@ export type Database = {
           created_at: string
           experience_years: number
           gender: string | null
-          height_cm: number | null
+          height_in: number | null
+          bust_in: number | null
+          chest_in: number | null
+          waist_in: number | null
+          hips_in: number | null
           id: string
           instagram_url: string | null
           is_public: boolean
@@ -90,7 +94,11 @@ export type Database = {
           created_at?: string
           experience_years?: number
           gender?: string | null
-          height_cm?: number | null
+          height_in?: number | null
+          bust_in?: number | null
+          chest_in?: number | null
+          waist_in?: number | null
+          hips_in?: number | null
           id: string
           instagram_url?: string | null
           is_public?: boolean
@@ -175,10 +183,11 @@ export type Database = {
         Returns: {
           age_years: number | null
           avatar_path: string | null
+          avatar_thumb_path: string | null
           bio: string
-          bust_cm: number | null
+          bust_in: number | null
           categories: string[]
-          chest_cm: number | null
+          chest_in: number | null
           city: string | null
           clothing_size: string | null
           country: string | null
@@ -187,14 +196,14 @@ export type Database = {
           full_name: string
           gender: string | null
           hair_colour: string | null
-          height_cm: number | null
-          hips_cm: number | null
+          height_in: number | null
+          hips_in: number | null
           id: string
           instagram_url: string | null
           is_founding_member: boolean
           is_premium: boolean
           skills: string[]
-          waist_cm: number | null
+          waist_in: number | null
           website_url: string | null
         }[]
       }

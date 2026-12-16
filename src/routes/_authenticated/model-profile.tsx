@@ -32,8 +32,6 @@ import {
   fitToRemainingSlots,
   isPortfolioLimitError,
   modelProfileSchema,
-  cmToInches,
-  inchesToCm,
   movePhoto,
   normalizeInstagram,
   normalizeWebsite,
@@ -200,12 +198,12 @@ function ModelProfileEditor() {
     show_gender: data.model.show_gender,
     birth_date: data.model.birth_date ?? data.privateBirthDate ?? "",
     show_age: data.model.show_age,
-    height_in: cmToInches(data.model.height_cm),
+    height_in: data.model.height_in,
     show_height: data.model.show_height,
-    bust_in: cmToInches(data.model.bust_cm),
-    chest_in: cmToInches(data.model.chest_cm),
-    waist_in: cmToInches(data.model.waist_cm),
-    hips_in: cmToInches(data.model.hips_cm),
+    bust_in: data.model.bust_in,
+    chest_in: data.model.chest_in,
+    waist_in: data.model.waist_in,
+    hips_in: data.model.hips_in,
     clothing_size: data.model.clothing_size ?? "",
     hair_colour: data.model.hair_colour ?? "",
     eye_colour: data.model.eye_colour ?? "",
@@ -468,11 +466,11 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
       const { height_in, bust_in, chest_in, waist_in, hips_in, city, state, country, contact_phone, whatsapp_number, ...profileValues } = values;
       const { error: modelError } = await db.from("model_profiles").update({
         ...profileValues,
-        height_cm: inchesToCm(height_in),
-        bust_cm: inchesToCm(bust_in ?? undefined),
-        chest_cm: inchesToCm(chest_in ?? undefined),
-        waist_cm: inchesToCm(waist_in),
-        hips_cm: inchesToCm(hips_in),
+        height_in,
+        bust_in,
+        chest_in,
+        waist_in,
+        hips_in,
       }).eq("id", userId);
       if (modelError) throw modelError;
       const { error: contactError } = await db.rpc("save_my_model_private_contacts", {
@@ -582,24 +580,24 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
           </div>
           <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
             <div className="grid gap-4 sm:grid-cols-2">
-              <AuthField id="height_ft" name="height_ft" label="Height (feet)" type="number" inputMode="numeric" step="1" min={3} max={7} defaultValue={cmToInches(model.height_cm) == null ? "" : Math.floor(cmToInches(model.height_cm)! / 12)} />
+              <AuthField id="height_ft" name="height_ft" label="Height (feet)" type="number" inputMode="numeric" step="1" min={3} max={7} defaultValue={model.height_in == null ? "" : Math.floor(cmToInches(model.height_cm)! / 12)} />
               <AuthField id="height_inches" name="height_inches" label="Additional inches" type="number" inputMode="decimal" step="0.1" min={0} max={11.9} defaultValue={cmToInches(model.height_cm) == null ? "" : Number((cmToInches(model.height_cm)! % 12).toFixed(1))} error={errors.height_in} />
             </div>
             <ShowToggle label="Show height" checked={showHeight} onChange={setShowHeight} />
           </div>
           <div className="grid gap-8 sm:grid-cols-2">
 {gender === "female" ? (
-              <AuthField id="bust_in" name="bust_in" label="Bust (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.bust_cm) ?? ""} error={errors.bust_in} />
+              <AuthField id="bust_in" name="bust_in" label="Bust (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={model.bust_in ?? ""} error={errors.bust_in} />
             ) : gender === "male" ? (
-              <AuthField id="chest_in" name="chest_in" label="Chest (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.chest_cm) ?? ""} error={errors.chest_in} />
+              <AuthField id="chest_in" name="chest_in" label="Chest (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={model.chest_in ?? ""} error={errors.chest_in} />
             ) : (
               <>
                 <AuthField id="bust_in" name="bust_in" label="Bust (inches, if applicable)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.bust_cm) ?? ""} error={errors.bust_in} />
                 <AuthField id="chest_in" name="chest_in" label="Chest (inches, if applicable)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.chest_cm) ?? ""} error={errors.chest_in} />
               </>
             )}
-            <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.waist_cm) ?? ""} error={errors.waist_in} />
-            <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.hips_cm) ?? ""} error={errors.hips_in} />
+            <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={model.waist_in ?? ""} error={errors.waist_in} />
+            <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={model.hips_in ?? ""} error={errors.hips_in} />
             <AuthField id="clothing_size" name="clothing_size" label="Clothing / dress size" defaultValue={model.clothing_size ?? ""} error={errors.clothing_size} />
             <AuthField id="hair_colour" name="hair_colour" label="Hair colour" defaultValue={model.hair_colour ?? ""} error={errors.hair_colour} />
             <AuthField id="eye_colour" name="eye_colour" label="Eye colour" defaultValue={model.eye_colour ?? ""} error={errors.eye_colour} />
