@@ -499,7 +499,7 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
       show_gender: showGender,
       birth_date: str("birth_date"),
       show_age: showAge,
-      height_in: numeric("height_in"),
+      height_in: numeric("height_ft") == null || numeric("height_inches") == null ? null : numeric("height_ft")! * 12 + numeric("height_inches")!,
       show_height: showHeight,
       bust_in: numeric("bust_in"),
       chest_in: numeric("chest_in"),
@@ -557,7 +557,10 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
             <ShowToggle label="Show age" checked={showAge} onChange={setShowAge} />
           </div>
           <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
-            <AuthField id="height_in" name="height_in" label="Height (inches)" type="number" inputMode="decimal" step="0.1" min={39.4} max={90.6} defaultValue={cmToInches(model.height_cm) ?? ""} error={errors.height_in} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <AuthField id="height_ft" name="height_ft" label="Height (feet)" type="number" inputMode="numeric" step="1" min={3} max={7} defaultValue={cmToInches(model.height_cm) == null ? "" : Math.floor(cmToInches(model.height_cm)! / 12)} />
+              <AuthField id="height_inches" name="height_inches" label="Additional inches" type="number" inputMode="decimal" step="0.1" min={0} max={11.9} defaultValue={cmToInches(model.height_cm) == null ? "" : Number((cmToInches(model.height_cm)! % 12).toFixed(1))} error={errors.height_in} />
+            </div>
             <ShowToggle label="Show height" checked={showHeight} onChange={setShowHeight} />
           </div>
           <div className="grid gap-8 sm:grid-cols-2">
