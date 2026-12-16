@@ -59,6 +59,23 @@ function AccountPage() {
   const { user } = Route.useRouteContext();
   const { data: profile } = useSuspenseQuery(profileQuery(user.id));
   const approval = useMemberApproval(user.id);
+  const foundingMembership = useQuery({
+    queryKey: ["founding-membership", user.id],
+    enabled: profile?.account_type === "model",
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("premium_memberships")
+        .select("status, starts_at, ends_at")
+        .eq("user_id", user.id)
+        .eq("source", "founding_trial")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    retry: false,
+  });
   const supportsState = !!profile && "state" in profile;
   // Identify administrator accounts independently of MFA. Sensitive admin pages
   // still require the MFA-protected has_admin_permission() checks.
@@ -221,6 +238,17 @@ function AccountPage() {
       <p className="mt-6 text-sm text-muted-foreground">
         {user.email} · {adminPermission.data ? "Super Admin" : accountTypeLabel(profile?.account_type)}
       </p>
+
+      {adminPermission.data !== true && profile?.account_type === "model" && foundingMembership.data && (
+        <div className="mt-8 max-w-2xl border border-primary/50 bg-card p-6 md:p-8" role="status">
+          <p className="eyebrow text-primary">A special DreamArtz welcome</p>
+          <h2 className="mt-3 font-display text-3xl">You are one of our Founding Members.</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Welcome to the DreamArtz family. Thank you for being among the first 20 models to join us and help shape this platform. As our way of saying thank you, we have gifted you two months of Premium membership, with access until {new Date(foundingMembership.data.ends_at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}. This complimentary membership does not renew automatically.
+          </p>
+          <p className="mt-4 text-xs text-primary">Founding Member · Complimentary 2-month Premium membership</p>
+        </div>
+      )}
 
       {adminPermission.data !== true && <div role="status" className="mt-8 max-w-2xl border-y border-primary/40 py-6">
         <p className="eyebrow text-primary">{approval.data?.approval_status === "approved" ? (profile?.account_type === "model" ? (approval.data.model_is_public ? "Account approved · Public profile visible" : "Account approved · Profile not public") : "Account approved") : approval.data?.approval_status === "pending" ? (approval.access.provisional ? "Pending review · 24-hour member access" : "Pending account review") : "Account status needs attention"}</p>
