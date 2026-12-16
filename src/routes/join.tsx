@@ -10,6 +10,7 @@ import {
   Loader2,
   Scissors,
   Sparkles,
+  UsersRound,
 } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { AuthField } from "@/components/site/AuthField";
