@@ -598,8 +598,8 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
           </fieldset>
           <AuthField id="skills" name="skills" label="Skills (separate with commas)" placeholder="Catwalk, Acting, Classical dance" defaultValue={(model.skills ?? []).join(", ")} error={errors.skills} />
           <div className="grid gap-8 sm:grid-cols-2">
-            <AuthField id="instagram_url" name="instagram_url" label="Instagram profile" placeholder="@yourhandle or link" defaultValue={model.instagram_url ?? ""} error={errors.instagram_url} />
-            <AuthField id="website_url" name="website_url" label="Website or online portfolio" placeholder="yourname.com" defaultValue={model.website_url ?? ""} error={errors.website_url} />
+            <AuthField id="instagram_url" name="instagram_url" label="Instagram profile (optional)" placeholder="@yourhandle or link" defaultValue={model.instagram_url ?? ""} error={errors.instagram_url} />
+            <AuthField id="website_url" name="website_url" label="Website or online portfolio (optional)" placeholder="yourname.com" defaultValue={model.website_url ?? ""} error={errors.website_url} />
           </div>
         </div>
       </Panel>
