@@ -7,6 +7,7 @@ const valid = {
   city: "Mumbai",
   state: "Maharashtra",
   gender: "female",
+  birth_date: "2000-05-01",
   contact_phone: "+919876543210",
   whatsapp_number: "+919876543210",
   country: "India",
@@ -33,7 +34,7 @@ describe("sign-up rules", () => {
     expect(signUpSchema.safeParse({ ...valid, account_type: "makeup_artist", gender: undefined }).success).toBe(true);
   });
 
-  it("requires a city", () => {
+  it("accepts model measurements entered in inches", () => {\n    expect(signUpSchema.safeParse({ ...valid, height_in: "68.9", bust_in: "34.5", waist_in: "26.0", hips_in: "36.0" }).success).toBe(true);\n    expect(signUpSchema.safeParse({ ...valid, height_in: "175" }).success).toBe(false);\n  });\n\n  it("keeps Parent / Guardian as a child-management option, not a standalone join category", () => {\n    expect(signUpSchema.safeParse({ ...valid, account_type: "guardian", birth_date: "" }).success).toBe(false);\n  });\n\n  it("requires a city", () => {
     expect(signUpSchema.safeParse({ ...valid, city: "" }).success).toBe(false);
   });
 });
