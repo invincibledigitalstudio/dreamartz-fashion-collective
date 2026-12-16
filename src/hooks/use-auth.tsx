@@ -15,14 +15,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ session: null, ready: false });
 
   useEffect(() => {
+    let disposed = false;
+    let authEventVersion = 0;
+
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // Auth events are authoritative. Do not let a slower initial getSession()
+      // response overwrite a newer sign-in, sign-out, or token-refresh event.
+      authEventVersion += 1;
       setState({ session, ready: true });
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
     });
-    void supabase.auth.getSession().then(({ data: { session } }) => setState({ session, ready: true }));
-    return () => data.subscription.unsubscribe();
+
+    const initialVersion = authEventVersion;
+    void supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        if (!disposed && authEventVersion === initialVersion) {
+          setState({ session, ready: true });
+        }
+      })
+      .catch(() => {
+        if (!disposed && authEventVersion === initialVersion) {
+          setState({ session: null, ready: true });
+        }
+      });
+
+    return () => {
+      disposed = true;
+      data.subscription.unsubscribe();
+    };
   }, [router, queryClient]);
 
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
