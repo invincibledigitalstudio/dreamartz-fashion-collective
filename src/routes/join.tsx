@@ -352,7 +352,7 @@ remove guardian banner            <fieldset>
                     {gender && (
                       <>
                         <div className="grid gap-8 sm:grid-cols-2">
-                          <AuthField id="height_in" name="height_in" label="Height (inches) — optional" type="number" inputMode="decimal" step="0.1" min="39.4" max="90.6" placeholder="e.g. 69" error={errors.height_cm} />
+                          <AuthField id="height_in" name="height_in" label="Height (inches) — optional" type="number" inputMode="decimal" step="0.1" min="39.4" max="90.6" placeholder="e.g. 69" error={errors.height_in} />
                           <AuthField id="experience_years" name="experience_years" label="Modelling experience (years) — optional" type="number" inputMode="numeric" placeholder="e.g. 2" error={errors.experience_years} />
                         </div>
 
@@ -360,9 +360,9 @@ remove guardian banner            <fieldset>
                           <div className="space-y-6">
                             <p className="text-sm font-medium">Female model details <span className="text-muted-foreground">(all optional)</span></p>
                             <div className="grid gap-6 sm:grid-cols-3">
-                              <AuthField id="bust_in" name="bust_in" label="Bust (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.bust_cm} />
-                              <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" min="13.8" max="63" error={errors.waist_cm} />
-                              <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" min="19.7" max="70.9" error={errors.hips_cm} />
+                              <AuthField id="bust_in" name="bust_in" label="Bust (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.bust_in} />
+                              <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" min="13.8" max="63" error={errors.waist_in} />
+                              <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" min="19.7" max="70.9" error={errors.hips_in} />
                             </div>
                           </div>
                         )}
@@ -371,9 +371,9 @@ remove guardian banner            <fieldset>
                           <div className="space-y-6">
                             <p className="text-sm font-medium">Male model details <span className="text-muted-foreground">(all optional)</span></p>
                             <div className="grid gap-6 sm:grid-cols-3">
-                              <AuthField id="chest_in" name="chest_in" label="Chest (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.chest_cm} />
-                              <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
-                              <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
+                              <AuthField id="chest_in" name="chest_in" label="Chest (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.chest_in} />
+                              <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" min="13.8" max="63" error={errors.waist_in} />
+                              <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" min="19.7" max="70.9" error={errors.hips_in} />
                             </div>
                           </div>
                         )}
@@ -382,10 +382,10 @@ remove guardian banner            <fieldset>
                           <div className="space-y-6">
                             <p className="text-sm font-medium">Additional model details <span className="text-muted-foreground">(all optional)</span></p>
                             <div className="grid gap-6 sm:grid-cols-2">
-                              <AuthField id="bust_in" name="bust_in" label="Bust measurement (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.bust_cm} />
-                              <AuthField id="chest_in" name="chest_in" label="Chest measurement (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.chest_cm} />
-                              <AuthField id="waist_cm" name="waist_cm" label="Waist (cm)" type="number" inputMode="numeric" error={errors.waist_cm} />
-                              <AuthField id="hips_cm" name="hips_cm" label="Hips (cm)" type="number" inputMode="numeric" error={errors.hips_cm} />
+                              <AuthField id="bust_in" name="bust_in" label="Bust measurement (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.bust_in} />
+                              <AuthField id="chest_in" name="chest_in" label="Chest measurement (inches)" type="number" inputMode="decimal" step="0.1" min="15.7" max="70.9" error={errors.chest_in} />
+                              <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" min="13.8" max="63" error={errors.waist_in} />
+                              <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" min="19.7" max="70.9" error={errors.hips_in} />
                             </div>
                           </div>
                         )}
