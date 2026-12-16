@@ -129,9 +129,11 @@ const adultBirthDate = (value: string) => {
 
 export const modelProfileSchema = z.object({
   bio: z.string().trim().max(2000, "Keep your biography under 2,000 characters").default(""),
-  city: z.string().trim().min(2, "Enter your city").max(80),
-  state: z.string().trim().min(2, "Enter your state").max(80),
-  country: z.string().trim().min(2, "Select your country").max(80),
+  // Location is collected during account registration and is not editable in this form.
+  // Older accounts may not have location values; do not block profile completion for them.
+  city: z.string().trim().max(80).optional().default(""),
+  state: z.string().trim().max(80).optional().default(""),
+  country: z.string().trim().max(80).optional().default("India"),
   contact_phone: requiredPhone,
   whatsapp_number: requiredPhone,
   experience_years: z.coerce.number().int("Use whole years").min(0, "Experience can't be negative").max(80),
