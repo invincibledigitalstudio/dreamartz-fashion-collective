@@ -55,6 +55,9 @@ type EditorData = {
   city: string;
   state: string;
   country: string;
+  contactPhone: string;
+  whatsappNumber: string;
+  privateBirthDate: string | null;
   model: ModelProfileRow | null;
   photos: EditorPhoto[];
   avatarUrl: string | null;
@@ -75,10 +78,11 @@ const editorQuery = (userId: string) =>
         .maybeSingle();
       if (profileError) throw profileError;
       const base = { accountType: profile?.account_type ?? null, fullName: profile?.full_name ?? "", city: profile?.city ?? "", state: profile?.state ?? "", country: profile?.country ?? "India" };
-      if (profile?.account_type !== "model") return { ...base, premiumActive: false, model: null, photos: [], avatarUrl: null };
+      if (profile?.account_type !== "model") return { ...base, contactPhone: "", whatsappNumber: "", privateBirthDate: null, premiumActive: false, model: null, photos: [], avatarUrl: null };
       const { data: premiumRows, error: premiumError } = await db.rpc("get_my_premium_status");
       if (premiumError && !["PGRST202", "42883"].includes(premiumError.code)) throw premiumError;
       const premiumActive = !premiumError && ((premiumRows ?? []) as { is_active: boolean }[])[0]?.is_active === true;
+      const { data: privateContact } = await db.from("model_private_contacts").select("contact_phone,whatsapp_number,birth_date").eq("model_id", userId).maybeSingle();
 
       // Every model gets a (hidden) profile row the first time they open the editor.
       let { data: model, error } = await supabase.from("model_profiles").select("*").eq("id", userId).maybeSingle();
@@ -113,6 +117,9 @@ const editorQuery = (userId: string) =>
       return {
         ...base,
         premiumActive,
+        contactPhone: privateContact?.contact_phone ?? "",
+        whatsappNumber: privateContact?.whatsapp_number ?? "",
+        privateBirthDate: privateContact?.birth_date ?? null,
         model,
         photos: (photos ?? []).map((p) => ({ ...p, url: urls.get(photoPreview(p)) ?? null })),
         avatarUrl: avatarPreview ? (urls.get(avatarPreview) ?? null) : null,
@@ -217,7 +224,7 @@ function ModelProfileEditor() {
       <div className="mt-14 space-y-16">
         <VisibilityPanel userId={user.id} model={data.model} />
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
-        <DetailsForm userId={user.id} model={data.model} photos={data.photos} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} />
+        <DetailsForm userId={user.id} model={data.model} photos={data.photos} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
       </div>
     </section>
@@ -408,7 +415,7 @@ function AvatarPanel({
 
 type DetailErrors = Partial<Record<keyof ModelProfileInput | "form", string>>;
 
-function DetailsForm({ userId, model, photos, avatarPath, location }: { userId: string; model: ModelProfileRow; photos: EditorPhoto[]; avatarPath: string | null; location: { city: string; state: string; country: string } }) {
+function DetailsForm({ userId, model, photos, avatarPath, location }: { userId: string; model: ModelProfileRow; photos: EditorPhoto[]; avatarPath: string | null; location: { city: string; state: string; country: string }; privateContact: { contactPhone: string; whatsappNumber: string; birthDate: string | null } }) {
   const refresh = useRefreshProfile(userId);
   const [categories, setCategories] = useState<string[]>(model.categories ?? []);
   const [gender, setGender] = useState<string>(model.gender ?? "");
@@ -502,8 +509,8 @@ function DetailsForm({ userId, model, photos, avatarPath, location }: { userId: 
           <AuthField id="city" name="city" label="City" defaultValue={location.city} error={errors.city} />
           <AuthField id="state" name="state" label="State / Province / Region" defaultValue={location.state} error={errors.state} />
           <AuthField id="country" name="country" label="Country" defaultValue={location.country} error={errors.country} />
-          <AuthField id="contact_phone" name="contact_phone" label="Phone number (include country code)" type="tel" placeholder="+919876543210" defaultValue="" error={errors.contact_phone} />
-          <AuthField id="whatsapp_number" name="whatsapp_number" label="WhatsApp number (include country code)" type="tel" placeholder="+919876543210" defaultValue="" error={errors.whatsapp_number} />
+          <AuthField id="contact_phone" name="contact_phone" label="Phone number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.contactPhone} error={errors.contact_phone} />
+          <AuthField id="whatsapp_number" name="whatsapp_number" label="WhatsApp number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.whatsappNumber} error={errors.whatsapp_number} />
         </div>
       </Panel>
 
@@ -523,7 +530,7 @@ function DetailsForm({ userId, model, photos, avatarPath, location }: { userId: 
             {errors.gender && <p className="mt-2 text-xs text-destructive">{errors.gender}</p>}
           </div>
           <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
-            <AuthField id="birth_date" name="birth_date" label="Date of birth" type="date" defaultValue={model.birth_date ?? ""} error={errors.birth_date} />
+            <AuthField id="birth_date" name="birth_date" label="Date of birth" type="date" defaultValue={model.birth_date ?? privateContact.birthDate ?? ""} error={errors.birth_date} />
             <ShowToggle label="Show age" checked={showAge} onChange={setShowAge} />
           </div>
           <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
