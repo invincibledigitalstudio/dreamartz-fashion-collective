@@ -438,9 +438,10 @@ function DetailsForm({ userId, model, photos, avatarPath, location }: { userId: 
       if (modelError) throw modelError;
       const { error: locationError } = await db.from("profiles").update({ city, state, country }).eq("id", userId);
       if (locationError) throw locationError;
-      const { error: contactError } = await db.from("model_private_contacts").upsert({
-        model_id: userId, contact_phone, whatsapp_number, birth_date: values.birth_date,
-      }, { onConflict: "model_id" });
+      const { error: contactError } = await db.rpc("save_my_model_private_contacts", {
+        _contact_phone: contact_phone,
+        _whatsapp_number: whatsapp_number,
+      });
       if (contactError) throw contactError;
     },
     onSuccess: async () => {
