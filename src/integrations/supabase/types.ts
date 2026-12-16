@@ -136,6 +136,7 @@ export type Database = {
           account_type: Database["public"]["Enums"]["account_type"] | null
           city: string | null
           country: string
+          state: string | null
           created_at: string
           full_name: string
           id: string
@@ -146,6 +147,7 @@ export type Database = {
           account_type?: Database["public"]["Enums"]["account_type"] | null
           city?: string | null
           country?: string
+          state?: string | null
           created_at?: string
           full_name?: string
           id: string
