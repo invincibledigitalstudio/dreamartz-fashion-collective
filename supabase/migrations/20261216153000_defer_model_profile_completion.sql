@@ -100,6 +100,23 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.get_my_model_private_contacts()
+RETURNS TABLE(contact_phone text, whatsapp_number text, birth_date date)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,auth AS $
+  SELECT c.contact_phone,c.whatsapp_number,COALESCE(c.birth_date,m.birth_date)
+  FROM public.model_private_contacts c
+  JOIN public.model_profiles m ON m.id=c.model_id
+  WHERE c.model_id=auth.uid()
+  UNION ALL
+  SELECT NULL::text,NULL::text,m.birth_date
+  FROM public.model_profiles m
+  WHERE m.id=auth.uid()
+    AND NOT EXISTS (SELECT 1 FROM public.model_private_contacts c WHERE c.model_id=auth.uid());
+$;
+
+REVOKE ALL ON FUNCTION public.get_my_model_private_contacts() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_my_model_private_contacts() TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.save_my_model_private_contacts(
   _contact_phone text,
   _whatsapp_number text
