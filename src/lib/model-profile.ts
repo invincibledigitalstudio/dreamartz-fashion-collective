@@ -49,6 +49,13 @@ export const GENDERS = [
 
 export const genderLabel = (g: string | null | undefined) => GENDERS.find((x) => x.value === g)?.label ?? null;
 
+/** Database measurements remain stored in whole centimetres; member-facing forms use inches. */
+export const cmToInches = (value: number | null | undefined): number | null =>
+  value == null ? null : Math.round((value / 2.54) * 10) / 10;
+
+export const inchesToCm = (value: number | null | undefined): number | null =>
+  value == null || !Number.isFinite(value) ? null : Math.round(value * 2.54);
+
 /** Split a comma-separated list into clean, unique tags. */
 export function parseTags(input: string): string[] {
   const seen = new Set<string>();
@@ -110,11 +117,11 @@ export const modelProfileSchema = z.object({
     .refine((d) => d >= "1920-01-01", "Enter a valid birth date")
     .nullable(),
   show_age: z.boolean(),
-  height_cm: z.coerce
-    .number({ invalid_type_error: "Enter your height in cm" })
-    .int("Use whole centimetres")
-    .min(100, "Height must be between 100 and 230 cm")
-    .max(230, "Height must be between 100 and 230 cm")
+  height_in: z.coerce
+    .number({ invalid_type_error: "Enter your height in inches" })
+    .min(39.4, "Height must be between 39.4 and 90.6 inches")
+    .max(90.6, "Height must be between 39.4 and 90.6 inches")
+    .refine((value) => Math.round(value * 10) === value * 10, "Use up to one decimal place")
     .nullable(),
   show_height: z.boolean(),
   instagram_url: webLink,
