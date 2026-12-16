@@ -82,7 +82,9 @@ const editorQuery = (userId: string) =>
       const { data: premiumRows, error: premiumError } = await db.rpc("get_my_premium_status");
       if (premiumError && !["PGRST202", "42883"].includes(premiumError.code)) throw premiumError;
       const premiumActive = !premiumError && ((premiumRows ?? []) as { is_active: boolean }[])[0]?.is_active === true;
-      const { data: privateContact } = await db.from("model_private_contacts").select("contact_phone,whatsapp_number,birth_date").eq("model_id", userId).maybeSingle();
+      const { data: privateContactRows, error: privateContactError } = await db.rpc("get_my_model_private_contacts");
+      if (privateContactError) throw privateContactError;
+      const privateContact = privateContactRows?.[0] ?? null;
 
       // Every model gets a (hidden) profile row the first time they open the editor.
       let { data: model, error } = await supabase.from("model_profiles").select("*").eq("id", userId).maybeSingle();
