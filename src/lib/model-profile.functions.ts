@@ -61,42 +61,18 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
     const profile = rows?.[0];
     if (!profile) return null;
 
-    const { data: photos } = await db
-      .from("model_photos")
-      .select("id, caption, storage_path, thumb_path, width, height, sort_order")
-      .eq("model_id", profile.id)
-      .eq("moderation_status", "approved")
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
-
-    // Only approved gallery photos are considered for public signed URLs.
-    const paths = [
-      ...(photos ?? []).flatMap((p) => (p.thumb_path ? [p.storage_path, p.thumb_path] : [p.storage_path])),
-      ...(profile.avatar_path ? [profile.avatar_path] : []),
-      ...(profile.avatar_thumb_path ? [profile.avatar_thumb_path] : []),
-    ];
-    const urls = new Map<string, string>();
-    if (paths.length) {
-      // Sign the paths in one request first. If Storage omits an individual result,
-      // retry that file separately so one bad path cannot hide every profile image.
-      const { data: signed } = await db.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
-      for (const s of signed ?? []) {
-        if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl.replace(serverUrl, browserUrl));
-      }
-      await Promise.all(paths.filter((path) => !urls.has(path)).map(async (path) => {
-        // An inaccessible image should never prevent the public profile itself from loading.
-        try {
-          const { data: single, error: singleError } = await db.storage
-            .from(MODEL_PHOTOS_BUCKET)
-            .createSignedUrl(path, SIGNED_URL_SECONDS);
-          if (!singleError && single?.signedUrl) {
-            urls.set(path, single.signedUrl.replace(serverUrl, browserUrl));
-          }
-        } catch {
-          // Keep the profile usable; unavailable media is simply omitted.
-        }
-      }));
-    }
+    const mediaEndpoint = `${serverUrl.replace(/\\/$/, "")}/functions/v1/public-model-media`;
+    const mediaResponse = await fetch(mediaEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ modelId: profile.id }),
+      cache: "no-store",
+    });
+    if (!mediaResponse.ok) throw new Error("We couldn't load this profile's photos right now.");
+    const media = await mediaResponse.json() as {
+      avatar_url: string | null;
+      photos: { id: string; caption: string | null; thumbUrl: string; fullUrl: string; width: number | null; height: number | null }[];
+    };
 
     return {
       id: profile.id,
