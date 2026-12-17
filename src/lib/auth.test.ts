@@ -8,6 +8,7 @@ const valid = {
   gender: "female",
   email: "aanya@example.com",
   password: "runway2026",
+  contact_phone: "+919876543210",
 };
 
 describe("sign-up rules", () => {
@@ -24,7 +25,7 @@ describe("sign-up rules", () => {
     expect(passwordSchema.safeParse("12345678").success).toBe(false);
   });
 
-  it("requires date of birth and gender for models", () => {
+  it("requires a valid private mobile number for model registration", () => {\n    expect(signUpSchema.safeParse({ ...valid, contact_phone: "" }).success).toBe(false);\n    expect(signUpSchema.safeParse({ ...valid, contact_phone: "9876543210" }).success).toBe(false);\n  });\n\n  it("requires date of birth and gender for models", () => {
     expect(signUpSchema.safeParse({ ...valid, birth_date: "" }).success).toBe(false);
     expect(signUpSchema.safeParse({ ...valid, gender: undefined }).success).toBe(false);
   });
