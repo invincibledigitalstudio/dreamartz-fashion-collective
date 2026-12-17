@@ -61,7 +61,7 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
     const profile = rows?.[0];
     if (!profile) return null;
 
-    const mediaEndpoint = `${serverUrl.replace(/\\/$/, "")}/functions/v1/public-model-media`;
+    const mediaEndpoint = `${serverUrl.replace(/\/$/, "")}/functions/v1/public-model-media`;
     const mediaResponse = await fetch(mediaEndpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${key}` },
@@ -97,12 +97,7 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       website_url: profile.website_url,
       is_premium: Boolean(profile.is_premium),
       is_founding_member: Boolean(profile.is_founding_member),
-      avatar_url: (profile.avatar_thumb_path ? urls.get(profile.avatar_thumb_path) : null) ?? (profile.avatar_path ? urls.get(profile.avatar_path) ?? null : null),
-      photos: (photos ?? []).flatMap((p) => {
-        const fullUrl = urls.get(p.storage_path);
-        if (!fullUrl) return [];
-        const thumbUrl = (p.thumb_path && urls.get(p.thumb_path)) || fullUrl;
-        return [{ id: p.id, caption: p.caption, thumbUrl, fullUrl, width: p.width, height: p.height }];
-      }),
+      avatar_url: media.avatar_url,
+      photos: (media.photos ?? []).map((p) => ({ id: p.id, caption: p.caption ?? "", thumbUrl: p.thumbUrl, fullUrl: p.fullUrl, width: p.width, height: p.height })),
     };
   });
