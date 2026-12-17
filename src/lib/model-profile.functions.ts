@@ -69,34 +69,15 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
 
-    // Only approved gallery photos are considered for public signed URLs.
-    const paths = [
-      ...(photos ?? []).flatMap((p) => (p.thumb_path ? [p.storage_path, p.thumb_path] : [p.storage_path])),
-      ...(profile.avatar_path ? [profile.avatar_path] : []),
-      ...(profile.avatar_thumb_path ? [profile.avatar_thumb_path] : []),
-    ];
-    const urls = new Map<string, string>();
-    if (paths.length) {
-      // Sign the paths in one request first. If Storage omits an individual result,
-      // retry that file separately so one bad path cannot hide every profile image.
-      const { data: signed } = await db.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
-      for (const s of signed ?? []) {
-        if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl.replace(serverUrl, browserUrl));
-      }
-      await Promise.all(paths.filter((path) => !urls.has(path)).map(async (path) => {
-        // An inaccessible image should never prevent the public profile itself from loading.
-        try {
-          const { data: single, error: singleError } = await db.storage
-            .from(MODEL_PHOTOS_BUCKET)
-            .createSignedUrl(path, SIGNED_URL_SECONDS);
-          if (!singleError && single?.signedUrl) {
-            urls.set(path, single.signedUrl.replace(serverUrl, browserUrl));
-          }
-        } catch {
-          // Keep the profile usable; unavailable media is simply omitted.
-        }
-      }));
-    }
+    // Sign approved public avatar/gallery media through a server-side endpoint.
+    // The endpoint verifies publication and moderation before creating short-lived URLs.
+    const { data: mediaData } = await db.functions.invoke("public-model-media", {
+      body: { modelId: profile.id },
+    });
+    const mediaPhotos = new Map<string, { thumbUrl: string; fullUrl: string; width: number | null; height: number | null }>(
+      ((mediaData?.photos ?? []) as { id: string; thumbUrl: string; fullUrl: string; width: number | null; height: number | null }[])
+        .map((photo) => [photo.id, photo]),
+    );
 
     return {
       id: profile.id,
@@ -121,12 +102,11 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       website_url: profile.website_url,
       is_premium: Boolean(profile.is_premium),
       is_founding_member: Boolean(profile.is_founding_member),
-      avatar_url: (profile.avatar_thumb_path ? urls.get(profile.avatar_thumb_path) : null) ?? (profile.avatar_path ? urls.get(profile.avatar_path) ?? null : null),
+      avatar_url: typeof mediaData?.avatar_url === "string" ? mediaData.avatar_url : null,
       photos: (photos ?? []).flatMap((p) => {
-        const fullUrl = urls.get(p.storage_path);
-        if (!fullUrl) return [];
-        const thumbUrl = (p.thumb_path && urls.get(p.thumb_path)) || fullUrl;
-        return [{ id: p.id, caption: p.caption, thumbUrl, fullUrl, width: p.width, height: p.height }];
+        const media = mediaPhotos.get(p.id);
+        if (!media) return [];
+        return [{ id: p.id, caption: p.caption, thumbUrl: media.thumbUrl, fullUrl: media.fullUrl, width: p.width, height: p.height }];
       }),
     };
   });
