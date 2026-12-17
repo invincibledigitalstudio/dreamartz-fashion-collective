@@ -64,8 +64,9 @@ type EditorData = {
 const SIGNED_URL_SECONDS = 60 * 60;
 const roundMeasurement = (value: number | null) => value == null ? null : Math.round(value * 100) / 100;
 const heightFeet = (value: number | null | undefined) => value == null ? "" : Math.floor(value / 12);
-const heightRemainderInches = (value: number | null | undefined) => value == null ? "" : (value % 12).toFixed(2);
-const measurementInput = (value: number | null | undefined) => value == null ? "" : value.toFixed(2);
+const formatMeasurementNumber = (value: number) => String(Number(value.toFixed(2)));
+const heightRemainderInches = (value: number | null | undefined) => value == null ? "" : formatMeasurementNumber(value % 12);
+const measurementInput = (value: number | null | undefined) => value == null ? "" : formatMeasurementNumber(value);
 const db = supabase as unknown as SupabaseClient;
 
 const editorQuery = (userId: string) =>
