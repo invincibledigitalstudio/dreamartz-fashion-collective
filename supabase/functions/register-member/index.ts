@@ -58,6 +58,7 @@ Deno.serve(async (request: Request) => {
   const accountType = payload.account_type;
   const gender = payload.gender;
   const birthDate = cleanString(payload.birth_date, 10);
+  const contactPhone = cleanString(payload.contact_phone, 16);
 
   if (
     !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -70,6 +71,7 @@ Deno.serve(async (request: Request) => {
   }
 
   if (accountType === "model") {
+    if (!contactPhone || !/^\+[1-9]\d{7,14}$/.test(contactPhone)) return json(400, { error: "A valid mobile number with country code is required for model accounts." });
     if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return json(400, { error: "Date of birth is required for model accounts." });
     const dob = new Date(`${birthDate}T00:00:00Z`);
     if (Number.isNaN(dob.getTime()) || dob.toISOString().slice(0, 10) !== birthDate || dob >= new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z")) return json(400, { error: "Enter a valid date of birth." });
@@ -136,7 +138,7 @@ Deno.serve(async (request: Request) => {
     city: null,
     state: null,
     country: "India",
-    contact_phone: null,
+    contact_phone: accountType === "model" ? contactPhone : null,
     whatsapp_number: null,
     gender: accountType === "model" ? gender : null,
     clothing_size: null,
