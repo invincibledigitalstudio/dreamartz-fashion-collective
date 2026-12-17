@@ -9,8 +9,13 @@ import { genderLabel, isWebLink } from "@/lib/model-profile";
 import { ProfileInteractions } from "@/components/site/ProfileInteractions";
 import { toast } from "sonner";
 
-const formatHeight = (totalInches: number) => `${Math.floor(totalInches / 12)} ft ${(totalInches % 12).toFixed(2)} in`;
-const formatMeasurement = (value: number) => `${value.toFixed(2)} in`;
+const formatHeight = (totalInches: number) => {
+  const roundedInches = Math.round(totalInches);
+  const feet = Math.floor(roundedInches / 12);
+  const inches = roundedInches % 12;
+  return `${feet} ft ${inches} in`;
+};
+const formatMeasurement = (value: number) => `${Math.round(value)} in`;
 
 const publicModelQuery = (modelId: string) =>
   queryOptions({
