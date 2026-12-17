@@ -71,7 +71,7 @@ Deno.serve(async (request: Request) => {
   }
 
   if (accountType === "model") {
-    if (!contactPhone || !/^\\+[1-9]\\d{7,14}$/.test(contactPhone)) return json(400, { error: "A valid mobile number with country code is required for model accounts." });
+    if (!contactPhone || !/^\+[1-9]\d{7,14}$/.test(contactPhone)) return json(400, { error: "A valid mobile number with country code is required for model accounts." });
     if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return json(400, { error: "Date of birth is required for model accounts." });
     const dob = new Date(`${birthDate}T00:00:00Z`);
     if (Number.isNaN(dob.getTime()) || dob.toISOString().slice(0, 10) !== birthDate || dob >= new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z")) return json(400, { error: "Enter a valid date of birth." });
