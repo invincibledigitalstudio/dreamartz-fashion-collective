@@ -137,3 +137,39 @@ BEGIN
       jsonb_build_object('account_type',r.account_type::text,'previous_status','rejected'));
 END;
 $$;
+
+-- WhatsApp is optional for profile publication; only the private contact phone is required.
+CREATE OR REPLACE FUNCTION public.guard_model_approval_fields()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE v_profile_status text;
+BEGIN
+  IF TG_OP='INSERT' THEN
+    SELECT approval_status INTO v_profile_status FROM public.profiles WHERE id=NEW.id;
+    IF v_profile_status='pending' THEN
+      NEW.is_public:=false; NEW.approval_status:='pending'; NEW.reviewed_at:=null; NEW.reviewed_by:=null; NEW.review_note:=null;
+    ELSIF auth.uid() IS NULL OR NOT public.has_admin_permission('approve_models') THEN
+      NEW.is_public:=false; NEW.approval_status:=COALESCE(v_profile_status,'pending'); NEW.reviewed_at:=null; NEW.reviewed_by:=null; NEW.review_note:=null;
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF auth.uid() IS NULL THEN RETURN NEW; END IF;
+  IF (OLD.approval_status IS DISTINCT FROM NEW.approval_status OR OLD.reviewed_at IS DISTINCT FROM NEW.reviewed_at
+      OR OLD.reviewed_by IS DISTINCT FROM NEW.reviewed_by OR OLD.review_note IS DISTINCT FROM NEW.review_note)
+      AND NOT public.has_admin_permission('approve_models') THEN
+    RAISE EXCEPTION 'MODEL_APPROVAL_REQUIRES_ADMIN' USING ERRCODE='42501';
+  END IF;
+  IF NEW.is_public THEN
+    IF NEW.approval_status<>'approved' THEN RAISE EXCEPTION 'MODEL_APPROVAL_REQUIRED' USING ERRCODE='42501'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.model_private_contacts c WHERE c.model_id=NEW.id AND NULLIF(trim(c.contact_phone),'') IS NOT NULL)
+      OR NEW.gender IS NULL OR NEW.birth_date IS NULL OR NEW.height_in IS NULL OR NEW.waist_in IS NULL OR NEW.hips_in IS NULL
+      OR NULLIF(trim(NEW.clothing_size),'') IS NULL OR NULLIF(trim(NEW.hair_colour),'') IS NULL OR NULLIF(trim(NEW.eye_colour),'') IS NULL
+      OR cardinality(NEW.categories)=0 OR cardinality(NEW.skills)=0 OR NEW.avatar_path IS NULL
+      OR NOT EXISTS (SELECT 1 FROM public.model_photos photo WHERE photo.model_id=NEW.id)
+      OR (NEW.gender='female' AND NEW.bust_in IS NULL) OR (NEW.gender='male' AND NEW.chest_in IS NULL)
+      OR (NEW.gender IN ('non_binary','other') AND NEW.bust_in IS NULL AND NEW.chest_in IS NULL) THEN
+      RAISE EXCEPTION 'MODEL_PROFILE_INCOMPLETE' USING ERRCODE='22023';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
