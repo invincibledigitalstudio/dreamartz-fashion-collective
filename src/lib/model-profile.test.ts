@@ -46,6 +46,10 @@ describe("model profile rules", () => {
   it("accepts a complete profile", () => {
     expect(modelProfileSchema.safeParse(valid).success).toBe(true);
   });
+  it("keeps WhatsApp optional while requiring the contact phone", () => {
+    expect(modelProfileSchema.safeParse({ ...valid, whatsapp_number: "" }).success).toBe(true);
+    expect(modelProfileSchema.safeParse({ ...valid, contact_phone: "" }).success).toBe(false);
+  });
   it("keeps biography optional", () => {
     const { bio: _bio, ...withoutBio } = valid;
     expect(modelProfileSchema.safeParse(withoutBio).success).toBe(true);
