@@ -81,7 +81,7 @@ BEGIN
     VALUES(auth.uid(),_contact_phone,_whatsapp_number,v_birth_date)
   ON CONFLICT(model_id) DO UPDATE SET
     contact_phone=EXCLUDED.contact_phone,
-    whatsapp_number=EXCLUDED.whatsapp_number,
+    whatsapp_number=COALESCE(EXCLUDED.whatsapp_number,public.model_private_contacts.whatsapp_number),
     birth_date=EXCLUDED.birth_date,
     updated_at=now();
 END;
@@ -121,7 +121,7 @@ BEGIN
     INSERT INTO public.model_private_contacts(model_id,contact_phone,whatsapp_number,birth_date)
       VALUES(_user_id,r.contact_phone,r.whatsapp_number,CASE WHEN r.account_type='model' THEN r.birth_date ELSE NULL END)
     ON CONFLICT(model_id) DO UPDATE SET contact_phone=excluded.contact_phone,
-      whatsapp_number=excluded.whatsapp_number,birth_date=excluded.birth_date,updated_at=now();
+      whatsapp_number=COALESCE(excluded.whatsapp_number,public.model_private_contacts.whatsapp_number),birth_date=excluded.birth_date,updated_at=now();
   END IF;
 
   IF r.account_type='model' THEN
