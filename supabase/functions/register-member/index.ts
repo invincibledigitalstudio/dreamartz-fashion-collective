@@ -58,6 +58,11 @@ Deno.serve(async (request: Request) => {
   const accountType = payload.account_type;
   const gender = payload.gender;
   const birthDate = cleanString(payload.birth_date, 10);
+  const contactPhoneRaw = cleanString(payload.contact_phone, 32);
+  const whatsappRaw = cleanString(payload.whatsapp_number, 32);
+  const normalizePhone = (value: string | null) => value?.replace(/[\\s().-]/g, "") ?? null;
+  const contactPhone = normalizePhone(contactPhoneRaw);
+  const whatsappNumber = normalizePhone(whatsappRaw);
 
   if (
     !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -77,10 +82,13 @@ Deno.serve(async (request: Request) => {
     const today = new Date();
     if (today.getUTCMonth() < dob.getUTCMonth() || (today.getUTCMonth() === dob.getUTCMonth() && today.getUTCDate() < dob.getUTCDate())) age--;
     if (age < 18) return json(400, { error: "People under 18 must be registered by a parent or legal guardian through the Child Artist section." });
+    if (!contactPhone || !/^\\+[1-9]\\d{7,14}$/.test(contactPhone) || !whatsappNumber || !/^\\+[1-9]\\d{7,14}$/.test(whatsappNumber)) {
+      return json(400, { error: "Enter valid mobile and WhatsApp numbers with + and country calling code." });
+    }
     if (!["female", "male", "non_binary", "other"].includes(String(gender))) {
       return json(400, { error: "Select a valid gender for your model profile." });
     }
-  } else if (gender || birthDate) {
+  } else if (gender || birthDate || contactPhoneRaw || whatsappRaw) {
     return json(400, { error: "Date of birth and gender are only collected for model accounts." });
   }
 
@@ -136,8 +144,8 @@ Deno.serve(async (request: Request) => {
     city: null,
     state: null,
     country: "India",
-    contact_phone: null,
-    whatsapp_number: null,
+    contact_phone: accountType === "model" ? contactPhone : null,
+    whatsapp_number: accountType === "model" ? whatsappNumber : null,
     gender: accountType === "model" ? gender : null,
     clothing_size: null,
     hair_colour: null,
