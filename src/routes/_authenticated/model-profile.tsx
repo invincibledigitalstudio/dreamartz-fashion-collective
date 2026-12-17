@@ -62,6 +62,10 @@ type EditorData = {
 };
 
 const SIGNED_URL_SECONDS = 60 * 60;
+const roundMeasurement = (value: number | null) => value == null ? null : Math.round(value * 100) / 100;
+const heightFeet = (value: number | null | undefined) => value == null ? "" : Math.floor(value / 12);
+const heightRemainderInches = (value: number | null | undefined) => value == null ? "" : (value % 12).toFixed(2);
+const measurementInput = (value: number | null | undefined) => value == null ? "" : value.toFixed(2);
 const db = supabase as unknown as SupabaseClient;
 
 const editorQuery = (userId: string) =>
@@ -509,12 +513,12 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
       show_gender: showGender,
       birth_date: str("birth_date"),
       show_age: showAge,
-      height_in: numeric("height_ft") == null || numeric("height_inches") == null ? null : numeric("height_ft")! * 12 + numeric("height_inches")!,
+      height_in: numeric("height_ft") == null || numeric("height_inches") == null ? null : roundMeasurement(numeric("height_ft")! * 12 + numeric("height_inches")!),
       show_height: showHeight,
-      bust_in: numeric("bust_in"),
-      chest_in: numeric("chest_in"),
-      waist_in: numeric("waist_in"),
-      hips_in: numeric("hips_in"),
+      bust_in: roundMeasurement(numeric("bust_in")),
+      chest_in: roundMeasurement(numeric("chest_in")),
+      waist_in: roundMeasurement(numeric("waist_in")),
+      hips_in: roundMeasurement(numeric("hips_in")),
       clothing_size: str("clothing_size"),
       hair_colour: str("hair_colour"),
       eye_colour: str("eye_colour"),
@@ -555,7 +559,7 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
       <Panel title="Personal details and contact" intro="Your saved city, district and state are reused from your account. Phone and WhatsApp numbers remain private.">
         <div className="grid max-w-3xl gap-8 sm:grid-cols-2">
           <AuthField id="contact_phone" name="contact_phone" label="Phone number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.contactPhone} error={errors.contact_phone} />
-          <AuthField id="whatsapp_number" name="whatsapp_number" label="WhatsApp number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.whatsappNumber} error={errors.whatsapp_number} />
+          <AuthField id="whatsapp_number" name="whatsapp_number" label="WhatsApp number (optional, include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.whatsappNumber} error={errors.whatsapp_number} />
         </div>
       </Panel>
 
@@ -580,24 +584,24 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
           </div>
           <div className="grid items-end gap-6 sm:grid-cols-[1fr_auto]">
             <div className="grid gap-4 sm:grid-cols-2">
-              <AuthField id="height_ft" name="height_ft" label="Height (feet)" type="number" inputMode="numeric" step="1" min={3} max={7} defaultValue={model.height_in == null ? "" : Math.floor(cmToInches(model.height_cm)! / 12)} />
-              <AuthField id="height_inches" name="height_inches" label="Additional inches" type="number" inputMode="decimal" step="0.1" min={0} max={11.9} defaultValue={cmToInches(model.height_cm) == null ? "" : Number((cmToInches(model.height_cm)! % 12).toFixed(1))} error={errors.height_in} />
+              <AuthField id="height_ft" name="height_ft" label="Height (feet)" type="number" inputMode="numeric" step="1" min={3} max={7} defaultValue={heightFeet(model.height_in)} />
+              <AuthField id="height_inches" name="height_inches" label="Additional inches" type="number" inputMode="decimal" step="0.01" min={0} max={11.99} defaultValue={heightRemainderInches(model.height_in)} error={errors.height_in} />
             </div>
             <ShowToggle label="Show height" checked={showHeight} onChange={setShowHeight} />
           </div>
           <div className="grid gap-8 sm:grid-cols-2">
 {gender === "female" ? (
-              <AuthField id="bust_in" name="bust_in" label="Bust (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={model.bust_in ?? ""} error={errors.bust_in} />
+              <AuthField id="bust_in" name="bust_in" label="Bust (inches)" type="number" inputMode="decimal" step="0.01" defaultValue={measurementInput(model.bust_in)} error={errors.bust_in} />
             ) : gender === "male" ? (
-              <AuthField id="chest_in" name="chest_in" label="Chest (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={model.chest_in ?? ""} error={errors.chest_in} />
+              <AuthField id="chest_in" name="chest_in" label="Chest (inches)" type="number" inputMode="decimal" step="0.01" defaultValue={measurementInput(model.chest_in)} error={errors.chest_in} />
             ) : (
               <>
-                <AuthField id="bust_in" name="bust_in" label="Bust (inches, if applicable)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.bust_cm) ?? ""} error={errors.bust_in} />
-                <AuthField id="chest_in" name="chest_in" label="Chest (inches, if applicable)" type="number" inputMode="decimal" step="0.1" defaultValue={cmToInches(model.chest_cm) ?? ""} error={errors.chest_in} />
+                <AuthField id="bust_in" name="bust_in" label="Bust (inches, if applicable)" type="number" inputMode="decimal" step="0.01" defaultValue={measurementInput(model.bust_in)} error={errors.bust_in} />
+                <AuthField id="chest_in" name="chest_in" label="Chest (inches, if applicable)" type="number" inputMode="decimal" step="0.01" defaultValue={measurementInput(model.chest_in)} error={errors.chest_in} />
               </>
             )}
-            <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={model.waist_in ?? ""} error={errors.waist_in} />
-            <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.1" defaultValue={model.hips_in ?? ""} error={errors.hips_in} />
+            <AuthField id="waist_in" name="waist_in" label="Waist (inches)" type="number" inputMode="decimal" step="0.01" defaultValue={measurementInput(model.waist_in)} error={errors.waist_in} />
+            <AuthField id="hips_in" name="hips_in" label="Hips (inches)" type="number" inputMode="decimal" step="0.01" defaultValue={measurementInput(model.hips_in)} error={errors.hips_in} />
             <AuthField id="clothing_size" name="clothing_size" label="Clothing / dress size" defaultValue={model.clothing_size ?? ""} error={errors.clothing_size} />
             <AuthField id="hair_colour" name="hair_colour" label="Hair colour" defaultValue={model.hair_colour ?? ""} error={errors.hair_colour} />
             <AuthField id="eye_colour" name="eye_colour" label="Eye colour" defaultValue={model.eye_colour ?? ""} error={errors.eye_colour} />
