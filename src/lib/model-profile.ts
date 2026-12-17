@@ -103,6 +103,13 @@ const requiredPhone = z.string().trim().transform((value) => value.replace(/[\s(
   z.string().regex(/^\+[1-9]\d{7,14}$/, "Enter a valid international number with + and country code")
 );
 
+const optionalPhone = z.preprocess(
+  (value) => value == null || (typeof value === "string" && value.trim() === "") ? null : value,
+  z.string().trim().transform((value) => value.replace(/[\s().-]/g, "")).pipe(
+    z.string().regex(/^\+[1-9]\d{7,14}$/, "Enter a valid international number with + and country code")
+  ).nullable(),
+);
+
 const requiredInches = (min: number, max: number, label: string) =>
   z.number({ invalid_type_error: `Enter your ${label} measurement` })
     .min(min, `${label} must be between ${min} and ${max} inches`)
@@ -128,7 +135,7 @@ export const modelProfileSchema = z.object({
   state: z.string().trim().max(80).optional().default(""),
   country: z.string().trim().max(80).optional().default("India"),
   contact_phone: requiredPhone,
-  whatsapp_number: requiredPhone,
+  whatsapp_number: optionalPhone,
   experience_years: z.coerce.number().int("Use whole years").min(0, "Experience can't be negative").max(80),
   categories: z.array(z.enum(MODEL_CATEGORIES)).min(1, "Select at least one modelling category").max(12),
   skills: z.array(z.string().min(1).max(40)).min(1, "Enter at least one skill").max(20),
