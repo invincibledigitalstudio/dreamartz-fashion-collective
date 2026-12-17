@@ -151,9 +151,9 @@ export const signUpSchema = z.object({
     }
     if (!data.gender) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["gender"], message: "Select your gender" });
     for (const field of ["contact_phone", "whatsapp_number"] as const) {
-      const value = data[field].replace(/[\\s().-]/g, "");
+      const value = data[field].replace(/[\s().-]/g, "");
       if (!value) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: field === "contact_phone" ? "Mobile number is required" : "WhatsApp number is required" });
-      else if (!/^\\+[1-9]\\d{7,14}$/.test(value)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: "Enter the full international number, including + and country calling code" });
+      else if (!/^\+[1-9]\d{7,14}$/.test(value)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: "Enter the full international number, including + and country calling code" });
     }
   } else {
     if (data.contact_phone || data.whatsapp_number) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["contact_phone"], message: "Contact numbers are only collected for model accounts" });
@@ -170,7 +170,7 @@ export const signInSchema = z.object({
 /** Only allow same-site paths as a post-sign-in destination. */
 export function safeRedirect(value: unknown, fallback = "/account"): string {
   if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\"))
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\"))
     return fallback;
   return value;
 }
