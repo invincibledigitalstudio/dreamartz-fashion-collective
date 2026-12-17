@@ -111,6 +111,8 @@ export function JoinPage() {
       account_type: accountType ?? undefined,
       birth_date: accountType === "model" ? form.get("birth_date") ?? "" : "",
       gender: accountType === "model" && gender ? gender : undefined,
+      contact_phone: accountType === "model" ? form.get("contact_phone") : undefined,
+      whatsapp_number: accountType === "model" ? form.get("whatsapp_number") : undefined,
       email: form.get("email"),
       password: form.get("password"),
     });
@@ -278,7 +280,15 @@ export function JoinPage() {
                       </select>
                       {errors.gender && <p id="gender-error" role="alert" className="mt-2 text-xs text-destructive">{errors.gender}</p>}
                     </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">You can complete your measurements, contact details and portfolio after joining DreamArtz.</p>
+                    <div>
+                      <p className="eyebrow text-primary">Contact details</p>
+                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Both numbers are required for registration and will be kept private. They will not appear on your public profile. Include your country code, for example +919876543210.</p>
+                      <div className="mt-5 space-y-5">
+                        <AuthField id="contact_phone" name="contact_phone" label="Mobile number" type="tel" autoComplete="tel" error={errors.contact_phone} />
+                        <AuthField id="whatsapp_number" name="whatsapp_number" label="WhatsApp number" type="tel" autoComplete="tel" error={errors.whatsapp_number} />
+                      </div>
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">You can complete your measurements and portfolio after joining DreamArtz.</p>
                   </div>
                 )}
 
