@@ -1,10 +1,10 @@
--- Allow Supabase Storage's policy evaluation role to read child artist metadata.
--- Row-level security remains enabled; this grant is only for storage policy
--- evaluation. Skip safely on environments where child_artist_profiles is absent.
+-- Storage policy evaluation requires SELECT privileges on referenced
+-- metadata tables. RLS remains enabled, and child_artist_profiles has no
+-- anon SELECT policy, so this does not expose child profile rows.
 DO $$
 BEGIN
-  IF to_regclass('public.child_artist_profiles') IS NOT NULL
-     AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supabase_storage_admin') THEN
+  IF to_regclass('public.child_artist_profiles') IS NOT NULL THEN
+    GRANT SELECT ON TABLE public.child_artist_profiles TO anon;
     GRANT SELECT ON TABLE public.child_artist_profiles TO supabase_storage_admin;
   END IF;
 END
