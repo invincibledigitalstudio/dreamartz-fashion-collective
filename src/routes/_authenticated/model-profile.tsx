@@ -559,7 +559,7 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
       <Panel title="Personal details and contact" intro="Your saved city, district and state are reused from your account. Phone and WhatsApp numbers remain private.">
         <div className="grid max-w-3xl gap-8 sm:grid-cols-2">
           <AuthField id="contact_phone" name="contact_phone" label="Phone number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.contactPhone} error={errors.contact_phone} />
-          <AuthField id="whatsapp_number" name="whatsapp_number" label="WhatsApp number (include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.whatsappNumber} error={errors.whatsapp_number} />
+          <AuthField id="whatsapp_number" name="whatsapp_number" label="WhatsApp number (optional, include country code)" type="tel" placeholder="+919876543210" defaultValue={privateContact.whatsappNumber} error={errors.whatsapp_number} />
         </div>
       </Panel>
 
