@@ -134,6 +134,8 @@ export const signUpSchema = z.object({
   password: passwordSchema,
   birth_date: z.string().trim().optional().default(""),
   gender: z.enum(["female", "male", "non_binary", "other"]).optional(),
+  contact_phone: z.string().trim().optional().default(""),
+  whatsapp_number: z.string().trim().optional().default(""),
 }).superRefine((data, ctx) => {
   if (data.account_type === "model") {
     const dob = data.birth_date;
@@ -148,7 +150,13 @@ export const signUpSchema = z.object({
       if (age < 18) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "People under 18 must be registered by a parent or legal guardian through the Child Artist section." });
     }
     if (!data.gender) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["gender"], message: "Select your gender" });
+    for (const field of ["contact_phone", "whatsapp_number"] as const) {
+      const value = data[field].replace(/[\\s().-]/g, "");
+      if (!value) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: field === "contact_phone" ? "Mobile number is required" : "WhatsApp number is required" });
+      else if (!/^\\+[1-9]\\d{7,14}$/.test(value)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: "Enter the full international number, including + and country calling code" });
+    }
   } else {
+    if (data.contact_phone || data.whatsapp_number) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["contact_phone"], message: "Contact numbers are only collected for model accounts" });
     if (data.birth_date) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["birth_date"], message: "Date of birth is only collected for model accounts" });
     if (data.gender) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["gender"], message: "Gender details are only collected for model accounts" });
   }
