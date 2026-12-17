@@ -246,17 +246,11 @@ function AdminModelDetails({ modelId }: { modelId: string }) {
       const { data, error } = await db.rpc("admin_get_model_review_profile", { _model_id: modelId });
       if (error) throw error;
       const result = data as { profile: Record<string, unknown>; model: Record<string, unknown>; photos: Record<string, unknown>[]; premium: Record<string, unknown>[] };
-      const paths = [
-        typeof result.model.avatar_path === "string" ? result.model.avatar_path : null,
-        ...(result.photos ?? []).flatMap((photo) => [photo.storage_path, photo.thumb_path].filter((v): v is string => typeof v === "string" && v.length > 0)),
-      ].filter((v): v is string => Boolean(v));
-      const signed = new Map<string, string>();
-      if (paths.length) {
-        const { data: urls, error: urlError } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls([...new Set(paths)], 1800);
-        if (urlError) throw urlError;
-        for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
-      }
-      return { ...result, signed };
+      const { data: media, error: mediaError } = await supabase.functions.invoke("admin-model-media", {
+        body: { modelId },
+      });
+      if (mediaError) throw mediaError;
+      return { ...result, media };
     },
     retry: false,
   });
@@ -288,7 +282,8 @@ function AdminModelDetails({ modelId }: { modelId: string }) {
           </div>
           <div><h4 className="font-display text-xl">Biography</h4><p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{String(model.bio || "No biography supplied.")}</p></div>
           <div><h4 className="font-display text-xl">Categories and skills</h4><p className="mt-2 text-sm text-muted-foreground">Categories: {Array.isArray(model.categories) ? model.categories.join(", ") : "Not supplied"}</p><p className="mt-1 text-sm text-muted-foreground">Skills: {Array.isArray(model.skills) ? model.skills.join(", ") : "Not supplied"}</p></div>
-          <div><h4 className="font-display text-xl">Portfolio photos · {details.data.photos.length}</h4><div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{details.data.photos.map((photo) => { const path = String(photo.storage_path ?? ""); const thumb = typeof photo.thumb_path === "string" ? photo.thumb_path : path; const url = details.data.signed.get(thumb) ?? details.data.signed.get(path); return <figure key={String(photo.id)} className="border border-border p-2">{url ? <img src={url} alt={String(photo.caption || "Model portfolio photo")} className="aspect-[3/4] w-full bg-card object-cover" /> : <div className="flex aspect-[3/4] items-center justify-center text-xs text-muted-foreground">Preview unavailable</div>}<figcaption className="mt-2 text-xs text-muted-foreground">Status: {String(photo.moderation_status ?? "unknown")} · {String(photo.caption || "No caption")}</figcaption></figure>; })}</div></div>
+          <div><h4 className="font-display text-xl">Profile photo</h4><div className="mt-4 max-w-xs border border-border p-2">{details.data.media?.avatar_url ? <img src={details.data.media.avatar_url} alt={String(model.full_name || "Model profile photo")} className="aspect-[3/4] w-full bg-card object-cover" /> : <div className="flex aspect-[3/4] items-center justify-center text-xs text-muted-foreground">Profile photo unavailable</div>}</div></div>
+          <div><h4 className="font-display text-xl">Portfolio photos · {details.data.photos.length}</h4><div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(details.data.media?.photos ?? []).map((photo: Record<string, unknown>) => <figure key={String(photo.id)} className="border border-border p-2">{photo.thumbUrl ? <img src={String(photo.thumbUrl)} alt={String(photo.caption || "Model portfolio photo")} className="aspect-[3/4] w-full bg-card object-cover" /> : <div className="flex aspect-[3/4] items-center justify-center text-xs text-muted-foreground">Preview unavailable</div>}<figcaption className="mt-2 text-xs text-muted-foreground">Status: {String(photo.moderation_status ?? "unknown")} · {String(photo.caption || "No caption")}</figcaption></figure>)}</div></div>
           <p className="text-xs text-muted-foreground">Private phone numbers, WhatsApp details and private contact records are intentionally excluded from this profile view.</p>
         </div>
       )}
