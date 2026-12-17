@@ -111,7 +111,7 @@ export function JoinPage() {
       account_type: accountType ?? undefined,
       birth_date: accountType === "model" ? form.get("birth_date") ?? "" : "",
       gender: accountType === "model" && gender ? gender : undefined,
-      contact_phone: accountType === "model" ? `${form.get("country_code")}${String(form.get("mobile_number") ?? "").replace(/\\D/g, "")}` : "",
+      contact_phone: accountType === "model" ? `${form.get("country_code")}${String(form.get("mobile_number") ?? "").replace(/\D/g, "")}` : "",
       email: form.get("email"),
       password: form.get("password"),
     });
