@@ -97,13 +97,13 @@ const validateModelPhoneDetails = (
       });
     }
 
-    if (!data.whatsapp_number) {
+    if (data.account_type === "agency" && !data.whatsapp_number) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["whatsapp_number"],
-        message: "WhatsApp number is required for models and agencies",
+        message: "WhatsApp number is required for agencies",
       });
-    } else if (!internationalPhoneSchema.safeParse(data.whatsapp_number).success) {
+    } else if (data.whatsapp_number && !internationalPhoneSchema.safeParse(data.whatsapp_number).success) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["whatsapp_number"],
@@ -134,8 +134,12 @@ export const signUpSchema = z.object({
   password: passwordSchema,
   birth_date: z.string().trim().optional().default(""),
   gender: z.enum(["female", "male", "non_binary", "other"]).optional(),
+  contact_phone: z.string().trim().optional().default(""),
 }).superRefine((data, ctx) => {
   if (data.account_type === "model") {
+    if (!data.contact_phone || !internationalPhoneSchema.safeParse(data.contact_phone).success) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["contact_phone"], message: "Enter a valid mobile number with country code (for example, +919876543210)." });
+    }
     const dob = data.birth_date;
     const parsedDob = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00Z`) : null;
     const validDate = parsedDob && !Number.isNaN(parsedDob.getTime()) && parsedDob.toISOString().slice(0, 10) === dob;
