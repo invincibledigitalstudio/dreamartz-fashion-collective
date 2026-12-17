@@ -170,7 +170,7 @@ export const signInSchema = z.object({
 /** Only allow same-site paths as a post-sign-in destination. */
 export function safeRedirect(value: unknown, fallback = "/account"): string {
   if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\"))
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\"))
     return fallback;
   return value;
 }
