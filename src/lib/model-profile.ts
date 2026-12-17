@@ -105,8 +105,8 @@ const requiredPhone = z.string().trim().transform((value) => value.replace(/[\s(
 
 const optionalPhone = z.preprocess(
   (value) => value == null || (typeof value === "string" && value.trim() === "") ? null : value,
-  z.string().trim().transform((value) => value.replace(/[\\s().-]/g, "")).pipe(
-    z.string().regex(/^\\+[1-9]\\d{7,14}$/, "Enter a valid international number with + and country code")
+  z.string().trim().transform((value) => value.replace(/[\s().-]/g, "")).pipe(
+    z.string().regex(/^\+[1-9]\d{7,14}$/, "Enter a valid international number with + and country code")
   ).nullable(),
 );
 
