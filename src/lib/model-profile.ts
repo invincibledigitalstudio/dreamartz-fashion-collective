@@ -128,7 +128,7 @@ export const modelProfileSchema = z.object({
   state: z.string().trim().max(80).optional().default(""),
   country: z.string().trim().max(80).optional().default("India"),
   contact_phone: requiredPhone,
-  whatsapp_number: requiredPhone,
+  whatsapp_number: optionalPhone,
   experience_years: z.coerce.number().int("Use whole years").min(0, "Experience can't be negative").max(80),
   categories: z.array(z.enum(MODEL_CATEGORIES)).min(1, "Select at least one modelling category").max(12),
   skills: z.array(z.string().min(1).max(40)).min(1, "Enter at least one skill").max(20),
