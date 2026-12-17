@@ -111,6 +111,7 @@ export function JoinPage() {
       account_type: accountType ?? undefined,
       birth_date: accountType === "model" ? form.get("birth_date") ?? "" : "",
       gender: accountType === "model" && gender ? gender : undefined,
+      contact_phone: accountType === "model" ? `${form.get("country_code")}${String(form.get("mobile_number") ?? "").replace(/\\D/g, "")}` : "",
       email: form.get("email"),
       password: form.get("password"),
     });
@@ -278,7 +279,18 @@ export function JoinPage() {
                       </select>
                       {errors.gender && <p id="gender-error" role="alert" className="mt-2 text-xs text-destructive">{errors.gender}</p>}
                     </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">You can complete your measurements, contact details and portfolio after joining DreamArtz.</p>
+                    <div>
+                      <label htmlFor="mobile_number" className="mb-2 block text-sm">Mobile number <span className="text-destructive">*</span></label>
+                      <div className="grid grid-cols-[120px_1fr] gap-2">
+                        <select id="country_code" name="country_code" aria-label="Country calling code" defaultValue="+91" className="h-12 border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary">
+                          <option value="+91">India (+91)</option><option value="+1">US/Canada (+1)</option><option value="+44">UK (+44)</option><option value="+971">UAE (+971)</option><option value="+61">Australia (+61)</option><option value="+65">Singapore (+65)</option>
+                        </select>
+                        <input id="mobile_number" name="mobile_number" type="tel" inputMode="numeric" autoComplete="tel-national" required aria-invalid={!!errors.contact_phone} aria-describedby={errors.contact_phone ? "contact_phone-error" : "contact_phone-help"} placeholder="98765 43210" className="h-12 min-w-0 border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary" />
+                      </div>
+                      <p id="contact_phone-help" className="mt-2 text-xs text-muted-foreground">Required so our team can contact you about your account. Your number is stored privately and is never shown on your public profile.</p>
+                      {errors.contact_phone && <p id="contact_phone-error" role="alert" className="mt-2 text-xs text-destructive">{errors.contact_phone}</p>}
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">WhatsApp is optional. You can add it later in your private contact details. You can complete your measurements and portfolio after joining DreamArtz.</p>
                   </div>
                 )}
 
