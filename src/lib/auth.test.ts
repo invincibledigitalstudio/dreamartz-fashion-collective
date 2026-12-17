@@ -12,7 +12,7 @@ const valid = {
 };
 
 describe("sign-up rules", () => {
-  it("accepts a basic model sign-up with only date of birth and gender as profile details", () => {
+  it("accepts a model sign-up with a private phone, date of birth and gender", () => {
     expect(signUpSchema.safeParse(valid).success).toBe(true);
   });
 
@@ -25,7 +25,12 @@ describe("sign-up rules", () => {
     expect(passwordSchema.safeParse("12345678").success).toBe(false);
   });
 
-  it("requires a valid private mobile number for model registration", () => {\n    expect(signUpSchema.safeParse({ ...valid, contact_phone: "" }).success).toBe(false);\n    expect(signUpSchema.safeParse({ ...valid, contact_phone: "9876543210" }).success).toBe(false);\n  });\n\n  it("requires date of birth and gender for models", () => {
+  it("requires a valid private mobile number for model registration", () => {
+    expect(signUpSchema.safeParse({ ...valid, contact_phone: "" }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...valid, contact_phone: "9876543210" }).success).toBe(false);
+  });
+
+  it("requires date of birth and gender for models", () => {
     expect(signUpSchema.safeParse({ ...valid, birth_date: "" }).success).toBe(false);
     expect(signUpSchema.safeParse({ ...valid, gender: undefined }).success).toBe(false);
   });
