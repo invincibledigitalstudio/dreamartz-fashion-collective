@@ -10,7 +10,7 @@ import { ProfileInteractions } from "@/components/site/ProfileInteractions";
 import { toast } from "sonner";
 
 const formatNumber = (value: number) => String(Number(value.toFixed(2)));
-const formatHeight = (totalInches: number) => `${Math.floor(totalInches / 12)} ft ${formatNumber(totalInches % 12)} in`;
+const formatHeight = (totalInches: number) => `${Math.floor(totalInches / 12)} ft ${Math.round(totalInches % 12)} in`;
 const formatMeasurement = (value: number) => `${formatNumber(value)} in`;
 
 const publicModelQuery = (modelId: string) =>
