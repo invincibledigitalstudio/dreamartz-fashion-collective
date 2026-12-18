@@ -74,12 +74,13 @@ const editorQuery = (userId: string) =>
     queryKey: ["model-editor", userId],
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<EditorData> => {
-      const { data: profile, error: profileError } = await supabase
+      const { data: profileRow, error: profileError } = await db
         .from("profiles")
-        .select("full_name, account_type, city, state, country")
+        .select("*")
         .eq("id", userId)
         .maybeSingle();
       if (profileError) throw profileError;
+      const profile = profileRow as { full_name: string; account_type: string | null; city: string | null; state?: string | null; country: string } | null;
       const base = { accountType: profile?.account_type ?? null, fullName: profile?.full_name ?? "", city: profile?.city ?? "", state: profile?.state ?? "", country: profile?.country ?? "India" };
       if (profile?.account_type !== "model") return { ...base, contactPhone: "", whatsappNumber: "", privateBirthDate: null, premiumActive: false, model: null, photos: [], avatarUrl: null };
       const { data: premiumRows, error: premiumError } = await db.rpc("get_my_premium_status");

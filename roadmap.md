@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Independent member badges, repaired admin Premium controls, paginated entitlement directory and secure Founding Member management; activation blocked by missing connected admin/membership schema.
+
 - [ ] Registration feedback, honest email-request receipts, pending private editing and approval restrictions; live signup/approval verification depends on missing registration-token and approval schema.
 
 - [ ] Child Artists: guardian fields/photos, casting-only discovery, admin media review and guardian chat (live activation blocked: connected database lacks child_artist_profiles, messages, admin permissions and agency-completion columns; do not apply unrelated initial-schema migrations)

@@ -1,3 +1,4 @@
+import { MemberBadges } from "@/components/site/MemberBadges";
 import { useState } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
@@ -90,7 +91,7 @@ function ModelProfilePage() {
     profile.experience_years > 0 && { label: "Experience", value: `${profile.experience_years} ${profile.experience_years === 1 ? "year" : "years"}` },
     profile.height_in != null && { label: "Height", value: formatHeight(profile.height_in) },
     profile.age_years !== null && profile.age_years !== undefined && { label: "Age", value: String(profile.age_years) },
-    genderLabel(profile.gender) && { label: "Gender", value: genderLabel(profile.gender)! },
+    genderLabel(profile.gender) && { label: "Gender", value: genderLabel(profile.gender) ?? "" },
     profile.bust_in != null && { label: "Bust", value: formatMeasurement(profile.bust_in) },
     profile.chest_in != null && { label: "Chest", value: formatMeasurement(profile.chest_in) },
     profile.waist_in != null && { label: "Waist", value: formatMeasurement(profile.waist_in) },
@@ -115,7 +116,7 @@ function ModelProfilePage() {
           <div className="relative aspect-[3/4] w-full max-w-md overflow-hidden bg-card">
             {showAvatar ? (
               <img
-                src={profile.avatar_url!}
+                src={profile.avatar_url ?? ""}
                 alt={`${profile.full_name}, model`}
                 onError={() => setFailedAvatarUrl(profile.avatar_url)}
                 fetchPriority="high"
@@ -128,7 +129,7 @@ function ModelProfilePage() {
           </div>
           <div>
             <p className="eyebrow animate-rise text-primary">Model</p>
-            <div className="mt-5 flex flex-wrap items-center gap-4"><h1 className="animate-rise text-5xl leading-[1] md:text-7xl lg:text-8xl">{profile.full_name || "DreamArtz model"}</h1>{(profile.is_premium || profile.is_founding_member) && <span className="inline-flex items-center gap-2 border border-primary/40 bg-primary/10 px-4 py-2 text-[0.65rem] uppercase tracking-[0.18em] text-primary"><Crown className="size-3.5" />Premium</span>}</div>
+            <div className="mt-5 flex flex-wrap items-center gap-4"><h1 className="animate-rise text-5xl leading-[1] md:text-7xl lg:text-8xl">{profile.full_name || "DreamArtz model"}</h1><MemberBadges premium={profile.is_premium} founding={profile.is_founding_member} /></div>
             {location && (
               <p className="mt-6 flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-muted-foreground">
                 <MapPin className="size-4 text-primary" strokeWidth={1.25} /> {location}

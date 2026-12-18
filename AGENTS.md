@@ -24,3 +24,6 @@
 - Child conversations reuse member messages with a server-created guardian/agency authorization link; guardians always use the sender-wide regular daily limit — children never become chat identities.
 - Child feature migration checks prerequisite guardian, agency, moderation and messaging schema before changing anything; never replay the unrelated initial schema to make a feature migration pass — the connected database can lag repository migrations.
 - Registration receipts require both a created-user marker and successful transport; provider errors use a safe code-mapped message, and missing approval state denies publishing and member interactions while preserving owner-only editing — email acceptance is neither inbox delivery nor approval.
+
+- Member recognition uses one shared badge renderer and trusted RPC flags; founding overrides are admin-only and never change Premium entitlements — recognition and access must remain independent.
+- Badge extensions are guarded manual SQL and preserve existing RPC projections via targeted replacement; missing prerequisite schema blocks activation rather than replaying initial migrations — protects existing databases and authorization.

@@ -58,7 +58,9 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
 
     const { data: rows, error } = await db.rpc("get_public_model_profile", { _model_id: data.modelId });
     if (error) throw new Error("We couldn't load this profile right now.");
-    const profile = rows?.[0];
+    // The connected database may lag the prepared measurement/badge projections.
+    type ProjectedProfile = Database["public"]["Functions"]["get_public_model_profile"]["Returns"][number] & Partial<Omit<PublicModelProfile, "photos" | "avatar_url">>;
+    const profile = rows?.[0] as ProjectedProfile | undefined;
     if (!profile) return null;
 
     const mediaEndpoint = `${serverUrl.replace(/\/$/, "")}/functions/v1/public-model-media`;
@@ -82,21 +84,21 @@ export const getPublicModelProfile = createServerFn({ method: "GET" })
       bio: profile.bio,
       gender: profile.gender,
       age_years: profile.age_years,
-      height_in: profile.height_in,
+      height_in: profile.height_in ?? null,
       categories: profile.categories ?? [],
       skills: profile.skills ?? [],
       experience_years: profile.experience_years,
-      bust_in: profile.bust_in,
-      chest_in: profile.chest_in,
-      waist_in: profile.waist_in,
-      hips_in: profile.hips_in,
-      clothing_size: profile.clothing_size,
-      hair_colour: profile.hair_colour,
-      eye_colour: profile.eye_colour,
+      bust_in: profile.bust_in ?? null,
+      chest_in: profile.chest_in ?? null,
+      waist_in: profile.waist_in ?? null,
+      hips_in: profile.hips_in ?? null,
+      clothing_size: profile.clothing_size ?? null,
+      hair_colour: profile.hair_colour ?? null,
+      eye_colour: profile.eye_colour ?? null,
       instagram_url: profile.instagram_url,
       website_url: profile.website_url,
-      is_premium: Boolean(profile.is_premium),
-      is_founding_member: Boolean(profile.is_founding_member),
+      is_premium: profile.is_premium === true,
+      is_founding_member: profile.is_founding_member === true,
       avatar_url: media.avatar_url,
       photos: (media.photos ?? []).map((p) => ({ id: p.id, caption: p.caption ?? "", thumbUrl: p.thumbUrl, fullUrl: p.fullUrl, width: p.width, height: p.height })),
     };

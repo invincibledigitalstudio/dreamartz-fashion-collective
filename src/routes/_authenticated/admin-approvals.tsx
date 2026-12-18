@@ -259,13 +259,13 @@ function AdminModelDetails({ modelId }: { modelId: string }) {
   const fields = useMemo(() => {
     if (!profile || !model) return [];
     const values: [string, unknown][] = [
-      ["Account email", profile.email], ["Account type", profile.account_type], ["Date of birth", model.birth_date],
-      ["Gender", model.gender], ["Height (in)", model.height_in], ["Experience (years)", model.experience_years],
-      ["Bust (in)", model.bust_in], ["Chest (in)", model.chest_in], ["Waist (in)", model.waist_in],
-      ["Hips (in)", model.hips_in], ["Clothing size", model.clothing_size], ["Hair colour", model.hair_colour],
-      ["Eye colour", model.eye_colour], ["Instagram", model.instagram_url], ["Website", model.website_url],
-      ["Profile visibility", model.is_public], ["Model approval", model.approval_status],
-      ["Account approval", profile.approval_status], ["Joined", profile.created_at],
+      ["Account email", profile["email"]], ["Account type", profile["account_type"]], ["Date of birth", model["birth_date"]],
+      ["Gender", model["gender"]], ["Height (in)", model["height_in"]], ["Experience (years)", model["experience_years"]],
+      ["Bust (in)", model["bust_in"]], ["Chest (in)", model["chest_in"]], ["Waist (in)", model["waist_in"]],
+      ["Hips (in)", model["hips_in"]], ["Clothing size", model["clothing_size"]], ["Hair colour", model["hair_colour"]],
+      ["Eye colour", model["eye_colour"]], ["Instagram", model["instagram_url"]], ["Website", model["website_url"]],
+      ["Profile visibility", model["is_public"]], ["Model approval", model["approval_status"]],
+      ["Account approval", profile["approval_status"]], ["Joined", profile["created_at"]],
     ];
     return values.filter(([, value]) => value !== null && value !== undefined && value !== "");
   }, [profile, model]);
@@ -280,10 +280,10 @@ function AdminModelDetails({ modelId }: { modelId: string }) {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {fields.map(([label, value]) => <div key={label} className="border border-border p-3"><p className="text-[0.62rem] uppercase tracking-widest text-muted-foreground">{label}</p><p className="mt-2 break-words text-sm">{typeof value === "boolean" ? (value ? "Yes" : "No") : String(value)}</p></div>)}
           </div>
-          <div><h4 className="font-display text-xl">Biography</h4><p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{String(model.bio || "No biography supplied.")}</p></div>
-          <div><h4 className="font-display text-xl">Categories and skills</h4><p className="mt-2 text-sm text-muted-foreground">Categories: {Array.isArray(model.categories) ? model.categories.join(", ") : "Not supplied"}</p><p className="mt-1 text-sm text-muted-foreground">Skills: {Array.isArray(model.skills) ? model.skills.join(", ") : "Not supplied"}</p></div>
-          <div><h4 className="font-display text-xl">Profile photo</h4><div className="mt-4 max-w-xs border border-border p-2">{details.data.media?.avatar_url ? <img src={details.data.media.avatar_url} alt={String(model.full_name || "Model profile photo")} className="aspect-[3/4] w-full bg-card object-cover" /> : <div className="flex aspect-[3/4] items-center justify-center text-xs text-muted-foreground">Profile photo unavailable</div>}</div></div>
-          <div><h4 className="font-display text-xl">Portfolio photos · {details.data.photos.length}</h4><div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(details.data.media?.photos ?? []).map((photo: Record<string, unknown>) => <figure key={String(photo.id)} className="border border-border p-2">{photo.thumbUrl ? <img src={String(photo.thumbUrl)} alt={String(photo.caption || "Model portfolio photo")} className="aspect-[3/4] w-full bg-card object-cover" /> : <div className="flex aspect-[3/4] items-center justify-center text-xs text-muted-foreground">Preview unavailable</div>}<figcaption className="mt-2 text-xs text-muted-foreground">Status: {String(photo.moderation_status ?? "unknown")} · {String(photo.caption || "No caption")}</figcaption></figure>)}</div></div>
+          <div><h4 className="font-display text-xl">Biography</h4><p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{String(model["bio"] || "No biography supplied.")}</p></div>
+          <div><h4 className="font-display text-xl">Categories and skills</h4><p className="mt-2 text-sm text-muted-foreground">Categories: {Array.isArray(model["categories"]) ? model["categories"].join(", ") : "Not supplied"}</p><p className="mt-1 text-sm text-muted-foreground">Skills: {Array.isArray(model["skills"]) ? model["skills"].join(", ") : "Not supplied"}</p></div>
+          <div><h4 className="font-display text-xl">Profile photo</h4><div className="mt-4 max-w-xs border border-border p-2">{details.data?.media?.avatar_url ? <img src={details.data?.media.avatar_url} alt={String(model["full_name"] || "Model profile photo")} className="aspect-[3/4] w-full bg-card object-cover" /> : <div className="flex aspect-[3/4] items-center justify-center text-xs text-muted-foreground">Profile photo unavailable</div>}</div></div>
+          <div><h4 className="font-display text-xl">Portfolio photos · {details.data?.photos.length ?? 0}</h4><div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(details.data?.media?.photos ?? []).map((photo: Record<string, unknown>) => <figure key={String(photo["id"])} className="border border-border p-2">{photo["thumbUrl"] ? <img src={String(photo["thumbUrl"])} alt={String(photo["caption"] || "Model portfolio photo")} className="aspect-[3/4] w-full bg-card object-cover" /> : <div className="flex aspect-[3/4] items-center justify-center text-xs text-muted-foreground">Preview unavailable</div>}<figcaption className="mt-2 text-xs text-muted-foreground">Status: {String(photo["moderation_status"] ?? "unknown")} · {String(photo["caption"] || "No caption")}</figcaption></figure>)}</div></div>
           <p className="text-xs text-muted-foreground">Private phone numbers, WhatsApp details and private contact records are intentionally excluded from this profile view.</p>
         </div>
       )}

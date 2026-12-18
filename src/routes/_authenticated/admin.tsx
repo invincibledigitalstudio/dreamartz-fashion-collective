@@ -76,7 +76,11 @@ function AdminDashboard() {
         if (error) throw error;
         return [key, data === true] as const;
       }));
-      const { data: superAdmin, error } = await db.rpc("is_super_admin");
+      let { data: superAdmin, error } = await db.rpc("is_super_admin");
+      if (error?.code === "PGRST202" || error?.code === "42883") {
+        const fallback = await db.rpc("is_super_admin_mfa");
+        superAdmin = fallback.data; error = fallback.error;
+      }
       if (error) throw error;
       return { ...Object.fromEntries(checks), superAdmin: superAdmin === true } as Record<string, boolean>;
     },
@@ -149,7 +153,8 @@ function AdminDashboard() {
   const moduleAccess = modulePermissions.data;
   const modules = [
     { title: "Model & child artist approvals", description: "Review model profiles and parent/guardian-submitted child artist profiles aged 0–17.", icon: ClipboardCheck, href: "/admin-approvals", active: approvalPermission.data === true, tag: approvalPermission.data === true ? "Available" : "Permission required" },
-    { title: "Members & Premium", description: "Search member accounts and manage eligible model Premium access.", icon: Users, href: "/admin-tools?tab=members", active: moduleAccess?.["manage_members"] === true, tag: moduleAccess?.["manage_members"] ? "Available" : "Permission required" },
+    { title: "Members & badges", description: "Manage manual Premium grants and independent Founding Member recognition.", icon: Users, href: "/admin-tools?tab=members", active: moduleAccess?.["manage_members"] === true, tag: moduleAccess?.["manage_members"] ? "Available" : "Permission required" },
+    { title: "Premium directory & validity", description: "Super Admin: view all Premium grants, expiry and status; manage validity or revoke entitlements without deleting accounts.", icon: Users, href: "/admin-tools?tab=premium", active: moduleAccess?.["superAdmin"] === true, tag: "Super Admin only" },
     { title: "Casting & projects", description: "Create and publish casting calls, then review and shortlist model applications.", icon: FolderKanban, href: "/admin-tools?tab=castings", active: moduleAccess?.["manage_castings"] === true, tag: moduleAccess?.["manage_castings"] ? "Available" : "Permission required" },
     { title: "Enquiries", description: "Review, track and delete messages submitted through the public Contact page.", icon: MessageSquareText, href: "/admin-tools?tab=enquiries", active: moduleAccess?.["manage_enquiries"] === true, tag: moduleAccess?.["manage_enquiries"] ? "Available" : "Permission required" },
     { title: "Reports & moderation", description: "Review member reports about fake, inappropriate or impersonating public profiles.", icon: Flag, href: "/admin-tools?tab=reports", active: moduleAccess?.["moderate_content"] === true, tag: moduleAccess?.["moderate_content"] ? "Available" : "Permission required" },

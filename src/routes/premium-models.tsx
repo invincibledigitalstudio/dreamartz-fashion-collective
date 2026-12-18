@@ -1,3 +1,4 @@
+import { MemberBadges } from "@/components/site/MemberBadges";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Crown, Camera, Sparkles, BarChart3, MessageSquare, Building2, Bell, ShieldCheck, Link2, MapPin, type LucideIcon } from "lucide-react";
@@ -104,8 +105,7 @@ function PremiumModelsPage() {
           {models.data.map((model) => <article key={model.id} className="group overflow-hidden border border-border bg-card">
             <Link to="/models/$modelId" params={{ modelId: model.id }} className="block">
               <div className="relative aspect-[3/4] overflow-hidden bg-muted">{model.avatar_url ? <img src={model.avatar_url} alt={model.full_name} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center font-display text-5xl text-primary/60">{model.full_name.split(/\s+/).map((part) => part[0]).join("").slice(0,2).toUpperCase()}</div>}
-                <span className="absolute left-4 top-4 inline-flex items-center gap-2 border border-primary/50 bg-background/90 px-3 py-2 text-[0.65rem] uppercase tracking-widest text-primary"><Crown className="size-3.5" />Premium</span>
-                {model.is_founding_member && <span className="absolute right-4 top-4 bg-background/90 px-3 py-2 text-[0.6rem] uppercase tracking-widest text-foreground">Founding member</span>}
+                <div className="absolute inset-x-3 top-3"><MemberBadges premium={true} founding={model.is_founding_member} /></div>
               </div>
               <div className="p-5"><h3 className="font-display text-2xl">{model.full_name}</h3>{(model.city || model.country) && <p className="mt-2 flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground"><MapPin className="size-3.5" />{[model.city,model.country].filter(Boolean).join(", ")}</p>}<p className="mt-3 line-clamp-3 text-sm text-muted-foreground">{model.bio || "Explore this model’s approved DreamArtz portfolio."}</p><span className="mt-5 inline-block text-xs uppercase tracking-widest text-primary">View portfolio →</span></div>
             </Link>

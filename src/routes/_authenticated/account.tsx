@@ -63,18 +63,10 @@ function AccountPage() {
     queryKey: ["founding-membership", user.id],
     enabled: profile?.account_type === "model",
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("premium_memberships")
-        .select("status, starts_at, ends_at")
-        .eq("user_id", user.id)
-        .eq("source", "founding_trial")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const { data, error } = await db.rpc("get_my_premium_status");
       if (error) throw error;
-      return data;
-    },
-    retry: false,
+      return ((data ?? []) as { is_active: boolean; is_founding_member: boolean; ends_at: string | null }[])[0] ?? null;
+    }, retry: false,
   });
   const supportsState = !!profile && "state" in profile;
   // Identify administrator accounts independently of MFA. Sensitive admin pages
@@ -239,14 +231,14 @@ function AccountPage() {
         {user.email} · {adminPermission.data ? "Super Admin" : accountTypeLabel(profile?.account_type)}
       </p>
 
-      {adminPermission.data !== true && profile?.account_type === "model" && foundingMembership.data && (
+      {adminPermission.data !== true && profile?.account_type === "model" && foundingMembership.data?.is_founding_member === true && (
         <div className="mt-8 max-w-2xl border border-primary/50 bg-card p-6 md:p-8" role="status">
           <p className="eyebrow text-primary">A special DreamArtz welcome</p>
           <h2 className="mt-3 font-display text-3xl">You are one of our Founding Members.</h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Welcome to the DreamArtz family. Thank you for being among the first 20 models to join us and help shape this platform. As our way of saying thank you, we have gifted you two months of Premium membership, with access until {new Date(foundingMembership.data.ends_at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}. This complimentary membership does not renew automatically.
+            Welcome to the DreamArtz family. Founding Member recognition celebrates your contribution and is separate from Premium access. {foundingMembership.data.is_active && foundingMembership.data.ends_at ? `Your Premium membership is active until ${new Date(foundingMembership.data.ends_at).toLocaleDateString()}.` : "No active Premium membership is confirmed."}
           </p>
-          <p className="mt-4 text-xs text-primary">Founding Member · Complimentary 2-month Premium membership</p>
+          <p className="mt-4 text-xs text-primary">Founding Member recognition</p>
         </div>
       )}
 
@@ -306,7 +298,7 @@ function AccountPage() {
         </div>
       )}
 
-      {adminPermission.data !== true && profile?.account_type === "guardian" && (
+      {adminPermission.data !== true && (profile?.account_type as string | undefined) === "guardian" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-primary/40 bg-card p-6">
           <div>
             <p className="font-display text-2xl">Child artist profiles</p>

@@ -1,3 +1,5 @@
+import { AdminPremiumDirectory } from "@/components/site/AdminPremiumDirectory";
+import { MemberBadges } from "@/components/site/MemberBadges";
 import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +21,7 @@ const ADMIN_PERMISSIONS = [
   ["view_audit_logs", "View audit and deletion history"],
 ] as const;
 
-type AdminTab = "members" | "deletions" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "media" | "editorial" | "castings" | "admins";
+type AdminTab = "premium" | "members" | "deletions" | "contacts" | "chats" | "audit" | "enquiries" | "reports" | "media" | "editorial" | "castings" | "admins";
 type Member = {
   user_id: string; email: string; full_name: string; account_type: string | null; model_approval_status: string | null;
   premium_active: boolean; premium_status: string | null; premium_source: string | null; premium_ends_at: string | null;
@@ -49,7 +51,7 @@ const dateLabel = (value: string | null | undefined) =>
 
 export const Route = createFileRoute("/_authenticated/admin-tools")({
   validateSearch: (search: Record<string, unknown>): { tab: AdminTab } => ({
-    tab: ["members", "deletions", "contacts", "chats", "audit", "enquiries", "reports", "media", "editorial", "castings", "admins"].includes(String(search["tab"])) ? search["tab"] as AdminTab : "members",
+    tab: ["premium", "members", "deletions", "contacts", "chats", "audit", "enquiries", "reports", "media", "editorial", "castings", "admins"].includes(String(search["tab"])) ? search["tab"] as AdminTab : "members",
   }),
   head: () => ({ meta: [{ title: "Admin Tools — DreamArtz" }, { name: "robots", content: "noindex, nofollow" }, { name: "description", content: "DreamArtz member management tools." }, { property: "og:title", content: "Admin Tools — DreamArtz" }, { property: "og:description", content: "DreamArtz member management tools." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminToolsPage,
@@ -80,7 +82,11 @@ function AdminToolsPage() {
         if (error) throw error;
         return [permission, data === true] as const;
       }));
-      const { data: superAdmin, error } = await db.rpc("is_super_admin");
+      let { data: superAdmin, error } = await db.rpc("is_super_admin");
+      if (error?.code === "PGRST202" || error?.code === "42883") {
+        const fallback = await db.rpc("is_super_admin_mfa");
+        superAdmin = fallback.data; error = fallback.error;
+      }
       if (error) throw error;
       return { ...Object.fromEntries(checks), superAdmin: superAdmin === true } as Record<string, boolean>;
     },
@@ -98,6 +104,25 @@ function AdminToolsPage() {
     retry: false,
   });
 
+  const badgeStates = useQuery({
+    queryKey: ["admin-member-badges", members.data?.map(member => member.user_id)],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("admin_get_member_badges", { _user_ids: members.data?.map(member => member.user_id) ?? [] });
+      if (error) throw error;
+      return (data ?? []) as { user_id: string; is_premium: boolean; is_founding_member: boolean }[];
+    }, enabled: tab === "members" && !!members.data?.length, retry: false,
+  });
+  const refreshBadges = async () => {
+    await Promise.all(["admin-member-badges", "admin-managed-members", "admin-premium-directory", "admin-audit-history", "public-model", "discover-public-models", "public-premium-models", "home-premium-models", "founding-membership"].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+  };
+  const setFounding = useMutation({
+    mutationFn: async ({ userId, enabled }: { userId: string; enabled: boolean }) => {
+      const { error } = await db.rpc("admin_set_founding_member", { _user_id: userId, _enabled: enabled });
+      if (error) throw error;
+    }, onSuccess: async () => { toast.success("Founding Member recognition updated; Premium access unchanged."); await refreshBadges(); },
+    onError: () => toast.error("Founding Member status could not be updated. Check your Super Admin session and badge settings."),
+  });
+
   const grantPremium = useMutation({
     mutationFn: async ({ userId, months }: { userId: string; months: number }) => {
       const { error } = await db.rpc("admin_grant_manual_premium", { _user_id: userId, _months: months });
@@ -105,7 +130,7 @@ function AdminToolsPage() {
     },
     onSuccess: async () => {
       toast.success("Manual Premium access granted");
-      await queryClient.invalidateQueries({ queryKey: ["admin-managed-members"] });
+      await refreshBadges();
     },
     onError: (error) => toast.error(error.message || "Premium access could not be granted."),
   });
@@ -133,7 +158,7 @@ function AdminToolsPage() {
     },
     onSuccess: async () => {
       toast.success("Manual Premium access revoked");
-      await queryClient.invalidateQueries({ queryKey: ["admin-managed-members"] });
+      await refreshBadges();
     },
     onError: (error) => toast.error(error.message || "Premium access could not be revoked."),
   });
@@ -422,7 +447,8 @@ function AdminToolsPage() {
   });
 
   const tabs = useMemo(() => [
-    { id: "members" as const, label: "Members & Premium", allowed: permissions.data?.["manage_members"] === true },
+    { id: "premium" as const, label: "Premium directory & validity", allowed: permissions.data?.["superAdmin"] === true },
+    { id: "members" as const, label: "Members & badges", allowed: permissions.data?.["manage_members"] === true },
     { id: "deletions" as const, label: "Delete member accounts", allowed: permissions.data?.["manage_members"] === true },
     { id: "contacts" as const, label: "Private contacts", allowed: permissions.data?.["view_private_contacts"] === true },
     { id: "chats" as const, label: "Chat review", allowed: permissions.data?.["review_chats"] === true },
@@ -463,34 +489,45 @@ function AdminToolsPage() {
         <p className="mt-8 border border-border p-5 text-sm text-muted-foreground">This section requires a separate administrator permission. Contact the Super Administrator if access is needed.</p>
       ) : null}
 
+      {tab === "premium" && activeTabAllowed && <AdminPremiumDirectory />}
+
       {tab === "members" && activeTabAllowed && (
         <div className="mt-8">
-          <h2 className="font-display text-3xl">Members & Premium access</h2>
+          <h2 className="font-display text-3xl">Members, Premium & Founding recognition</h2>
           <p className="mt-2 text-sm text-muted-foreground">Search registered accounts and manage courtesy Premium access for approved models and complete Agency / Casting accounts. Manual grants do not renew automatically and do not process payments.</p>
           <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Search by name or email" className="mt-6 h-12 w-full max-w-xl border border-border bg-background px-4 text-sm" />
           {members.isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading member directory…</p>}
-          {members.isError && <p role="alert" className="mt-6 border border-border p-4 text-sm">Member directory could not be loaded. Check the manage-members permission and database migration.</p>}
+          {members.isError && <div role="alert" className="mt-6 border border-border p-4 text-sm">Member directory could not be loaded. Confirm administrator permissions and the existing membership functions.<Button variant="quiet" className="mt-3" onClick={() => void members.refetch()}>Try again</Button></div>}
+          {badgeStates.isError && <p role="alert" className="mt-4 text-sm text-muted-foreground">Founding Member controls are unavailable until the secure badge extension is applied. Premium controls remain separate.</p>}
+          {setFounding.isError && <p role="alert" className="mt-4 text-sm text-destructive">Founding Member change was not saved.</p>}
           <div className="mt-6 space-y-3">
             {members.data?.map((member) => (
-              <article key={member.user_id} className="border border-border bg-card p-5 md:flex md:items-center md:justify-between md:gap-6">
+              <article key={member.user_id} className="border border-border bg-card p-5 md:flex md:flex-wrap md:items-center md:justify-between md:gap-6">
                 <div className="min-w-0">
-                  <h3 className="font-display text-xl">{member.full_name || "DreamArtz member"}</h3>
+                  <h3 className="break-words font-display text-xl">{member.full_name || "DreamArtz member"}</h3>
+                  <div className="mt-3"><MemberBadges premium={badgeStates.data?.find(b => b.user_id === member.user_id)?.is_premium ?? member.premium_active} founding={badgeStates.data?.find(b => b.user_id === member.user_id)?.is_founding_member === true} /></div>
                   <p className="mt-1 break-all text-xs text-muted-foreground">{member.email}</p>
                   <p className="mt-2 text-xs uppercase tracking-wider text-muted-foreground">{member.account_type?.replace("_", " ") || "Administrator account"}</p>
                   <p className="mt-2 text-sm">{member.premium_active ? <span className="text-primary">Premium active</span> : "Regular membership"}{member.premium_source ? ` · ${member.premium_source.replace("_", " ")}` : ""}{member.premium_ends_at ? ` · Ends ${dateLabel(member.premium_ends_at)}` : ""}</p>
                 </div>
+                {permissions.data?.["superAdmin"] === true && <div className="mt-4 flex flex-wrap gap-2 md:mt-0">
+                  <Button variant="couture" size="sm" disabled={badgeStates.isFetching || badgeStates.isError || !badgeStates.data?.some(b => b.user_id === member.user_id) || setFounding.isPending} onClick={() => {
+                    const founding = badgeStates.data?.find(b => b.user_id === member.user_id)?.is_founding_member === true;
+                    if (window.confirm(`${founding ? "Revoke" : "Grant"} Founding Member recognition for ${member.full_name || "this member"}? Premium access will not change.`)) setFounding.mutate({ userId: member.user_id, enabled: !founding });
+                  }}>{setFounding.isPending ? "Saving…" : badgeStates.data?.find(b => b.user_id === member.user_id)?.is_founding_member ? "Revoke Founding Member" : "Grant Founding Member"}</Button>
+                </div>}
                 {(member.account_type === "model" || member.account_type === "agency") && (
                   <div className="mt-4 flex shrink-0 flex-wrap items-center gap-2 md:mt-0">
                     {member.premium_active && member.premium_source === "manual" ? (
-                      <Button variant="couture" size="sm" disabled={revokePremium.isPending} onClick={() => revokePremium.mutate(member.user_id)}>Revoke manual Premium</Button>
+                      <Button variant="couture" size="sm" disabled={revokePremium.isPending} onClick={() => { if (window.confirm("Revoke manual Premium only? The member account, Founding Member recognition and portfolio will be kept.")) revokePremium.mutate(member.user_id); }}>{revokePremium.isPending ? "Revoking…" : "Revoke manual Premium"}</Button>
                     ) : !member.premium_active && (member.account_type === "agency" || member.model_approval_status === "approved") ? (
                       <>
                         <select aria-label="Premium duration" value={premiumMonths} onChange={(event) => setPremiumMonths(event.target.value)} className="h-10 border border-border bg-background px-2 text-xs">
                           <option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option>
                         </select>
-                        <Button variant="luxe" size="sm" disabled={grantPremium.isPending} onClick={() => grantPremium.mutate({ userId: member.user_id, months: Number(premiumMonths) })}>Grant Premium</Button>
+                        <Button variant="luxe" size="sm" disabled={grantPremium.isPending} onClick={() => grantPremium.mutate({ userId: member.user_id, months: Number(premiumMonths) })}>{grantPremium.isPending ? "Granting…" : "Grant Premium"}</Button>
                       </>
-                    ) : !member.premium_active ? <span className="text-xs text-muted-foreground">Premium can be granted after model approval or agency profile completion</span> : <span className="text-xs text-muted-foreground">Founding / paid membership managed separately</span>}
+                    ) : !member.premium_active ? <span className="text-xs text-muted-foreground">Premium can be granted after model approval or agency profile completion</span> : <span className="text-xs text-muted-foreground">Active entitlement: use Premium directory to manage validity or revoke a specific grant</span>}
                   </div>
                 )}
               </article>

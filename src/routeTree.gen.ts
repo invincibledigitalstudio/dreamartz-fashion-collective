@@ -13,16 +13,20 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminLoginRouteImport } from './routes/admin-login'
+import { Route as CastingOpportunitiesForModelsRouteImport } from './routes/casting-opportunities-for-models'
 import { Route as CastingsRouteImport } from './routes/castings'
 import { Route as ChildArtistsRouteImport } from './routes/child-artists'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as HowToBecomeAModelInIndiaRouteImport } from './routes/how-to-become-a-model-in-india'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ModelPortfolioGuideRouteImport } from './routes/model-portfolio-guide'
+import { Route as ModelPortfolioIndiaRouteImport } from './routes/model-portfolio-india'
+import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as PremiumModelsRouteImport } from './routes/premium-models'
 import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -54,6 +58,12 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/admin-login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CastingOpportunitiesForModelsRoute =
+  CastingOpportunitiesForModelsRouteImport.update({
+    id: '/casting-opportunities-for-models',
+    path: '/casting-opportunities-for-models',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const CastingsRoute = CastingsRouteImport.update({
   id: '/castings',
   path: '/castings',
@@ -69,16 +79,22 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ExploreRoute = ExploreRouteImport.update({
-  id: '/explore',
-  path: '/explore',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DiscoverRoute = DiscoverRouteImport.update({
   id: '/discover',
   path: '/discover',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExploreRoute = ExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HowToBecomeAModelInIndiaRoute =
+  HowToBecomeAModelInIndiaRouteImport.update({
+    id: '/how-to-become-a-model-in-india',
+    path: '/how-to-become-a-model-in-india',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const JoinRoute = JoinRouteImport.update({
   id: '/join',
   path: '/join',
@@ -89,14 +105,24 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PremiumModelsRoute = PremiumModelsRouteImport.update({
-  id: '/premium-models',
-  path: '/premium-models',
+const ModelPortfolioGuideRoute = ModelPortfolioGuideRouteImport.update({
+  id: '/model-portfolio-guide',
+  path: '/model-portfolio-guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModelPortfolioIndiaRoute = ModelPortfolioIndiaRouteImport.update({
+  id: '/model-portfolio-india',
+  path: '/model-portfolio-india',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PortfolioRoute = PortfolioRouteImport.update({
   id: '/portfolio',
   path: '/portfolio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PremiumModelsRoute = PremiumModelsRouteImport.update({
+  id: '/premium-models',
+  path: '/premium-models',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -168,16 +194,20 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin-login': typeof AdminLoginRoute
+  '/casting-opportunities-for-models': typeof CastingOpportunitiesForModelsRoute
   '/castings': typeof CastingsRoute
   '/child-artists': typeof ChildArtistsRoute
   '/contact': typeof ContactRoute
   '/discover': typeof DiscoverRoute
   '/explore': typeof ExploreRoute
+  '/how-to-become-a-model-in-india': typeof HowToBecomeAModelInIndiaRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/model-portfolio-guide': typeof ModelPortfolioGuideRoute
+  '/model-portfolio-india': typeof ModelPortfolioIndiaRoute
+  '/portfolio': typeof PortfolioRoute
   '/premium-models': typeof PremiumModelsRoute
   '/privacy': typeof PrivacyRoute
-  '/portfolio': typeof PortfolioRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -194,12 +224,18 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin-login': typeof AdminLoginRoute
+  '/casting-opportunities-for-models': typeof CastingOpportunitiesForModelsRoute
   '/castings': typeof CastingsRoute
   '/child-artists': typeof ChildArtistsRoute
   '/contact': typeof ContactRoute
   '/discover': typeof DiscoverRoute
+  '/explore': typeof ExploreRoute
+  '/how-to-become-a-model-in-india': typeof HowToBecomeAModelInIndiaRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/model-portfolio-guide': typeof ModelPortfolioGuideRoute
+  '/model-portfolio-india': typeof ModelPortfolioIndiaRoute
+  '/portfolio': typeof PortfolioRoute
   '/premium-models': typeof PremiumModelsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -220,12 +256,18 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/admin-login': typeof AdminLoginRoute
+  '/casting-opportunities-for-models': typeof CastingOpportunitiesForModelsRoute
   '/castings': typeof CastingsRoute
   '/child-artists': typeof ChildArtistsRoute
   '/contact': typeof ContactRoute
   '/discover': typeof DiscoverRoute
+  '/explore': typeof ExploreRoute
+  '/how-to-become-a-model-in-india': typeof HowToBecomeAModelInIndiaRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/model-portfolio-guide': typeof ModelPortfolioGuideRoute
+  '/model-portfolio-india': typeof ModelPortfolioIndiaRoute
+  '/portfolio': typeof PortfolioRoute
   '/premium-models': typeof PremiumModelsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -246,17 +288,20 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin-login'
+    | '/casting-opportunities-for-models'
     | '/castings'
     | '/child-artists'
     | '/contact'
     | '/discover'
+    | '/explore'
+    | '/how-to-become-a-model-in-india'
     | '/join'
     | '/login'
+    | '/model-portfolio-guide'
+    | '/model-portfolio-india'
+    | '/portfolio'
     | '/premium-models'
     | '/privacy'
-    | '/portfolio'
-    | '/portfolio'
-    | '/portfolio'
     | '/reset-password'
     | '/terms'
     | '/account'
@@ -273,12 +318,18 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin-login'
+    | '/casting-opportunities-for-models'
     | '/castings'
     | '/child-artists'
     | '/contact'
     | '/discover'
+    | '/explore'
+    | '/how-to-become-a-model-in-india'
     | '/join'
     | '/login'
+    | '/model-portfolio-guide'
+    | '/model-portfolio-india'
+    | '/portfolio'
     | '/premium-models'
     | '/privacy'
     | '/reset-password'
@@ -298,12 +349,18 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/about'
     | '/admin-login'
+    | '/casting-opportunities-for-models'
     | '/castings'
     | '/child-artists'
     | '/contact'
     | '/discover'
+    | '/explore'
+    | '/how-to-become-a-model-in-india'
     | '/join'
     | '/login'
+    | '/model-portfolio-guide'
+    | '/model-portfolio-india'
+    | '/portfolio'
     | '/premium-models'
     | '/privacy'
     | '/reset-password'
@@ -324,16 +381,20 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  CastingOpportunitiesForModelsRoute: typeof CastingOpportunitiesForModelsRoute
   CastingsRoute: typeof CastingsRoute
   ChildArtistsRoute: typeof ChildArtistsRoute
   ContactRoute: typeof ContactRoute
   DiscoverRoute: typeof DiscoverRoute
   ExploreRoute: typeof ExploreRoute
+  HowToBecomeAModelInIndiaRoute: typeof HowToBecomeAModelInIndiaRoute
   JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
+  ModelPortfolioGuideRoute: typeof ModelPortfolioGuideRoute
+  ModelPortfolioIndiaRoute: typeof ModelPortfolioIndiaRoute
+  PortfolioRoute: typeof PortfolioRoute
   PremiumModelsRoute: typeof PremiumModelsRoute
   PrivacyRoute: typeof PrivacyRoute
-  PortfolioRoute: typeof PortfolioRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   ModelsModelIdRoute: typeof ModelsModelIdRoute
@@ -369,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/casting-opportunities-for-models': {
+      id: '/casting-opportunities-for-models'
+      path: '/casting-opportunities-for-models'
+      fullPath: '/casting-opportunities-for-models'
+      preLoaderRoute: typeof CastingOpportunitiesForModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/castings': {
       id: '/castings'
       path: '/castings'
@@ -390,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/discover': {
+      id: '/discover'
+      path: '/discover'
+      fullPath: '/discover'
+      preLoaderRoute: typeof DiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/explore': {
       id: '/explore'
       path: '/explore'
@@ -397,11 +472,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/discover': {
-      id: '/discover'
-      path: '/discover'
-      fullPath: '/discover'
-      preLoaderRoute: typeof DiscoverRouteImport
+    '/how-to-become-a-model-in-india': {
+      id: '/how-to-become-a-model-in-india'
+      path: '/how-to-become-a-model-in-india'
+      fullPath: '/how-to-become-a-model-in-india'
+      preLoaderRoute: typeof HowToBecomeAModelInIndiaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join': {
@@ -418,11 +493,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/premium-models': {
-      id: '/premium-models'
-      path: '/premium-models'
-      fullPath: '/premium-models'
-      preLoaderRoute: typeof PremiumModelsRouteImport
+    '/model-portfolio-guide': {
+      id: '/model-portfolio-guide'
+      path: '/model-portfolio-guide'
+      fullPath: '/model-portfolio-guide'
+      preLoaderRoute: typeof ModelPortfolioGuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/model-portfolio-india': {
+      id: '/model-portfolio-india'
+      path: '/model-portfolio-india'
+      fullPath: '/model-portfolio-india'
+      preLoaderRoute: typeof ModelPortfolioIndiaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/portfolio': {
@@ -430,6 +512,13 @@ declare module '@tanstack/react-router' {
       path: '/portfolio'
       fullPath: '/portfolio'
       preLoaderRoute: typeof PortfolioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/premium-models': {
+      id: '/premium-models'
+      path: '/premium-models'
+      fullPath: '/premium-models'
+      preLoaderRoute: typeof PremiumModelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -549,16 +638,20 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AdminLoginRoute: AdminLoginRoute,
+  CastingOpportunitiesForModelsRoute: CastingOpportunitiesForModelsRoute,
   CastingsRoute: CastingsRoute,
   ChildArtistsRoute: ChildArtistsRoute,
   ContactRoute: ContactRoute,
   DiscoverRoute: DiscoverRoute,
   ExploreRoute: ExploreRoute,
+  HowToBecomeAModelInIndiaRoute: HowToBecomeAModelInIndiaRoute,
   JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
+  ModelPortfolioGuideRoute: ModelPortfolioGuideRoute,
+  ModelPortfolioIndiaRoute: ModelPortfolioIndiaRoute,
+  PortfolioRoute: PortfolioRoute,
   PremiumModelsRoute: PremiumModelsRoute,
   PrivacyRoute: PrivacyRoute,
-  PortfolioRoute: PortfolioRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   ModelsModelIdRoute: ModelsModelIdRoute,
