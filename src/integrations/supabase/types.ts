@@ -69,11 +69,7 @@ export type Database = {
           created_at: string
           experience_years: number
           gender: string | null
-          height_in: number | null
-          bust_in: number | null
-          chest_in: number | null
-          waist_in: number | null
-          hips_in: number | null
+          height_cm: number | null
           id: string
           instagram_url: string | null
           is_public: boolean
@@ -94,11 +90,7 @@ export type Database = {
           created_at?: string
           experience_years?: number
           gender?: string | null
-          height_in?: number | null
-          bust_in?: number | null
-          chest_in?: number | null
-          waist_in?: number | null
-          hips_in?: number | null
+          height_cm?: number | null
           id: string
           instagram_url?: string | null
           is_public?: boolean
@@ -118,11 +110,7 @@ export type Database = {
           created_at?: string
           experience_years?: number
           gender?: string | null
-          height_in?: number | null
-          bust_in?: number | null
-          chest_in?: number | null
-          waist_in?: number | null
-          hips_in?: number | null
+          height_cm?: number | null
           id?: string
           instagram_url?: string | null
           is_public?: boolean
@@ -148,7 +136,6 @@ export type Database = {
           account_type: Database["public"]["Enums"]["account_type"] | null
           city: string | null
           country: string
-          state: string | null
           created_at: string
           full_name: string
           id: string
@@ -159,7 +146,6 @@ export type Database = {
           account_type?: Database["public"]["Enums"]["account_type"] | null
           city?: string | null
           country?: string
-          state?: string | null
           created_at?: string
           full_name?: string
           id: string
@@ -169,7 +155,6 @@ export type Database = {
           account_type?: Database["public"]["Enums"]["account_type"] | null
           city?: string | null
           country?: string
-          state?: string | null
           created_at?: string
           full_name?: string
           id?: string
@@ -185,30 +170,20 @@ export type Database = {
       get_public_model_profile: {
         Args: { _model_id: string }
         Returns: {
-          age_years: number | null
-          avatar_path: string | null
-          avatar_thumb_path: string | null
+          age_years: number
+          avatar_path: string
           bio: string
-          bust_in: number | null
           categories: string[]
-          chest_in: number | null
-          city: string | null
-          clothing_size: string | null
-          country: string | null
-          eye_colour: string | null
+          city: string
+          country: string
           experience_years: number
           full_name: string
-          gender: string | null
-          hair_colour: string | null
-          height_in: number | null
-          hips_in: number | null
+          gender: string
+          height_cm: number
           id: string
-          instagram_url: string | null
-          is_founding_member: boolean
-          is_premium: boolean
+          instagram_url: string
           skills: string[]
-          waist_in: number | null
-          website_url: string | null
+          website_url: string
         }[]
       }
       is_model_account: { Args: { _user_id: string }; Returns: boolean }
