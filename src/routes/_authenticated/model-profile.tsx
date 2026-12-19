@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Trash2, Upload, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, Trash2, Upload, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -189,33 +189,6 @@ function ModelProfileEditor() {
     );
   }
 
-  const profileDetailsComplete = modelProfileSchema.safeParse({
-    bio: data.model.bio ?? "",
-    city: data.city,
-    state: data.state,
-    country: data.country,
-    contact_phone: data.contactPhone,
-    whatsapp_number: data.whatsappNumber,
-    experience_years: data.model.experience_years,
-    categories: data.model.categories ?? [],
-    skills: data.model.skills ?? [],
-    gender: data.model.gender,
-    show_gender: data.model.show_gender,
-    birth_date: data.model.birth_date ?? data.privateBirthDate ?? "",
-    show_age: data.model.show_age,
-    height_in: data.model.height_in,
-    show_height: data.model.show_height,
-    bust_in: data.model.bust_in,
-    chest_in: data.model.chest_in,
-    waist_in: data.model.waist_in,
-    hips_in: data.model.hips_in,
-    clothing_size: data.model.clothing_size ?? "",
-    hair_colour: data.model.hair_colour ?? "",
-    eye_colour: data.model.eye_colour ?? "",
-    instagram_url: normalizeInstagram(data.model.instagram_url ?? ""),
-    website_url: normalizeWebsite(data.model.website_url ?? ""),
-  }).success && !!data.model.avatar_path && data.photos.length > 0;
-
   return (
     <section className="container-luxe pb-24 pt-32 md:pt-44">
       <p className="eyebrow text-primary">Model profile</p>
@@ -250,7 +223,7 @@ function ModelProfileEditor() {
       </div>
 
       <div className="mt-14 space-y-12">
-        <DetailsForm userId={user.id} model={data.model} photos={data.photos} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
+        <DetailsForm userId={user.id} model={data.model} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
         <div className="border-t border-border pt-10">
@@ -398,7 +371,7 @@ function AvatarPanel({
 
 type DetailErrors = Partial<Record<keyof ModelProfileInput | "form", string>>;
 
-function DetailsForm({ userId, model, photos, avatarPath, location, privateContact }: { userId: string; model: ModelProfileRow; photos: EditorPhoto[]; avatarPath: string | null; location: { city: string; state: string; country: string }; privateContact: { contactPhone: string; whatsappNumber: string; birthDate: string | null } }) {
+function DetailsForm({ userId, model, avatarPath, location, privateContact }: { userId: string; model: ModelProfileRow; avatarPath: string | null; location: { city: string; state: string; country: string }; privateContact: { contactPhone: string; whatsappNumber: string; birthDate: string | null } }) {
   const refresh = useRefreshProfile(userId);
   const [categories, setCategories] = useState<string[]>(model.categories ?? []);
   const [gender, setGender] = useState<string>(model.gender ?? "");
