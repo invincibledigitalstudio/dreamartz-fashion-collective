@@ -11,6 +11,7 @@ import {
   Sparkles,
   Users,
   Baby,
+  BriefcaseBusiness,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "./Wordmark";
@@ -22,6 +23,7 @@ const NAV = [
   { to: "/child-artists", label: "Child Artists", icon: Baby },
   { to: "/premium-models", label: "Premium", icon: Crown },
   { to: "/castings", label: "Castings", icon: Camera },
+  { to: "/services", label: "Services", icon: BriefcaseBusiness },
   { to: "/explore", label: "Editorial", icon: BookOpen },
   { to: "/about", label: "About", icon: Info },
   { to: "/chat", label: "Chat", icon: MessageCircle },
@@ -94,7 +96,7 @@ export function SiteHeader() {
           </div>
 
           <nav
-            className="grid grid-cols-4 gap-1 border-t border-border/70 py-2 sm:grid-cols-7 sm:gap-2"
+            className="grid grid-cols-4 gap-1 border-t border-border/70 py-2 sm:grid-cols-8 sm:gap-2"
             aria-label="Main navigation"
           >
             {NAV.map((item) => {
