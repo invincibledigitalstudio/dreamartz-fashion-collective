@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AuthField } from "@/components/site/AuthField";
+import { PremiumPaymentPortal } from "@/components/site/PremiumPaymentPortal";
 import { supabase } from "@/integrations/supabase/client";
 import { useSignOut } from "@/hooks/use-auth";
 import { useMemberApproval } from "@/hooks/use-member-approval";
@@ -246,6 +247,8 @@ function AccountPage() {
         <p className="eyebrow text-primary">{approval.data?.approval_status === "approved" ? (profile?.account_type === "model" ? (approval.data.model_is_public ? "Account approved · Public profile visible" : "Account approved · Profile not public") : "Account approved") : approval.data?.approval_status === "pending" ? (approval.access.provisional ? "Pending review · 24-hour member access" : "Pending account review") : "Account status needs attention"}</p>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{approval.data?.approval_status === "approved" ? (profile?.account_type === "model" ? (approval.data.model_is_public ? "Your account is approved and your model profile is public. Portfolio photos and videos may still be reviewed separately." : "Your account is approved and member services are available. Your model profile remains private until you complete the required profile details and choose to make it public in Model profile.") : "Your account is approved and member services are available.") : approval.access.provisional ? `You can use DreamArtz member services for the first 24 hours while your account is reviewed. Approximately ${Math.ceil(approval.access.remainingMs / 60000)} minutes remain. Your public profile stays hidden until approval.` : "Your 24-hour access period has ended. Your account and profile are still saved, but member services are paused until an administrator approves your account. You can still sign in and edit your private profile."}</p>
       </div>}
+
+      {adminPermission.data !== true && (profile?.account_type === "model" || profile?.account_type === "agency") && <PremiumPaymentPortal accountType={profile.account_type} />}
 
       {adminPermission.data === true && (
         <div className="mt-10 max-w-2xl border border-primary/40 bg-card p-6">
