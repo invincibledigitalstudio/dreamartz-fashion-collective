@@ -35,6 +35,7 @@ export function SiteFooter() {
             <Link to="/premium-models">Premium Models</Link>
             <Link to="/chat">Chat</Link>
             <Link to="/castings">Castings</Link>
+            <Link to="/services">Services</Link>
             {memberArea ? <Link to="/account">My Account</Link> : <>
               <Link to="/join">Join</Link>
               <Link to="/login">Sign in</Link>
