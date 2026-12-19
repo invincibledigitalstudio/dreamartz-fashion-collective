@@ -1,4 +1,5 @@
 import { AdminPremiumDirectory } from "@/components/site/AdminPremiumDirectory";
+import { AdminPremiumPaymentReview } from "@/components/site/AdminPremiumPaymentReview";
 import { MemberBadges } from "@/components/site/MemberBadges";
 import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -490,6 +491,8 @@ function AdminToolsPage() {
       ) : null}
 
       {tab === "premium" && activeTabAllowed && <AdminPremiumDirectory />}
+
+      {tab === "members" && activeTabAllowed && <AdminPremiumPaymentReview />}
 
       {tab === "members" && activeTabAllowed && (
         <div className="mt-8">
