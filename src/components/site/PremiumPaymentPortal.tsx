@@ -11,7 +11,7 @@ export function PremiumPaymentPortal({ accountType }: { accountType: string }) {
  const [reference,setReference]=useState("");
  const [paidOn,setPaidOn]=useState(new Date().toISOString().slice(0,10));
  const client=useQueryClient();
- const history=useQuery({queryKey:["my-premium-payment-requests"],queryFn:async()=>{const {data,error}=await db.from("premium_payment_requests").select("id,plan_code,amount_inr,payment_reference,paid_on,status,submitted_at,admin_note").order("submitted_at",{ascending:false}).limit(20);if(error)throw error;return (data??[]) as PaymentRow[];}});
+ const history=useQuery({queryKey:["my-premium-payment-requests"],queryFn:async()=>{const {data,error}=await db.rpc("get_my_premium_payment_requests");if(error)throw error;return (data??[]) as PaymentRow[];}});
  const submit=useMutation({mutationFn:async()=>{const {error}=await db.rpc("submit_premium_payment_request",{_plan_code:plan,_payment_reference:reference.trim(),_paid_on:paidOn});if(error)throw error;},onSuccess:async()=>{toast.success("Payment submitted for admin verification.");setReference("");await client.invalidateQueries({queryKey:["my-premium-payment-requests"]});},onError:(e)=>toast.error(e.message||"Payment request could not be submitted.")});
  const options=accountType==="agency"?[["agency_monthly","Monthly · 30 days · ₹499"],["agency_quarterly","Quarterly · 90 days · ₹1,299"]]:[["model_monthly","Monthly · 30 days · ₹199"],["model_quarterly","Quarterly · 90 days · ₹499"]];
  return <div className="mt-10 max-w-3xl border border-primary/40 bg-card p-6 md:p-8">
