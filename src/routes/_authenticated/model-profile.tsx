@@ -2,10 +2,9 @@ import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Trash2, Upload, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, Trash2, Upload, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog,
@@ -190,33 +189,6 @@ function ModelProfileEditor() {
     );
   }
 
-  const profileDetailsComplete = modelProfileSchema.safeParse({
-    bio: data.model.bio ?? "",
-    city: data.city,
-    state: data.state,
-    country: data.country,
-    contact_phone: data.contactPhone,
-    whatsapp_number: data.whatsappNumber,
-    experience_years: data.model.experience_years,
-    categories: data.model.categories ?? [],
-    skills: data.model.skills ?? [],
-    gender: data.model.gender,
-    show_gender: data.model.show_gender,
-    birth_date: data.model.birth_date ?? data.privateBirthDate ?? "",
-    show_age: data.model.show_age,
-    height_in: data.model.height_in,
-    show_height: data.model.show_height,
-    bust_in: data.model.bust_in,
-    chest_in: data.model.chest_in,
-    waist_in: data.model.waist_in,
-    hips_in: data.model.hips_in,
-    clothing_size: data.model.clothing_size ?? "",
-    hair_colour: data.model.hair_colour ?? "",
-    eye_colour: data.model.eye_colour ?? "",
-    instagram_url: normalizeInstagram(data.model.instagram_url ?? ""),
-    website_url: normalizeWebsite(data.model.website_url ?? ""),
-  }).success && !!data.model.avatar_path && data.photos.length > 0;
-
   return (
     <section className="container-luxe pb-24 pt-32 md:pt-44">
       <p className="eyebrow text-primary">Model profile</p>
@@ -224,7 +196,7 @@ function ModelProfileEditor() {
         Complete your <em className="text-gold-gradient">model profile.</em>
       </h1>
       <p className="mt-6 max-w-xl text-muted-foreground">
-        Complete the details below once. Your saved name and location are taken from your account and will not be requested again.
+        Complete the required details below and save your profile. Once the required details and profile photograph are saved and Admin has approved your account, your profile becomes public automatically. Portfolio photos are optional. There is no public/private switch.
       </p>
 
       <div className="mt-8 border border-primary/40 bg-card p-6">
@@ -246,20 +218,19 @@ function ModelProfileEditor() {
               </Button>
             </>
           ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Your shareable link will be available once your model profile is approved and set to public.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Your shareable link will be available once your profile is complete and Admin has approved your account.</p>
           )}
       </div>
 
       <div className="mt-14 space-y-12">
-        <DetailsForm userId={user.id} model={data.model} photos={data.photos} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
+        <DetailsForm userId={user.id} model={data.model} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
-        <VisibilityPanel userId={user.id} model={data.model} isComplete={profileDetailsComplete} />
         <div className="border-t border-border pt-10">
           <Button type="submit" form="model-details-form" variant="luxe" size="xl">
             Save completed profile
           </Button>
-          <p className="mt-3 text-sm text-muted-foreground">After completing your details and uploading your photographs, save your profile here.</p>
+          <p className="mt-3 text-sm text-muted-foreground">After completing your required details and uploading your profile photograph, save your profile. Portfolio photos are optional. It will become public automatically after Admin approval.</p>
         </div>
       </div>
     </section>
@@ -272,64 +243,6 @@ function Panel({ title, intro, children }: { title: string; intro?: string; chil
       <h2 className="font-display text-3xl md:text-4xl">{title}</h2>
       {intro && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{intro}</p>}
       <div className="mt-8">{children}</div>
-    </div>
-  );
-}
-
-function VisibilityPanel({ userId, model, isComplete }: { userId: string; model: ModelProfileRow; isComplete: boolean }) {
-  const refresh = useRefreshProfile(userId);
-  const access = pendingAccess(model.approval_status);
-  const toggle = useMutation({
-    mutationFn: async (isPublic: boolean) => {
-      if (isPublic && !access.publish) throw new Error("Admin approval is required.");
-      if (isPublic && !isComplete) throw new Error("Complete all required model details and upload your profile photograph and at least one portfolio photo before making your profile public.");
-      const { error } = await supabase.from("model_profiles").update({ is_public: isPublic }).eq("id", userId);
-      if (error) throw error;
-      return isPublic;
-    },
-    onSuccess: async (isPublic) => {
-      await refresh();
-      toast.success(isPublic ? "Your profile is now public" : "Your profile is now hidden");
-    },
-    onError: () => toast.error("We couldn't change your profile visibility. Please try again."),
-  });
-
-  return (
-    <div className="flex flex-col gap-6 border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
-      <div>
-        <p className="font-display text-2xl">{!access.publish ? (model.approval_status === "pending" ? "Pending Admin review" : "Admin approval not confirmed") : model.is_public ? "Your profile is public" : "Your profile is hidden"}</p>
-        <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          {!access.publish ? "Your account must be approved by Admin before your profile can be made public. You can complete all details and upload photos while waiting."
-            : !isComplete ? "Complete every required field, add your profile photograph and upload at least one portfolio photo. The public profile switch will remain locked until everything is complete. Biography is optional."
-            : model.is_public
-            ? "Your complete model profile is public. Anyone with the link can see your profile and portfolio photos."
-            : "Your required details and photographs are complete. You can now make your profile public when you are ready."}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-6">
-        <label className="flex items-center gap-3 text-sm">
-          <Switch
-            checked={access.publish && model.is_public}
-            disabled={toggle.isPending || !access.publish}
-            onCheckedChange={(v) => {
-              if (v && !isComplete) {
-                toast.error("Your profile is incomplete. Please save all required details and upload your profile photograph and at least one portfolio photo before making it public.");
-                return;
-              }
-              toggle.mutate(v);
-            }}
-            aria-label="Show my profile publicly"
-          />
-          Public profile
-        </label>
-        {access.publish && model.is_public && (
-          <Button asChild variant="couture" size="lg">
-            <Link to="/models/$modelId" params={{ modelId: userId }}>
-              View public page <ExternalLink />
-            </Link>
-          </Button>
-        )}
-      </div>
     </div>
   );
 }
@@ -458,7 +371,7 @@ function AvatarPanel({
 
 type DetailErrors = Partial<Record<keyof ModelProfileInput | "form", string>>;
 
-function DetailsForm({ userId, model, photos, avatarPath, location, privateContact }: { userId: string; model: ModelProfileRow; photos: EditorPhoto[]; avatarPath: string | null; location: { city: string; state: string; country: string }; privateContact: { contactPhone: string; whatsappNumber: string; birthDate: string | null } }) {
+function DetailsForm({ userId, model, avatarPath, location, privateContact }: { userId: string; model: ModelProfileRow; avatarPath: string | null; location: { city: string; state: string; country: string }; privateContact: { contactPhone: string; whatsappNumber: string; birthDate: string | null } }) {
   const refresh = useRefreshProfile(userId);
   const [categories, setCategories] = useState<string[]>(model.categories ?? []);
   const [gender, setGender] = useState<string>(model.gender ?? "");
@@ -479,23 +392,33 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
         hips_in,
       }).eq("id", userId);
       if (modelError) throw modelError;
+      const complete = modelProfileSchema.safeParse({ ...profileValues, height_in, bust_in, chest_in, waist_in, hips_in, city, state, country, contact_phone, whatsapp_number }).success && Boolean(model.avatar_path);
+      if (complete && model.approval_status === "approved") {
+        const { error: visibilityError } = await db.from("model_profiles").update({ is_public: true }).eq("id", userId);
+        if (visibilityError) throw visibilityError;
+      }
       const { error: contactError } = await db.rpc("save_my_model_private_contacts", {
         _contact_phone: contact_phone,
         _whatsapp_number: whatsapp_number,
       });
       if (contactError) throw contactError;
+      return complete && model.approval_status === "approved";
     },
-    onSuccess: async () => {
+    onSuccess: async (published) => {
       await refresh();
-      toast.success("Your model profile details have been saved.");
+      toast.success(published
+        ? "Your model profile has been saved and is now public."
+        : model.approval_status === "approved"
+          ? "Your profile details have been saved. Complete any remaining required fields to publish your profile. Portfolio photos are optional."
+          : "Your model profile details have been saved. It will become public after Admin approval.");
     },
     onError: (error) => toast.error(error instanceof Error && error.message ? `Profile could not be saved: ${error.message}` : "We couldn't save your profile details. Please try again."),
   });
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!avatarPath || photos.length < 1) {
-      toast.error("Upload your profile photograph and at least one portfolio photograph before saving your completed profile.");
+    if (!avatarPath) {
+      toast.error("Upload your profile photograph before saving your completed profile. Portfolio photos are optional.");
       return;
     }
     const f = new FormData(e.currentTarget);

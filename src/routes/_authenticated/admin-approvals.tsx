@@ -105,7 +105,7 @@ function AdminApprovalsPage() {
     },
     onError: (error) => {
       const message = error.message?.includes("MODEL_PROFILE_INCOMPLETE")
-        ? "This model has not completed the required profile. Ask them to add all mandatory details, contact information, portfolio links and photos before approving the profile."
+        ? "This model has not completed the required profile. Ask them to add all mandatory details, contact information and a profile photograph. Portfolio photos and external portfolio links are optional."
         : error.message || "The model review could not be saved. Please try again.";
       toast.error(message);
     },
