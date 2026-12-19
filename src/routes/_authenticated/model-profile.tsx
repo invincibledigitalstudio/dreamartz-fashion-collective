@@ -223,7 +223,7 @@ function ModelProfileEditor() {
         Complete your <em className="text-gold-gradient">model profile.</em>
       </h1>
       <p className="mt-6 max-w-xl text-muted-foreground">
-        Complete the details below and save your profile. Once all required details and photographs are saved and Admin has approved your account, your profile becomes public automatically. There is no public/private switch.
+        Complete the required details below and save your profile. Once the required details and profile photograph are saved and Admin has approved your account, your profile becomes public automatically. Portfolio photos are optional. There is no public/private switch.
       </p>
 
       <div className="mt-8 border border-primary/40 bg-card p-6">
@@ -257,7 +257,7 @@ function ModelProfileEditor() {
           <Button type="submit" form="model-details-form" variant="luxe" size="xl">
             Save completed profile
           </Button>
-          <p className="mt-3 text-sm text-muted-foreground">After completing your details and uploading your photographs, save your profile. It will become public automatically after Admin approval.</p>
+          <p className="mt-3 text-sm text-muted-foreground">After completing your required details and uploading your profile photograph, save your profile. Portfolio photos are optional. It will become public automatically after Admin approval.</p>
         </div>
       </div>
     </section>
@@ -419,7 +419,7 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
         hips_in,
       }).eq("id", userId);
       if (modelError) throw modelError;
-      const complete = modelProfileSchema.safeParse({ ...profileValues, height_in, bust_in, chest_in, waist_in, hips_in, city, state, country, contact_phone, whatsapp_number }).success && Boolean(model.avatar_path) && photos.length > 0;
+      const complete = modelProfileSchema.safeParse({ ...profileValues, height_in, bust_in, chest_in, waist_in, hips_in, city, state, country, contact_phone, whatsapp_number }).success && Boolean(model.avatar_path);
       if (complete && model.approval_status === "approved") {
         const { error: visibilityError } = await db.from("model_profiles").update({ is_public: true }).eq("id", userId);
         if (visibilityError) throw visibilityError;
@@ -429,18 +429,23 @@ function DetailsForm({ userId, model, photos, avatarPath, location, privateConta
         _whatsapp_number: whatsapp_number,
       });
       if (contactError) throw contactError;
+      return complete && model.approval_status === "approved";
     },
-    onSuccess: async () => {
+    onSuccess: async (published) => {
       await refresh();
-      toast.success(model.approval_status === "approved" ? "Your model profile details have been saved. Your complete profile is now public." : "Your model profile details have been saved. It will become public after Admin approval.");
+      toast.success(published
+        ? "Your model profile has been saved and is now public."
+        : model.approval_status === "approved"
+          ? "Your profile details have been saved. Complete any remaining required fields to publish your profile. Portfolio photos are optional."
+          : "Your model profile details have been saved. It will become public after Admin approval.");
     },
     onError: (error) => toast.error(error instanceof Error && error.message ? `Profile could not be saved: ${error.message}` : "We couldn't save your profile details. Please try again."),
   });
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!avatarPath || photos.length < 1) {
-      toast.error("Upload your profile photograph and at least one portfolio photograph before saving your completed profile.");
+    if (!avatarPath) {
+      toast.error("Upload your profile photograph before saving your completed profile. Portfolio photos are optional.");
       return;
     }
     const f = new FormData(e.currentTarget);
