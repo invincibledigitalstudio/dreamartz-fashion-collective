@@ -20,7 +20,11 @@ type ChatMessage = {
   created_at: string;
   read_at: string | null;
 };
-type Partner = { id: string; full_name: string; account_type: string; city: string | null; country: string };
+type Partner = { id: string; full_name: string; account_type: string | null; city: string | null; country: string };
+
+function formatAccountType(accountType: string | null | undefined) {
+  return accountType ? accountType.replaceAll("_", " ") : "DreamArtz member";
+}
 
 export const Route = createFileRoute("/_authenticated/chat")({
   validateSearch: (search: Record<string, unknown>): { to?: string } => {
@@ -192,7 +196,7 @@ function ChatPage() {
             {partners.data?.map((partner) => (
               <a key={partner.id} href={`/chat?to=${partner.id}`} className={`block border p-4 transition-colors ${activeId === partner.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
                 <span className="block font-medium">{partner.full_name}</span>
-                <span className="mt-1 flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>{partner.account_type.replaceAll("_", " ")}{partner.city ? ` · ${partner.city}` : ""}</span>{(() => { const count = (conversations.data ?? []).filter((item) => item.sender_id === partner.id && item.recipient_id === userId && !item.read_at).length; return count > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">{count > 99 ? "99+" : count} new</span> : null; })()}</span>
+                <span className="mt-1 flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>{formatAccountType(partner.account_type)}{partner.city ? ` · ${partner.city}` : ""}</span>{(() => { const count = (conversations.data ?? []).filter((item) => item.sender_id === partner.id && item.recipient_id === userId && !item.read_at).length; return count > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">{count > 99 ? "99+" : count} new</span> : null; })()}</span>
               </a>
             ))}
             {!conversations.isLoading && (conversations.data?.length ?? 0) === 0 && <p className="text-sm text-muted-foreground">No conversations yet. Open an approved model profile or use the Admin contact option to start a conversation.</p>}
@@ -203,7 +207,7 @@ function ChatPage() {
             <>
               <div className="border-b border-border pb-4">
                 <h2 className="font-display text-2xl">{activePartner.data.full_name}</h2>
-                <p className="mt-1 text-xs text-muted-foreground">{activePartner.data.account_type.replaceAll("_", " ")}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{formatAccountType(activePartner.data.account_type)}</p>
               </div>
               <div className="flex-1 space-y-4 overflow-y-auto py-6">
                 {messages.isLoading && <p className="text-sm text-muted-foreground">Loading messages…</p>}
