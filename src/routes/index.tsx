@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { CREATIVES, ROLES } from "@/lib/sample-data";
 import { supabase } from "@/integrations/supabase/client";
-import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
+import { getPublicModelAvatarUrls } from "@/lib/public-model-avatars";
 import brandCampaign from "@/assets/brand-campaign.jpg";
 import hero from "@/assets/hero-model.jpg";
 import runway from "@/assets/runway.jpg";
@@ -241,13 +241,9 @@ function DiscoverModels() {
       const { data, error } = await db.rpc("get_homepage_public_models");
       if (error) throw error;
       const rows = (data ?? []) as HomePremiumModel[];
-      const paths = [...new Set(rows.slice(0, 3).flatMap((model) => [model.avatar_thumb_path, model.avatar_path].filter((path): path is string => Boolean(path))))];
-      const signed = new Map<string,string>();
-      if (paths.length) {
-        const { data: urls } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths,3600);
-        for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path,item.signedUrl);
-      }
-      return rows.slice(0,3).map((model) => ({...model,avatar_url:(model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) : null) ?? (model.avatar_path ? signed.get(model.avatar_path) : null) ?? null}));
+      const featured = rows.slice(0, 3);
+      const avatars = await getPublicModelAvatarUrls(featured.map((model) => model.id));
+      return featured.map((model) => ({ ...model, avatar_url: avatars.get(model.id) ?? null }));
     },
     staleTime: 60_000,
     retry: false,
@@ -285,26 +281,9 @@ function NewJoineesHome() {
       const { data, error } = await db.rpc("get_new_joinees");
       if (error) throw error;
       const rows = (data ?? []) as NewJoinee[];
-      const paths = [...new Set(rows.flatMap((model) =>
-        [model.avatar_thumb_path, model.avatar_path].filter((path): path is string => Boolean(path)),
-      ))];
-      const signed = new Map<string, string>();
-      if (paths.length) {
-        const { data: urls, error: signError } = await supabase.storage
-          .from(MODEL_PHOTOS_BUCKET)
-          .createSignedUrls(paths, 3600);
-        if (signError) throw signError;
-        for (const item of urls ?? []) {
-          if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
-        }
-      }
+      const avatars = await getPublicModelAvatarUrls(rows.map((model) => model.id));
       return rows
-        .map((model) => ({
-          ...model,
-          avatar_url: (model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) : null)
-            ?? (model.avatar_path ? signed.get(model.avatar_path) : null)
-            ?? null,
-        }))
+        .map((model) => ({ ...model, avatar_url: avatars.get(model.id) ?? null }))
         .filter((model) => Boolean(model.avatar_url));
     },
     staleTime: 60_000,
@@ -414,13 +393,8 @@ function PremiumModelsHome() {
       const { data, error } = await db.rpc("get_premium_models_with_founder_flag");
       if (error) throw error;
       const rows = (data ?? []) as HomePremiumModel[];
-      const paths = [...new Set(rows.flatMap((model) => [model.avatar_thumb_path, model.avatar_path].filter((path): path is string => Boolean(path))))];
-      const signed = new Map<string,string>();
-      if (paths.length) {
-        const { data: urls } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, 3600);
-        for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path,item.signedUrl);
-      }
-      return rows.map((model) => ({...model,avatar_url:(model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) : null) ?? (model.avatar_path ? signed.get(model.avatar_path) : null) ?? null}));
+      const avatars = await getPublicModelAvatarUrls(rows.map((model) => model.id));
+      return rows.map((model) => ({ ...model, avatar_url: avatars.get(model.id) ?? null }));
     },
     staleTime: 60_000,
     retry: false,
