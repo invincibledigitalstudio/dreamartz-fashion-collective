@@ -72,20 +72,25 @@ export function MessageNotificationControl({ userId }: { userId: string }) {
       setMessage("This browser does not support push notifications.");
       return;
     }
-    setBusy(true);
-    setMessage("");
+    setMessage("Waiting for browser permission…");
     try {
+      // Ask permission before showing a busy state; the browser prompt can wait for the user's response.
       const result = await Notification.requestPermission();
       setPermission(result);
       if (result !== "granted") {
         setMessage("Allow notifications in your browser settings to receive message alerts.");
         return;
       }
+
+      setBusy(true);
+      setMessage("Finishing notification setup…");
       const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: applicationServerKey(VAPID_PUBLIC_KEY),
-      });
+      // Reuse the browser's existing subscription rather than creating a new one on every attempt.
+      const subscription = await registration.pushManager.getSubscription()
+        ?? await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: applicationServerKey(VAPID_PUBLIC_KEY),
+        });
       const json = subscription.toJSON();
       const endpoint = json.endpoint;
       const p256dh = json.keys?.p256dh;
@@ -121,7 +126,7 @@ export function MessageNotificationControl({ userId }: { userId: string }) {
       </Button>
       {!enabled && permission !== "denied" && (
         <Button type="button" variant="quiet" size="sm" className="px-1 text-[10px] sm:px-2 sm:text-[11px]" disabled={busy} onClick={() => void enableNotifications()}>
-          {busy ? "Enabling…" : <><span className="sm:hidden">Alerts</span><span className="hidden sm:inline">Enable alerts</span></>}
+          {busy ? "Setting up…" : <><span className="sm:hidden">Alerts</span><span className="hidden sm:inline">Enable alerts</span></>}
         </Button>
       )}
       {message && <span className="sr-only" role="status">{message}</span>}
