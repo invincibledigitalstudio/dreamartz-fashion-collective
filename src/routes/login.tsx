@@ -34,12 +34,32 @@ function LoginPage() {
 
   const target = safeRedirect(search.redirect);
 
-  // Signed in (password, Google return, or email confirmation link) → go to the intended page.
+  // After sign-in, take model members directly to their model profile.
+  // Preserve explicit in-app destinations; treat the generic account page as
+  // the default destination so model members do not land on the overview card.
   useEffect(() => {
     if (!ready || !session) return;
-    const stored = sessionStorage.getItem(POST_AUTH_KEY);
-    sessionStorage.removeItem(POST_AUTH_KEY);
-    void navigate({ href: search.redirect ? target : safeRedirect(stored), replace: true });
+    let cancelled = false;
+    const redirectAfterSignIn = async () => {
+      const stored = sessionStorage.getItem(POST_AUTH_KEY);
+      sessionStorage.removeItem(POST_AUTH_KEY);
+      const requested = search.redirect ? target : safeRedirect(stored);
+      const hasSpecificDestination = search.redirect || (stored && stored !== "/account");
+      if (hasSpecificDestination) {
+        if (!cancelled) void navigate({ href: requested, replace: true });
+        return;
+      }
+      const { data } = await supabase
+        .from("profiles")
+        .select("account_type")
+        .eq("id", session.user.id)
+        .maybeSingle();
+      if (cancelled) return;
+      const destination = data?.account_type === "model" ? "/model-profile" : "/account";
+      void navigate({ href: destination, replace: true });
+    };
+    void redirectAfterSignIn();
+    return () => { cancelled = true; };
   }, [ready, session, navigate, search.redirect, target]);
 
   async function handleSignIn(e: FormEvent<HTMLFormElement>) {
