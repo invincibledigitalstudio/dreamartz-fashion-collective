@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Wordmark } from "./Wordmark";
 import { cn } from "@/lib/utils";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
+import { MessageNotificationControl } from "./MessageNotificationControl";
 
 const NAV = [
   { to: "/discover", label: "Discover", icon: Users },
@@ -65,6 +66,7 @@ export function SiteHeader() {
                     <ShieldCheck className="size-4" />
                     <span className="hidden sm:inline">Admin</span>
                   </Link>
+                  <MessageNotificationControl userId={session.user.id} />
                   <Button
                     variant="quiet"
                     size="sm"
