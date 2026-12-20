@@ -172,6 +172,32 @@ function useRefreshProfile(userId: string) {
 function ModelProfileEditor() {
   const { user } = Route.useRouteContext();
   const { data } = useSuspenseQuery(editorQuery(user.id));
+  const profileComplete = Boolean(data.model?.avatar_path && data.photos.length > 0 && modelProfileSchema.safeParse({
+    bio: data.model.bio ?? "",
+    city: data.city,
+    state: data.state,
+    country: data.country,
+    contact_phone: data.contactPhone,
+    whatsapp_number: data.whatsappNumber,
+    experience_years: data.model.experience_years,
+    categories: data.model.categories ?? [],
+    skills: data.model.skills ?? [],
+    gender: data.model.gender,
+    show_gender: data.model.show_gender,
+    birth_date: data.privateBirthDate ?? "",
+    show_age: data.model.show_age,
+    height_in: data.model.height_in == null ? null : Number(data.model.height_in),
+    show_height: data.model.show_height,
+    bust_in: data.model.bust_in == null ? null : Number(data.model.bust_in),
+    chest_in: data.model.chest_in == null ? null : Number(data.model.chest_in),
+    waist_in: data.model.waist_in == null ? null : Number(data.model.waist_in),
+    hips_in: data.model.hips_in == null ? null : Number(data.model.hips_in),
+    clothing_size: data.model.clothing_size ?? "",
+    hair_colour: data.model.hair_colour ?? "",
+    eye_colour: data.model.eye_colour ?? "",
+    instagram_url: data.model.instagram_url ?? null,
+    website_url: data.model.website_url ?? null,
+  }).success);
 
   if (data.accountType !== "model" || !data.model) {
     return (
@@ -192,10 +218,10 @@ function ModelProfileEditor() {
     <section className="container-luxe pb-24 pt-32 md:pt-44">
       <p className="eyebrow text-primary">Model profile</p>
       <h1 className="mt-6 text-5xl md:text-7xl">
-        Complete your <em className="text-gold-gradient">model profile.</em>
+        {profileComplete ? <>Manage your <em className="text-gold-gradient">model profile.</em></> : <>Complete your <em className="text-gold-gradient">model profile.</em></>}
       </h1>
       <p className="mt-6 max-w-xl text-muted-foreground">
-        Complete the details below once. Your saved name and location are taken from your account and will not be requested again.
+        {profileComplete ? "Your profile is complete. You can update your details and photographs here whenever you need to." : "Complete the details below once. Your saved name and location are taken from your account and will not be requested again."}
       </p>
 
       <div className="mt-8 border border-primary/40 bg-card p-6">
@@ -227,9 +253,9 @@ function ModelProfileEditor() {
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
         <div className="border-t border-border pt-10">
           <Button type="submit" form="model-details-form" variant="luxe" size="xl">
-            Save completed profile
+            {profileComplete ? "Save profile changes" : "Save completed profile"}
           </Button>
-          <p className="mt-3 text-sm text-muted-foreground">After completing your details and uploading your photographs, save your profile here.</p>
+          <p className="mt-3 text-sm text-muted-foreground">{profileComplete ? "Save any changes you make to your profile details." : "After completing your details and uploading your photographs, save your profile here."}</p>
         </div>
       </div>
     </section>
