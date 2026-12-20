@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Search, MapPin, Crown } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { supabase } from "@/integrations/supabase/client";
-import { MODEL_PHOTOS_BUCKET } from "@/lib/model-profile";
+import { getPublicModelAvatarUrls } from "@/lib/public-model-avatars";
 import { useAuth } from "@/hooks/use-auth";
 
 type PublicModel = {
@@ -67,15 +67,10 @@ function DiscoverPage() {
       const { data, error } = await db.rpc("get_public_models");
       if (error) throw error;
       const rows = (data ?? []) as PublicModel[];
-      const paths = rows.flatMap((model) => model.avatar_thumb_path ? [model.avatar_thumb_path] : model.avatar_path ? [model.avatar_path] : []);
-      const signed = new Map<string, string>();
-      if (paths.length) {
-        const { data: urls } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, 3600);
-        for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
-      }
+      const avatars = await getPublicModelAvatarUrls(rows.map((model) => model.id));
       return rows.map((model) => ({
         ...model,
-        avatar_url: model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) ?? null : model.avatar_path ? signed.get(model.avatar_path) ?? null : null,
+        avatar_url: avatars.get(model.id) ?? null,
       }));
     },
     staleTime: 60_000,
