@@ -2,9 +2,20 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { Wordmark } from "./Wordmark";
 import { Button } from "@/components/ui/button";
 import { AppInstall } from "./AppInstall";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export function SiteFooter() {
   const { pathname } = useLocation();
+  const { session } = useAuth();
+  async function deleteAccount() {
+    if (!window.confirm("Permanently delete your DreamArtz account and associated profile data? This cannot be undone.")) return;
+    const { error } = await supabase.functions.invoke("delete-account");
+    if (error) { toast.error("Your account could not be deleted. Please try again."); return; }
+    await supabase.auth.signOut();
+    window.location.assign("/");
+  }
   const memberArea = pathname.startsWith("/account") || pathname.startsWith("/model-profile") || pathname.startsWith("/guardian-dashboard") || pathname.startsWith("/chat") || pathname.startsWith("/casting-brief");
   const showJoinCallout = !memberArea;
   return (
@@ -66,6 +77,7 @@ export function SiteFooter() {
             <Link to="/contact" className="hover:text-primary">Contact</Link>
             <Link to="/privacy" className="hover:text-primary">Privacy Policy</Link>
             <Link to="/terms" className="hover:text-primary">Terms</Link>
+            {session && <button type="button" onClick={() => void deleteAccount()} className="text-left text-muted-foreground/70 transition-colors hover:text-destructive">Delete account</button>}
           </nav>
           <p className="eyebrow text-[0.6rem]">India · International</p>
         </div>
