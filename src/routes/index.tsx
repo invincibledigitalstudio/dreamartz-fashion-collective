@@ -241,13 +241,13 @@ function DiscoverModels() {
       const { data, error } = await db.rpc("get_homepage_public_models");
       if (error) throw error;
       const rows = (data ?? []) as HomePremiumModel[];
-      const paths = rows.slice(0,3).flatMap((model) => model.avatar_thumb_path ? [model.avatar_thumb_path] : model.avatar_path ? [model.avatar_path] : []);
+      const paths = [...new Set(rows.slice(0, 3).flatMap((model) => [model.avatar_thumb_path, model.avatar_path].filter((path): path is string => Boolean(path))))];
       const signed = new Map<string,string>();
       if (paths.length) {
         const { data: urls } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths,3600);
         for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path,item.signedUrl);
       }
-      return rows.slice(0,3).map((model) => ({...model,avatar_url:model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) ?? null : model.avatar_path ? signed.get(model.avatar_path) ?? null : null}));
+      return rows.slice(0,3).map((model) => ({...model,avatar_url:(model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) : null) ?? (model.avatar_path ? signed.get(model.avatar_path) : null) ?? null}));
     },
     staleTime: 60_000,
     retry: false,
@@ -414,13 +414,13 @@ function PremiumModelsHome() {
       const { data, error } = await db.rpc("get_premium_models_with_founder_flag");
       if (error) throw error;
       const rows = (data ?? []) as HomePremiumModel[];
-      const paths = rows.flatMap((model) => model.avatar_thumb_path ? [model.avatar_thumb_path] : model.avatar_path ? [model.avatar_path] : []);
+      const paths = [...new Set(rows.flatMap((model) => [model.avatar_thumb_path, model.avatar_path].filter((path): path is string => Boolean(path))))];
       const signed = new Map<string,string>();
       if (paths.length) {
         const { data: urls } = await supabase.storage.from(MODEL_PHOTOS_BUCKET).createSignedUrls(paths, 3600);
         for (const item of urls ?? []) if (item.path && item.signedUrl) signed.set(item.path,item.signedUrl);
       }
-      return rows.map((model) => ({...model,avatar_url:model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) ?? null : model.avatar_path ? signed.get(model.avatar_path) ?? null : null}));
+      return rows.map((model) => ({...model,avatar_url:(model.avatar_thumb_path ? signed.get(model.avatar_thumb_path) : null) ?? (model.avatar_path ? signed.get(model.avatar_path) : null) ?? null}));
     },
     staleTime: 60_000,
     retry: false,
