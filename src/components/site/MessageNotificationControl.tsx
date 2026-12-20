@@ -120,8 +120,8 @@ export function MessageNotificationControl({ userId }: { userId: string }) {
         </Link>
       </Button>
       {!enabled && permission !== "denied" && (
-        <Button type="button" variant="quiet" size="sm" className="hidden px-2 text-[11px] sm:inline-flex" disabled={busy} onClick={() => void enableNotifications()}>
-          {busy ? "Enabling…" : "Enable alerts"}
+        <Button type="button" variant="quiet" size="sm" className="px-1 text-[10px] sm:px-2 sm:text-[11px]" disabled={busy} onClick={() => void enableNotifications()}>
+          {busy ? "Enabling…" : <><span className="sm:hidden">Alerts</span><span className="hidden sm:inline">Enable alerts</span></>}
         </Button>
       )}
       {message && <span className="sr-only" role="status">{message}</span>}
