@@ -18,6 +18,7 @@ type ChatMessage = {
   recipient_name_snapshot: string;
   body: string;
   created_at: string;
+  read_at: string | null;
 };
 type Partner = { id: string; full_name: string; account_type: string; city: string | null; country: string };
 
@@ -127,6 +128,19 @@ function ChatPage() {
     return () => { void supabase.removeChannel(channel); };
   }, [userId, queryClient, canChat]);
 
+  useEffect(() => {
+    if (!userId || !activeId || !canChat || !messages.data?.length) return;
+    void db.from("messages").update({ read_at: new Date().toISOString() })
+      .eq("recipient_id", userId)
+      .eq("sender_id", activeId)
+      .is("read_at", null)
+      .then(({ error }) => {
+        if (!error) {
+          void queryClient.invalidateQueries({ queryKey: ["member-chat-conversations", userId] });
+        }
+      });
+  }, [userId, activeId, canChat, messages.data?.length, queryClient]);
+
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
@@ -178,7 +192,7 @@ function ChatPage() {
             {partners.data?.map((partner) => (
               <a key={partner.id} href={`/chat?to=${partner.id}`} className={`block border p-4 transition-colors ${activeId === partner.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
                 <span className="block font-medium">{partner.full_name}</span>
-                <span className="mt-1 block text-xs text-muted-foreground">{partner.account_type.replaceAll("_", " ")}{partner.city ? ` · ${partner.city}` : ""}</span>
+                <span className="mt-1 flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>{partner.account_type.replaceAll("_", " ")}{partner.city ? ` · ${partner.city}` : ""}</span>{(() => { const count = (conversations.data ?? []).filter((item) => item.sender_id === partner.id && item.recipient_id === userId && !item.read_at).length; return count > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">{count > 99 ? "99+" : count} new</span> : null; })()}</span>
               </a>
             ))}
             {!conversations.isLoading && (conversations.data?.length ?? 0) === 0 && <p className="text-sm text-muted-foreground">No conversations yet. Open an approved model profile or use the Admin contact option to start a conversation.</p>}
