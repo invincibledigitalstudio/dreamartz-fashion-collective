@@ -64,12 +64,12 @@ function AdminLoginPage() {
         <p className="eyebrow text-primary">DreamArtz control room</p>
         <h1 className="mt-4 font-display text-4xl md:text-5xl">Administrator <em className="text-gold-gradient">sign in.</em></h1>
         <p className="mt-4 text-sm text-muted-foreground">Sign in with your authorised administrator email and password.</p>
-        <form onSubmit={signInAdmin} className="mt-7 space-y-5">
+        <form onSubmit={signInAdmin} autoComplete="off" className="mt-7 space-y-5">
           <label className="block text-sm">Administrator email
-            <input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-sm" />
+            <input type="email" name="admin-email" required autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-sm" />
           </label>
           <label className="block text-sm">Password
-            <input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-sm" />
+            <input type="password" name="admin-password-entry" required autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-sm" />
           </label>
           <Button type="submit" variant="luxe" size="xl" className="w-full" disabled={busy || !email.trim() || !password}>{busy ? "Signing in…" : "Sign in"}</Button>
         </form>
