@@ -5,6 +5,7 @@ import { Crown, Camera, Sparkles, BarChart3, MessageSquare, Building2, Bell, Shi
 import { PageHero } from "@/components/site/PageHero";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { getPublicModelAvatarUrls } from "@/lib/public-model-avatars";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const db = supabase as unknown as SupabaseClient;
@@ -23,12 +24,8 @@ const premiumModelsQuery = {
     const { data, error } = await db.rpc("get_premium_models_with_founder_flag");
     if (error) throw error;
     const rows = (data ?? []) as PremiumModel[];
-    return Promise.all(rows.map(async (model) => {
-      const path = model.avatar_thumb_path || model.avatar_path;
-      if (!path) return { ...model, avatar_url: null };
-      const { data: signed, error: imageError } = await supabase.storage.from("model-photos").createSignedUrl(path, 3600);
-      return { ...model, avatar_url: imageError ? null : signed?.signedUrl ?? null };
-    }));
+    const avatars = await getPublicModelAvatarUrls(rows.map((model) => model.id));
+    return rows.map((model) => ({ ...model, avatar_url: avatars.get(model.id) ?? null }));
   },
   staleTime: 60_000,
 };
