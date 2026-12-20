@@ -17,6 +17,7 @@ function applicationServerKey(value: string): Uint8Array {
 
 export function MessageNotificationControl({ userId }: { userId: string }) {
   const [unread, setUnread] = useState(0);
+  const [approved, setApproved] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,6 +33,8 @@ export function MessageNotificationControl({ userId }: { userId: string }) {
         .is("read_at", null);
       if (!error && active) setUnread(count ?? 0);
     };
+    void db.from("profiles").select("approval_status").eq("id", userId).maybeSingle()
+      .then(({ data }) => { if (active && data?.approval_status === "approved") setApproved(true); });
     void refreshUnread();
 
     if ("Notification" in window) setPermission(Notification.permission);
@@ -105,6 +108,8 @@ export function MessageNotificationControl({ userId }: { userId: string }) {
       setBusy(false);
     }
   }
+
+  if (!approved) return null;
 
   return (
     <div className="flex items-center gap-1">
