@@ -1,6 +1,6 @@
 
 import { useState, type FormEvent } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -52,7 +52,11 @@ export const Route = createFileRoute("/_authenticated/account")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(profileQuery(context.user.id)),
+  loader: async ({ context }) => {
+    const profile = await context.queryClient.ensureQueryData(profileQuery(context.user.id));
+    if (profile?.account_type === "model") throw redirect({ to: "/model-profile" });
+    return profile;
+  },
   component: AccountPage,
 });
 
@@ -69,50 +73,7 @@ function AccountPage() {
       return ((data ?? []) as { is_active: boolean; is_founding_member: boolean; ends_at: string | null }[])[0] ?? null;
     }, retry: false,
   });
-  const modelCompletion = useQuery({
-    queryKey: ["model-profile-completion", user.id],
-    enabled: profile?.account_type === "model",
-    retry: false,
-    queryFn: async () => {
-      const [{ data: model, error: modelError }, { data: contacts, error: contactsError }, { count, error: photosError }] = await Promise.all([
-        supabase.from("model_profiles").select("bio,experience_years,categories,skills,gender,show_gender,birth_date,show_age,height_in,show_height,bust_in,chest_in,waist_in,hips_in,clothing_size,hair_colour,eye_colour,instagram_url,website_url,avatar_path").eq("id", user.id).maybeSingle(),
-        db.rpc("get_my_model_private_contacts"),
-        supabase.from("model_photos").select("id", { count: "exact", head: true }).eq("model_id", user.id),
-      ]);
-      if (modelError) throw modelError;
-      if (contactsError) throw contactsError;
-      if (photosError) throw photosError;
-      const privateContact = ((contacts ?? []) as { contact_phone?: string | null; whatsapp_number?: string | null; birth_date?: string | null }[])[0];
-      if (!model || !privateContact || !model.avatar_path || (count ?? 0) < 1) return false;
-      const numberOrNull = (value: unknown) => value == null ? null : Number(value);
-      return modelProfileSchema.safeParse({
-        bio: model.bio ?? "",
-        city: profile?.city ?? "",
-        state: (profile as (Profile & { state?: string | null }) | null)?.state ?? "",
-        country: profile?.country ?? "India",
-        contact_phone: privateContact.contact_phone ?? "",
-        whatsapp_number: privateContact.whatsapp_number ?? "",
-        experience_years: model.experience_years,
-        categories: model.categories ?? [],
-        skills: model.skills ?? [],
-        gender: model.gender,
-        show_gender: model.show_gender,
-        birth_date: privateContact.birth_date ?? "",
-        show_age: model.show_age,
-        height_in: numberOrNull(model.height_in),
-        show_height: model.show_height,
-        bust_in: numberOrNull(model.bust_in),
-        chest_in: numberOrNull(model.chest_in),
-        waist_in: numberOrNull(model.waist_in),
-        hips_in: numberOrNull(model.hips_in),
-        clothing_size: model.clothing_size ?? "",
-        hair_colour: model.hair_colour ?? "",
-        eye_colour: model.eye_colour ?? "",
-        instagram_url: model.instagram_url ?? null,
-        website_url: model.website_url ?? null,
-      }).success;
-    },
-  });
+
   const supportsState = !!profile && "state" in profile;
   // Identify administrator accounts independently of MFA. Sensitive admin pages
   // still require the MFA-protected has_admin_permission() checks.
@@ -127,23 +88,6 @@ function AccountPage() {
   });
   const queryClient = useQueryClient();
   const signOut = useSignOut();
-  const [deletingAccount, setDeletingAccount] = useState(false);
-  async function deleteMyAccount() {
-    if (!window.confirm("Permanently delete your DreamArtz account and associated profile data? This cannot be undone.")) return;
-    setDeletingAccount(true);
-    try {
-      const { error } = await supabase.functions.invoke("delete-account");
-      if (error) throw error;
-      toast.success("Your account has been deleted.");
-      await supabase.auth.signOut();
-      window.location.assign("/");
-    } catch (error) {
-      console.error("Account deletion failed", error);
-      toast.error(error instanceof Error ? error.message : "Your account could not be deleted. Please try again.");
-      setDeletingAccount(false);
-    }
-  }
-
   const [errors, setErrors] = useState<FieldErrors>({});
   const [agencyLogoFile, setAgencyLogoFile] = useState<File | null>(null);
   const [agencySaving, setAgencySaving] = useState(false);
@@ -310,27 +254,7 @@ function AccountPage() {
         <p className="mt-8 text-sm text-muted-foreground">Checking account permissions…</p>
       )}
 
-      {adminPermission.data !== true && profile?.account_type === "model" && (
-        <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
-          <div>
-            <p className="font-display text-2xl">
-              {modelCompletion.isLoading ? "Checking your model profile…" : modelCompletion.data === true ? "Your model profile is complete" : modelCompletion.isError ? "Review your model profile" : "Complete your model profile"}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {modelCompletion.isLoading
-                ? "We’re checking your saved details and photographs."
-                : modelCompletion.data === true
-                  ? "Your required details and photographs are saved. You can update your profile or portfolio whenever you need to."
-                  : modelCompletion.isError
-                    ? "We couldn’t check your profile right now. You can still review your saved details."
-                    : "Add your required personal details, measurements, private contact information, modelling details, profile photograph and at least one portfolio photo. Once complete, your profile can be reviewed by DreamArtz Admin."}
-            </p>
-          </div>
-          <Button asChild variant="luxe" size="lg">
-            <Link to="/model-profile">{modelCompletion.data === true ? "Manage model profile" : "Review model profile"}</Link>
-          </Button>
-        </div>
-      )}
+
 
       {adminPermission.data !== true && profile?.account_type === "agency" && (
         <div className="mt-10 max-w-2xl border border-primary/40 bg-card p-6">
@@ -463,12 +387,7 @@ function AccountPage() {
           </Button>
         </div>
       </form>}
-      <div className="mt-16 max-w-2xl border border-destructive/40 p-6">
-        <p className="eyebrow text-destructive">Profile and account deletion</p>
-        <h2 className="mt-3 font-display text-2xl">Delete your profile and account</h2>
-        <p className="mt-2 text-sm text-muted-foreground">You can permanently remove your public model profile (or other member profile) and close your DreamArtz account at any time. Your profile, uploaded account files and account access will be removed. This cannot be undone.</p>
-        <Button type="button" variant="destructive" className="mt-5" disabled={deletingAccount} onClick={() => void deleteMyAccount()}>{deletingAccount ? "Deleting account…" : "Delete my account"}</Button>
-      </div>
+
     </section>
   );
 }
