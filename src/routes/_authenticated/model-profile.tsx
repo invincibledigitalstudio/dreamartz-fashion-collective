@@ -2,10 +2,9 @@ import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Trash2, Upload, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, Trash2, Upload, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog,
@@ -43,7 +42,6 @@ import {
   type ModelProfileRow,
 } from "@/lib/model-profile";
 import { AVATAR_IMAGE, PORTFOLIO_IMAGE, imageErrorMessage, optimiseImage, optimisedPaths, type OptimisedImage } from "@/lib/image-optimise";
-import { pendingAccess } from "@/lib/registration";
 
 type EditorPhoto = ModelPhotoRow & { url: string | null };
 type EditorData = {
@@ -137,7 +135,7 @@ export const Route = createFileRoute("/_authenticated/model-profile")({
   head: () => ({
     meta: [
       { title: "Model Profile Editor — DreamArtz" },
-      { name: "description", content: "Edit your DreamArtz model profile, portfolio photos and privacy settings." },
+      { name: "description", content: "Edit your DreamArtz model profile and portfolio photos." },
       { property: "og:title", content: "Model Profile Editor — DreamArtz" },
       { property: "og:description", content: "Edit your DreamArtz model profile and portfolio." },
       { property: "og:type", content: "website" },
@@ -190,33 +188,6 @@ function ModelProfileEditor() {
     );
   }
 
-  const profileDetailsComplete = modelProfileSchema.safeParse({
-    bio: data.model.bio ?? "",
-    city: data.city,
-    state: data.state,
-    country: data.country,
-    contact_phone: data.contactPhone,
-    whatsapp_number: data.whatsappNumber,
-    experience_years: data.model.experience_years,
-    categories: data.model.categories ?? [],
-    skills: data.model.skills ?? [],
-    gender: data.model.gender,
-    show_gender: data.model.show_gender,
-    birth_date: data.model.birth_date ?? data.privateBirthDate ?? "",
-    show_age: data.model.show_age,
-    height_in: data.model.height_in,
-    show_height: data.model.show_height,
-    bust_in: data.model.bust_in,
-    chest_in: data.model.chest_in,
-    waist_in: data.model.waist_in,
-    hips_in: data.model.hips_in,
-    clothing_size: data.model.clothing_size ?? "",
-    hair_colour: data.model.hair_colour ?? "",
-    eye_colour: data.model.eye_colour ?? "",
-    instagram_url: normalizeInstagram(data.model.instagram_url ?? ""),
-    website_url: normalizeWebsite(data.model.website_url ?? ""),
-  }).success && !!data.model.avatar_path && data.photos.length > 0;
-
   return (
     <section className="container-luxe pb-24 pt-32 md:pt-44">
       <p className="eyebrow text-primary">Model profile</p>
@@ -246,7 +217,7 @@ function ModelProfileEditor() {
               </Button>
             </>
           ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Your shareable link will be available once your model profile is approved and set to public.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Your shareable link will be available once your model profile is complete and approved by Admin.</p>
           )}
       </div>
 
@@ -254,7 +225,6 @@ function ModelProfileEditor() {
         <DetailsForm userId={user.id} model={data.model} photos={data.photos} avatarPath={data.model.avatar_path} location={{ city: data.city, state: data.state, country: data.country }} privateContact={{ contactPhone: data.contactPhone, whatsappNumber: data.whatsappNumber, birthDate: data.privateBirthDate }} />
         <AvatarPanel userId={user.id} model={data.model} avatarUrl={data.avatarUrl} fullName={data.fullName} />
         <PortfolioPanel userId={user.id} photos={data.photos} maxPhotos={data.premiumActive ? PREMIUM_PORTFOLIO_PHOTOS : MAX_PORTFOLIO_PHOTOS} />
-        <VisibilityPanel userId={user.id} model={data.model} isComplete={profileDetailsComplete} />
         <div className="border-t border-border pt-10">
           <Button type="submit" form="model-details-form" variant="luxe" size="xl">
             Save completed profile
@@ -272,64 +242,6 @@ function Panel({ title, intro, children }: { title: string; intro?: string; chil
       <h2 className="font-display text-3xl md:text-4xl">{title}</h2>
       {intro && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{intro}</p>}
       <div className="mt-8">{children}</div>
-    </div>
-  );
-}
-
-function VisibilityPanel({ userId, model, isComplete }: { userId: string; model: ModelProfileRow; isComplete: boolean }) {
-  const refresh = useRefreshProfile(userId);
-  const access = pendingAccess(model.approval_status);
-  const toggle = useMutation({
-    mutationFn: async (isPublic: boolean) => {
-      if (isPublic && !access.publish) throw new Error("Admin approval is required.");
-      if (isPublic && !isComplete) throw new Error("Complete all required model details and upload your profile photograph and at least one portfolio photo before making your profile public.");
-      const { error } = await supabase.from("model_profiles").update({ is_public: isPublic }).eq("id", userId);
-      if (error) throw error;
-      return isPublic;
-    },
-    onSuccess: async (isPublic) => {
-      await refresh();
-      toast.success(isPublic ? "Your profile is now public" : "Your profile is now hidden");
-    },
-    onError: () => toast.error("We couldn't change your profile visibility. Please try again."),
-  });
-
-  return (
-    <div className="flex flex-col gap-6 border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
-      <div>
-        <p className="font-display text-2xl">{!access.publish ? (model.approval_status === "pending" ? "Pending Admin review" : "Admin approval not confirmed") : model.is_public ? "Your profile is public" : "Your profile is hidden"}</p>
-        <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          {!access.publish ? "Your account must be approved by Admin before your profile can be made public. You can complete all details and upload photos while waiting."
-            : !isComplete ? "Complete every required field, add your profile photograph and upload at least one portfolio photo. The public profile switch will remain locked until everything is complete. Biography is optional."
-            : model.is_public
-            ? "Your complete model profile is public. Anyone with the link can see your profile and portfolio photos."
-            : "Your required details and photographs are complete. You can now make your profile public when you are ready."}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-6">
-        <label className="flex items-center gap-3 text-sm">
-          <Switch
-            checked={access.publish && model.is_public}
-            disabled={toggle.isPending || !access.publish}
-            onCheckedChange={(v) => {
-              if (v && !isComplete) {
-                toast.error("Your profile is incomplete. Please save all required details and upload your profile photograph and at least one portfolio photo before making it public.");
-                return;
-              }
-              toggle.mutate(v);
-            }}
-            aria-label="Show my profile publicly"
-          />
-          Public profile
-        </label>
-        {access.publish && model.is_public && (
-          <Button asChild variant="couture" size="lg">
-            <Link to="/models/$modelId" params={{ modelId: userId }}>
-              View public page <ExternalLink />
-            </Link>
-          </Button>
-        )}
-      </div>
     </div>
   );
 }
