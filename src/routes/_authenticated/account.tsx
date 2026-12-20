@@ -11,6 +11,7 @@ import { useSignOut } from "@/hooks/use-auth";
 import { useMemberApproval } from "@/hooks/use-member-approval";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ACCOUNT_TYPES, accountTypeLabel, firstError, type FieldErrors, accountDetailsSchema, type AccountType, type Profile } from "@/lib/auth";
+import { modelProfileSchema } from "@/lib/model-profile";
 
 const db = supabase as unknown as SupabaseClient;
 
@@ -67,6 +68,50 @@ function AccountPage() {
       if (error) throw error;
       return ((data ?? []) as { is_active: boolean; is_founding_member: boolean; ends_at: string | null }[])[0] ?? null;
     }, retry: false,
+  });
+  const modelCompletion = useQuery({
+    queryKey: ["model-profile-completion", user.id],
+    enabled: profile?.account_type === "model",
+    retry: false,
+    queryFn: async () => {
+      const [{ data: model, error: modelError }, { data: contacts, error: contactsError }, { count, error: photosError }] = await Promise.all([
+        supabase.from("model_profiles").select("bio,experience_years,categories,skills,gender,show_gender,birth_date,show_age,height_in,show_height,bust_in,chest_in,waist_in,hips_in,clothing_size,hair_colour,eye_colour,instagram_url,website_url,avatar_path").eq("id", user.id).maybeSingle(),
+        db.rpc("get_my_model_private_contacts"),
+        supabase.from("model_photos").select("id", { count: "exact", head: true }).eq("model_id", user.id),
+      ]);
+      if (modelError) throw modelError;
+      if (contactsError) throw contactsError;
+      if (photosError) throw photosError;
+      const privateContact = ((contacts ?? []) as { contact_phone?: string | null; whatsapp_number?: string | null; birth_date?: string | null }[])[0];
+      if (!model || !privateContact || !model.avatar_path || (count ?? 0) < 1) return false;
+      const numberOrNull = (value: unknown) => value == null ? null : Number(value);
+      return modelProfileSchema.safeParse({
+        bio: model.bio ?? "",
+        city: profile?.city ?? "",
+        state: (profile as (Profile & { state?: string | null }) | null)?.state ?? "",
+        country: profile?.country ?? "India",
+        contact_phone: privateContact.contact_phone ?? "",
+        whatsapp_number: privateContact.whatsapp_number ?? "",
+        experience_years: model.experience_years,
+        categories: model.categories ?? [],
+        skills: model.skills ?? [],
+        gender: model.gender,
+        show_gender: model.show_gender,
+        birth_date: privateContact.birth_date ?? "",
+        show_age: model.show_age,
+        height_in: numberOrNull(model.height_in),
+        show_height: model.show_height,
+        bust_in: numberOrNull(model.bust_in),
+        chest_in: numberOrNull(model.chest_in),
+        waist_in: numberOrNull(model.waist_in),
+        hips_in: numberOrNull(model.hips_in),
+        clothing_size: model.clothing_size ?? "",
+        hair_colour: model.hair_colour ?? "",
+        eye_colour: model.eye_colour ?? "",
+        instagram_url: model.instagram_url ?? null,
+        website_url: model.website_url ?? null,
+      }).success;
+    },
   });
   const supportsState = !!profile && "state" in profile;
   // Identify administrator accounts independently of MFA. Sensitive admin pages
@@ -244,7 +289,7 @@ function AccountPage() {
 
       {adminPermission.data !== true && <div role="status" className="mt-8 max-w-2xl border-y border-primary/40 py-6">
         <p className="eyebrow text-primary">{approval.data?.approval_status === "approved" ? (profile?.account_type === "model" ? (approval.data.model_is_public ? "Account approved · Public profile visible" : "Account approved · Profile not public") : "Account approved") : approval.data?.approval_status === "pending" ? (approval.access.provisional ? "Pending review · 24-hour member access" : "Pending account review") : "Account status needs attention"}</p>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{approval.data?.approval_status === "approved" ? (profile?.account_type === "model" ? (approval.data.model_is_public ? "Your account is approved and your model profile is public. Portfolio photos and videos may still be reviewed separately." : "Your account is approved and member services are available. Your model profile remains private until you complete the required profile details and choose to make it public in Model profile.") : "Your account is approved and member services are available.") : approval.access.provisional ? `You can use DreamArtz member services for the first 24 hours while your account is reviewed. Approximately ${Math.ceil(approval.access.remainingMs / 60000)} minutes remain. Your public profile stays hidden until approval.` : "Your 24-hour access period has ended. Your account and profile are still saved, but member services are paused until an administrator approves your account. You can still sign in and edit your private profile."}</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{approval.data?.approval_status === "approved" ? (profile?.account_type === "model" ? (approval.data.model_is_public ? "Your account is approved and your model profile is public. Portfolio photos and videos may still be reviewed separately." : "Your account is approved and member services are available. Your model profile is not currently visible. Profile visibility is managed by DreamArtz and does not require you to switch it on yourself.") : "Your account is approved and member services are available.") : approval.access.provisional ? `You can use DreamArtz member services for the first 24 hours while your account is reviewed. Approximately ${Math.ceil(approval.access.remainingMs / 60000)} minutes remain. Your public profile stays hidden until approval.` : "Your 24-hour access period has ended. Your account and profile are still saved, but member services are paused until an administrator approves your account. You can still sign in and edit your private profile."}</p>
       </div>}
 
       {adminPermission.data === true && (
@@ -268,13 +313,21 @@ function AccountPage() {
       {adminPermission.data !== true && profile?.account_type === "model" && (
         <div className="mt-10 flex max-w-2xl flex-wrap items-center justify-between gap-4 border border-border bg-card p-6">
           <div>
-            <p className="font-display text-2xl">Complete your model profile</p>
+            <p className="font-display text-2xl">
+              {modelCompletion.isLoading ? "Checking your model profile…" : modelCompletion.data === true ? "Your model profile is complete" : modelCompletion.isError ? "Review your model profile" : "Complete your model profile"}
+            </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Add all required personal details, measurements, private contact information, modelling details, profile photograph and at least one portfolio photo. Your profile will remain private until every required detail is complete. You can then choose to make it public.
+              {modelCompletion.isLoading
+                ? "We’re checking your saved details and photographs."
+                : modelCompletion.data === true
+                  ? "Your required details and photographs are saved. You can update your profile or portfolio whenever you need to."
+                  : modelCompletion.isError
+                    ? "We couldn’t check your profile right now. You can still review your saved details."
+                    : "Add your required personal details, measurements, private contact information, modelling details, profile photograph and at least one portfolio photo. Once complete, your profile can be reviewed by DreamArtz Admin."}
             </p>
           </div>
           <Button asChild variant="luxe" size="lg">
-              <Link to="/model-profile">Complete model profile</Link>
+            <Link to="/model-profile">{modelCompletion.data === true ? "Manage model profile" : "Review model profile"}</Link>
           </Button>
         </div>
       )}
