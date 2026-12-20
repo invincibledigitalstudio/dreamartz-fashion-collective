@@ -93,17 +93,8 @@ function LoginPage() {
   }
 
   return (
-    <section className="grid min-h-[100svh] lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden lg:block">
-        <div className="absolute inset-0 bg-ink" aria-hidden />
-        <div className="absolute inset-12 border border-primary/30" aria-hidden />
-        <p className="absolute left-12 top-12 p-6 font-display text-2xl tracking-[0.3em] text-primary">DreamArtz</p>
-        <p className="absolute bottom-12 left-12 max-w-sm font-display text-4xl leading-tight">
-          “Every great career starts with being <em className="text-gold-gradient">seen.</em>”
-        </p>
-      </div>
-      <div className="flex items-center px-6 pb-16 pt-28 md:px-16">
-        <div className="mx-auto w-full max-w-sm">
+    <section className="flex min-h-[100svh] items-center justify-center px-6 py-16">
+      <div className="mx-auto w-full max-w-sm">
           {mode === "signin" ? (
             <>
               <p className="eyebrow text-primary">Welcome back</p>
@@ -173,7 +164,6 @@ function LoginPage() {
               Create a profile
             </Link>
           </p>
-        </div>
       </div>
     </section>
   );
