@@ -34,12 +34,28 @@ function LoginPage() {
 
   const target = safeRedirect(search.redirect);
 
-  // Signed in (password, Google return, or email confirmation link) → go to the intended page.
+  // After sign-in, take members straight to the correct profile area.
+  // Explicit deep links are preserved; otherwise use the account-type destination.
   useEffect(() => {
     if (!ready || !session) return;
-    const stored = sessionStorage.getItem(POST_AUTH_KEY);
-    sessionStorage.removeItem(POST_AUTH_KEY);
-    void navigate({ href: search.redirect ? target : safeRedirect(stored), replace: true });
+    let cancelled = false;
+    const go = async () => {
+      const stored = sessionStorage.getItem(POST_AUTH_KEY);
+      sessionStorage.removeItem(POST_AUTH_KEY);
+      if (search.redirect || stored) {
+        if (!cancelled) await navigate({ href: search.redirect ? target : safeRedirect(stored), replace: true });
+        return;
+      }
+      const { data } = await supabase.from("profiles").select("account_type").eq("id", session.user.id).maybeSingle();
+      const destination = data?.account_type === "model"
+        ? "/model-profile"
+        : data?.account_type === "guardian"
+          ? "/guardian-dashboard"
+          : "/account";
+      if (!cancelled) await navigate({ href: destination, replace: true });
+    };
+    void go();
+    return () => { cancelled = true; };
   }, [ready, session, navigate, search.redirect, target]);
 
   async function handleSignIn(e: FormEvent<HTMLFormElement>) {
