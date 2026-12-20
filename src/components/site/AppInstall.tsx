@@ -52,7 +52,7 @@ export function AppInstall() {
           <div className="space-y-5 text-sm leading-relaxed text-muted-foreground">
             <p><strong className="text-foreground">iPhone / iPad:</strong> In Safari, tap Share, then Add to Home Screen.</p>
             <p><strong className="text-foreground">Android:</strong> In Chrome, open the browser menu and choose Install app or Add to Home screen, when available.</p>
-            <p>Limited offline access covers the homepage and About after a visit. Member profiles, sign-in and messages always require internet. Push notifications are not enabled.</p>
+            <p>Limited offline access covers the homepage and About after a visit. Member profiles, sign-in and messages always require internet. Enable message alerts from the top navigation to receive new-message notifications on this device.</p>
           </div>
         </DialogContent>
       </Dialog>

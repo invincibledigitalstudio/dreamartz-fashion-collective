@@ -31,6 +31,7 @@ export default defineConfig({
       ],
     },
     workbox: {
+      importScripts: ["/push-handler.js"],
       navigateFallback: null,
       globPatterns: ["assets/*.{js,css,jpg,png,webp,woff2}", "offline.html"],
       additionalManifestEntries: [{ url: icon192.url, revision: null }, { url: icon512.url, revision: null }],
