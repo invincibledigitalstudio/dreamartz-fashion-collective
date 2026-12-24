@@ -193,7 +193,17 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AuthProvider>
-        <div role="status" aria-label="DreamArtz Christmas wishes" className="relative z-40 border-b border-amber-300/25 bg-gradient-to-r from-zinc-950 via-rose-950 to-zinc-950 px-4 py-3 text-center"><p className="text-sm font-medium tracking-wide text-amber-100">✨ DreamArtz Holiday Wish Wall ✨ <span className="text-white/90">Merry Christmas and a fabulous New Year 2027! May every model, artist, photographer, stylist and creative find confidence, inspiring collaborations and exciting opportunities.</span> 🎄</p></div><SiteHeader />
+        <div role="status" aria-label="DreamArtz Christmas and New Year greetings" className="relative z-40 overflow-hidden border-b-2 border-amber-300/60 bg-gradient-to-r from-zinc-950 via-rose-950 to-zinc-950 px-4 py-5 text-center shadow-lg shadow-amber-950/30 sm:py-6">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-amber-200/10 to-transparent motion-safe:animate-pulse" />
+          <p className="relative mb-1 text-xs font-semibold uppercase tracking-[0.28em] text-amber-300 sm:text-sm">✨ DreamArtz Holiday Greetings ✨</p>
+          <div className="relative flex items-center justify-center gap-2 sm:gap-4">
+            <span aria-hidden="true" className="text-xl motion-safe:animate-bounce sm:text-2xl">🎄</span>
+            <h2 className="font-display text-2xl font-bold leading-tight tracking-wide text-amber-100 drop-shadow-[0_0_12px_rgba(251,191,36,0.35)] sm:text-3xl md:text-4xl">MERRY CHRISTMAS</h2>
+            <span aria-hidden="true" className="text-xl motion-safe:animate-bounce sm:text-2xl">✨</span>
+          </div>
+          <h3 className="relative mt-1 text-xl font-extrabold tracking-wide text-white sm:text-2xl md:text-3xl">HAPPY NEW YEAR 2027!</h3>
+          <p className="relative mx-auto mt-2 max-w-4xl text-sm leading-relaxed text-amber-50/95 sm:text-base">Wishing every model, artist, photographer, stylist and creative confidence, inspiring collaborations, exciting opportunities and a year full of success.</p>
+        </div><SiteHeader />
         <main>
           <Outlet />
         </main>
