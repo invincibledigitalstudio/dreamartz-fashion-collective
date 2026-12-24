@@ -1,4 +1,5 @@
 import { MemberBadges } from "@/components/site/MemberBadges";
+import { WishWall } from "@/components/site/WishWall";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -47,6 +48,7 @@ function Index() {
   return (
     <>
       <Hero />
+      <WishWall />
       <Marquee />
       <ModelWelcome />
       <Roles />
