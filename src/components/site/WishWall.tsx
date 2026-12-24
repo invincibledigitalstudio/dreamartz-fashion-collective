@@ -97,7 +97,7 @@ export function WishWall() {
           <p className="eyebrow flex items-center justify-center gap-2 text-amber-300"><Sparkles className="size-4" /> THE DREAMARTZ COMMUNITY</p>
           <h2 className="mt-5 font-display text-4xl text-amber-100 sm:text-5xl md:text-6xl">DreamArtz Wishes Wall</h2>
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-amber-50/75 md:text-base">
-            Share a little joy. Leave a Christmas greeting, a New Year wish or an encouraging message for our creative community.
+            Share a little joy. Leave a greeting or an encouraging message for our creative community. Each wish stays visible for 7 days and is then automatically removed.
           </p>
         </div>
 
