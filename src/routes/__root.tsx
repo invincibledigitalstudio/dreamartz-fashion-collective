@@ -193,7 +193,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AuthProvider>
-        <SiteHeader />
+        <div role="status" aria-label="DreamArtz Christmas wishes" className="relative z-40 border-b border-amber-300/25 bg-gradient-to-r from-zinc-950 via-rose-950 to-zinc-950 px-4 py-3 text-center"><p className="text-sm font-medium tracking-wide text-amber-100">✨ DreamArtz Holiday Wish Wall ✨ <span className="text-white/90">Merry Christmas and a fabulous New Year 2027! May every model, artist, photographer, stylist and creative find confidence, inspiring collaborations and exciting opportunities.</span> 🎄</p></div><SiteHeader />
         <main>
           <Outlet />
         </main>
