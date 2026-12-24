@@ -24,9 +24,7 @@ for insert to authenticated with check (user_id = (select auth.uid()) and status
 drop policy if exists "Members can delete own wishes or admins can moderate" on public.wish_wall_posts;
 create policy "Members can delete own wishes or admins can moderate" on public.wish_wall_posts
 for delete to authenticated using (
-  user_id = (select auth.uid())
-  or exists (select 1 from public.admin_users a where a.user_id = (select auth.uid())
-    and (a.is_super_admin or 'moderate_content' = any(a.permissions)))
+  user_id = (select auth.uid()) or public.has_admin_permission('moderate_content')
 );
 
 create or replace function public.set_wish_wall_author()
