@@ -45,3 +45,17 @@ revoke all on function public.set_wish_wall_author() from public, anon, authenti
 drop trigger if exists wish_wall_set_author on public.wish_wall_posts;
 create trigger wish_wall_set_author before insert on public.wish_wall_posts
 for each row execute function public.set_wish_wall_author();
+
+do $
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'wish_wall_posts'
+    ) then
+    alter publication supabase_realtime add table public.wish_wall_posts;
+  end if;
+end;
+$;
